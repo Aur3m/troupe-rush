@@ -11,19 +11,25 @@ const TIPS = {
   e_flyer: 'Le Volant passe au-dessus des obstacles', e_flag: 'Abats le Porte-drapeau en premier : il renforce ses voisins', e_mini: 'Mini-boss : concentre ton tir',
   atk: '⚔ Les portes d\u2019attaque font perdre des soldats aux rivaux', buy: 'Échange : sacrifie des soldats contre une unité qui compte au combat final',
   wear: '☠ En mode infini, ta troupe s\u2019use : regagne des soldats sans arrêt',
-  skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mrow: 'Une voie de décalage max par rangée. Vise une porte : la rangée suivante grise ce que tu ne pourras plus atteindre',
+  skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mgrid: 'Tu changes d\u2019une voie au plus par rangée. Vise une porte : ce qui grise juste après ne sera plus atteignable', mfog: 'Brouillard : tu ne vois que 3 rangées devant toi', mwall: 'Mur « au moins N » : arrive avec moins de N soldats et tu en perds la moitié', mquiz: 'Question : chaque porte est une réponse. Bonne ×2, mauvaise ÷2', mstreak: 'Série parfaite : la course accélère et rapporte plus de pièces',
 };
 const Tips = {
-  t: 0,
+  t: 0, q: [], busy: 0, pend: [],
   on(id) {
     if (G.sim || !TIPS[id]) return; SAVE.tips = SAVE.tips || {}; if (SAVE.tips[id]) return;
-    SAVE.tips[id] = 1; Store.save(SAVE); const el = $('tip'); el.textContent = '💡 ' + TIPS[id]; el.classList.remove('hide');
-    clearTimeout(this.t); this.t = setTimeout(() => el.classList.add('hide'), 3800);
+    if (G.mode !== 'run') { if (!this.pend.includes(id)) this.pend.push(id); return; } // décor du menu ou niveau en construction : on attend que la partie démarre
+    SAVE.tips[id] = 1; Store.save(SAVE); this.q.push(TIPS[id]); if (!this.busy) this.next();
+  },
+  flush() { const p = this.pend; this.pend = []; for (const id of p) this.on(id); },
+  next() { // file d'attente : une astuce à la fois, durée selon la longueur
+    const el = $('tip'), s = this.q.shift(); clearTimeout(this.t);
+    if (!s || G.mode === 'menu' || G.mode === 'end') { this.q = []; this.busy = 0; el.classList.add('hide'); return; }
+    this.busy = 1; el.textContent = '💡 ' + s; el.classList.remove('hide'); this.t = setTimeout(() => this.next(), Math.min(6000, 2200 + 40 * s.length));
   },
   item(it) {
     if (it.t === 'gate') { for (const s of it.sides) { const o = s.o; this.on(o.charge ? 'charge' : o.op === 'stat' ? 'stat' : o.op === 'lock' ? 'lock' : o.op === 'atk' ? 'atk' : o.op === 'buy' ? 'buy' : it.kind === 'cyclic' ? 'cyclic' : ''); } return; }
     if (it.t === 'wave') { for (const e of it.enemies) if (e.type !== 'basic') this.on('e_' + e.type); this.on('wave'); return; }
-    if (it.t === 'mrow' && it.i === 0) return this.on('mrow');
+    if (it.t === 'mrow') { const r = Master.rows[it.i] || {}; if (it.i === 0) this.on('mgrid'); if (it.i === 1 && Master.mechs.fog) this.on('mfog'); if (r.t === 'wall') this.on('mwall'); if (r.t === 'quiz' && !r.ops) this.on('mquiz'); return; }
     this.on(it.t);
   },
 };

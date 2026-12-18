@@ -101,6 +101,7 @@ h2{font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.45)}
 .card.done{opacity:.6;background:#e6f5e8}
 .stats{font-size:17px;font-weight:800;line-height:1.55;background:rgba(0,0,0,.35);padding:10px 18px;border-radius:14px}
 .stats b{color:#ffd84a}
+.howto{font-size:14px;font-weight:700;line-height:1.45;text-align:left;background:rgba(0,0,0,.35);padding:10px 14px;border-radius:14px}.howto b{color:#ffd84a}.howto p{margin:0 0 7px}.howto p:last-child{margin:0}
 #mute{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top))}
 #menuTop{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:6px}
 .hint{font-size:14px;opacity:.8;font-weight:700}
@@ -913,6 +914,7 @@ const G = {
   boss: null, bossFx: [], end: null, ebul: [], strikes: [], camLift: 0, pw: {}, combo: 0, hero: { charge: 0, rage: 0 }, revived: false, bonus: null, result: null, world: null, cnt: null, deathCause: '',
 };
 function clearLevel() {
+  Tips.pend = [];
   if (G.world) scene.remove(G.world);
   G.world = new THREE.Group(); scene.add(G.world);
   labelsEl.innerHTML = ''; fxEl.innerHTML = '';
@@ -1832,6 +1834,7 @@ function revive() {
 /* ================= Boucle de mise à jour ================= */
 const keys = { l: false, r: false };
 function updateRun(dt) {
+  if (Tips.pend.length && G.mode === 'run') Tips.flush();
   G.time += dt; G.inv = Math.max(0, G.inv - dt); G.hero.rage = Math.max(0, G.hero.rage - dt);
   if (keys.l) G.tx -= CONFIG.steerSpeed * dt; if (keys.r) G.tx += CONFIG.steerSpeed * dt;
   G.tx = clamp(G.tx, -HW + .8, HW - .8); G.x += (G.tx - G.x) * Math.min(1, dt * 14); G.x = clamp(G.x, -HW + .5, HW - .5);
@@ -2710,7 +2713,7 @@ const QUIZ = QUIZ_RAW.split('\n').map((l, id) => { const [c, d, q, r, a, b] = l.
    des opérations compte), score contre le chemin optimal avec retour à chaque rangée, série de choix parfaits qui accélère,
    visibilité limitée, murs-contraintes, portes de culture générale, puzzle du jour. Écarté : séparer la troupe en deux
    (casse la lecture en une seconde), classement en ligne et fantôme (nécessitent un serveur). */
-const MECHS = { fog: 'Visibilité limitée (3 rangées)', feedback: 'Retour « Parfait » / écart à l\u2019optimal', streak: 'Série parfaite qui accélère', walls: 'Murs-contraintes (« au moins N »)', quiz: 'Portes de culture générale', quizmix: 'Culture générale combinée au calcul (la bonne réponse vaut +15, une fausse ×3)', daily: 'Puzzle du jour (même pour tous)' };
+const MECHS = { fog: 'Visibilité limitée (3 rangées)', feedback: 'Retour «\u00a0Parfait\u00a0» / écart à l\u2019optimal', streak: 'Série parfaite qui accélère', walls: 'Murs-contraintes (« au moins N »)', quiz: 'Portes de culture générale', quizmix: 'Culture générale combinée au calcul (la bonne réponse vaut +15, une fausse ×3)', daily: 'Puzzle du jour (même pour tous)' };
 const LANES = [-4, 0, 4], ROWGAP = 28;
 const Master = {
   opt: {}, rows: [], objs: [], ri: 0, lane: -1, streak: 0, maxStreak: 0, best: 0, qShown: null,
@@ -2834,7 +2837,7 @@ const Master = {
       const ok = l === row.right; if (!G.sim) { const el = $('quiz'), sp = el.querySelectorAll('.ans span'); this.qAns = true; sp.forEach((s, k) => { s.classList.remove('off'); s.className = k === row.right ? 'ok' : k === l ? 'ko' : 'off'; }); el.querySelector('.q').textContent = (ok ? '✓ Bonne réponse : ' : '✗ La réponse était : ') + row.q.r; clearTimeout(this.qT); this.qT = setTimeout(() => { el.classList.add('hide'); this.qAns = false; this.qShown = null; }, 1600); }
       if (!this.opt.daily) { SAVE.quizSeen = (SAVE.quizSeen || []).concat(row.q.id); const cat = QUIZ.filter(x => x.c === row.q.c); if (cat.every(x => SAVE.quizSeen.includes(x.id))) SAVE.quizSeen = SAVE.quizSeen.filter(id => QUIZ[id].c !== row.q.c); }
     }
-    if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
+    if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.streak && this.streak === 2) Tips.on('mstreak'); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
     else { this.streak = 0; if (this.mechs.feedback) floatText('−' + (best - mine) + ' sur l\u2019optimal', G.x, 2.8, G.d + 3, 'bad'); SFX.bad(); }
     flash(after >= N ? '#2b8cff' : '#ff3344', .2);
   },
@@ -2858,11 +2861,16 @@ function startMaster(opt) { Master.opt = opt; startLevel(opt.L, 'master'); }
 /* ================= Écrans Maîtrise et Labo ================= */
 function masterPanel(body, card, cards) {
   SAVE.master = SAVE.master || { lvl: 1, best: {}, daily: {} };
-  const t = document.createElement('div'); t.className = 'stats';
-  t.innerHTML = 'Trois voies, une seule voie de décalage par rangée. Quand tu vises une porte, la rangée suivante grise les portes que tu ne pourras plus atteindre. Planifie : (N+25)×3 bat N×3+25.<br>Score = ton effectif / le meilleur possible. S ≥ 99 %, A ≥ 95 %, B ≥ 85 %.'; body.appendChild(t);
+  const t = document.createElement('div'); t.className = 'howto';
+  t.innerHTML = '<p><b>But :</b> finir avec le plus de soldats possible. Ta note compare ton total au meilleur total possible sur la même grille.</p>'
+    + '<p><b>Règle :</b> 3 voies. À chaque rangée, tu restes dans ta voie ou tu passes à la voisine, jamais deux d\u2019un coup. Chaque porte choisie décide donc des portes que tu pourras prendre ensuite.</p>'
+    + '<p><b>Le piège :</b> la plus grosse porte tout de suite n\u2019est pas toujours la bonne. Avec 10 soldats, +20 puis ×3 donne 90, mais ×3 puis +20 donne 50. Ajoute avant de multiplier.</p>'
+    + '<p><b>Aide :</b> quand tu vises une porte, celles de la rangée suivante qui deviennent inaccessibles passent en gris. Après chaque rangée : «\u00a0Parfait\u00a0» ou ce que ton choix t\u2019a coûté.</p>'
+    + '<p><b>Notes :</b> S\u00a0≥\u00a099\u00a0% · A\u00a0≥\u00a095\u00a0% · B\u00a0≥\u00a085\u00a0% · sinon C. Le fantôme bleu rejoue ton meilleur chemin.</p>'
+    + '<p><b>Ce qui s\u2019ajoute :</b><br>M2 · série parfaite : la course accélère et rapporte plus<br>M3 · brouillard : 3 rangées visibles<br>M4 · murs «\u00a0au moins N\u00a0» : en dessous, tu perds la moitié<br>M5 · culture générale : bonne réponse ×2, mauvaise ÷2</p>'; body.appendChild(t);
   const cw = document.createElement('div'); cw.className = 'row'; SAVE.master.cats = SAVE.master.cats || {};
   for (const c in QCAT) { const b = document.createElement('button'); b.className = 'tab' + (SAVE.master.cats[c] !== false ? ' on' : ''); b.textContent = QCAT[c]; b.onclick = () => { SAVE.master.cats[c] = SAVE.master.cats[c] === false; if (Object.values(SAVE.master.cats).filter(v => v !== false).length === 0 && Object.keys(QCAT).every(k => SAVE.master.cats[k] === false)) SAVE.master.cats[c] = true; Store.save(SAVE); openPanel('master'); }; cw.appendChild(b); }
-  const ch = document.createElement('div'); ch.className = 'hint'; ch.textContent = 'Catégories de culture générale (le fantôme bleu rejoue ton meilleur chemin)'; body.appendChild(ch); body.appendChild(cw);
+  const ch = document.createElement('div'); ch.className = 'hint'; ch.textContent = 'Catégories de culture générale (à partir de M5)'; body.appendChild(ch); body.appendChild(cw);
   const box = cards(), d = SAVE.master.daily[today()];
   box.appendChild(card('📅', 'Puzzle du jour', 'Le même pour tout le monde aujourd\u2019hui' + (d ? ' · ton record : ' + Math.round(d * 100) + ' %' : ''), 'Jouer', 'gold', () => startMaster({ L: 6, daily: 1, mechs: Object.assign(Master.mechsFor(6), { daily: 1 }) })));
   const teach = ['Apprendre la grille', 'Série parfaite', 'Brouillard', 'Murs-contraintes', 'Culture générale'];
@@ -2914,19 +2922,25 @@ const TIPS = {
   e_flyer: 'Le Volant passe au-dessus des obstacles', e_flag: 'Abats le Porte-drapeau en premier : il renforce ses voisins', e_mini: 'Mini-boss : concentre ton tir',
   atk: '⚔ Les portes d\u2019attaque font perdre des soldats aux rivaux', buy: 'Échange : sacrifie des soldats contre une unité qui compte au combat final',
   wear: '☠ En mode infini, ta troupe s\u2019use : regagne des soldats sans arrêt',
-  skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mrow: 'Une voie de décalage max par rangée. Vise une porte : la rangée suivante grise ce que tu ne pourras plus atteindre',
+  skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mgrid: 'Tu changes d\u2019une voie au plus par rangée. Vise une porte : ce qui grise juste après ne sera plus atteignable', mfog: 'Brouillard : tu ne vois que 3 rangées devant toi', mwall: 'Mur « au moins N » : arrive avec moins de N soldats et tu en perds la moitié', mquiz: 'Question : chaque porte est une réponse. Bonne ×2, mauvaise ÷2', mstreak: 'Série parfaite : la course accélère et rapporte plus de pièces',
 };
 const Tips = {
-  t: 0,
+  t: 0, q: [], busy: 0, pend: [],
   on(id) {
     if (G.sim || !TIPS[id]) return; SAVE.tips = SAVE.tips || {}; if (SAVE.tips[id]) return;
-    SAVE.tips[id] = 1; Store.save(SAVE); const el = $('tip'); el.textContent = '💡 ' + TIPS[id]; el.classList.remove('hide');
-    clearTimeout(this.t); this.t = setTimeout(() => el.classList.add('hide'), 3800);
+    if (G.mode !== 'run') { if (!this.pend.includes(id)) this.pend.push(id); return; } // décor du menu ou niveau en construction : on attend que la partie démarre
+    SAVE.tips[id] = 1; Store.save(SAVE); this.q.push(TIPS[id]); if (!this.busy) this.next();
+  },
+  flush() { const p = this.pend; this.pend = []; for (const id of p) this.on(id); },
+  next() { // file d'attente : une astuce à la fois, durée selon la longueur
+    const el = $('tip'), s = this.q.shift(); clearTimeout(this.t);
+    if (!s || G.mode === 'menu' || G.mode === 'end') { this.q = []; this.busy = 0; el.classList.add('hide'); return; }
+    this.busy = 1; el.textContent = '💡 ' + s; el.classList.remove('hide'); this.t = setTimeout(() => this.next(), Math.min(6000, 2200 + 40 * s.length));
   },
   item(it) {
     if (it.t === 'gate') { for (const s of it.sides) { const o = s.o; this.on(o.charge ? 'charge' : o.op === 'stat' ? 'stat' : o.op === 'lock' ? 'lock' : o.op === 'atk' ? 'atk' : o.op === 'buy' ? 'buy' : it.kind === 'cyclic' ? 'cyclic' : ''); } return; }
     if (it.t === 'wave') { for (const e of it.enemies) if (e.type !== 'basic') this.on('e_' + e.type); this.on('wave'); return; }
-    if (it.t === 'mrow' && it.i === 0) return this.on('mrow');
+    if (it.t === 'mrow') { const r = Master.rows[it.i] || {}; if (it.i === 0) this.on('mgrid'); if (it.i === 1 && Master.mechs.fog) this.on('mfog'); if (r.t === 'wall') this.on('mwall'); if (r.t === 'quiz' && !r.ops) this.on('mquiz'); return; }
     this.on(it.t);
   },
 };

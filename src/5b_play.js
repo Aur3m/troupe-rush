@@ -295,6 +295,7 @@ function revive() {
 /* ================= Boucle de mise à jour ================= */
 const keys = { l: false, r: false };
 function updateRun(dt) {
+  if (Tips.pend.length && G.mode === 'run') Tips.flush();
   G.time += dt; G.inv = Math.max(0, G.inv - dt); G.hero.rage = Math.max(0, G.hero.rage - dt);
   if (keys.l) G.tx -= CONFIG.steerSpeed * dt; if (keys.r) G.tx += CONFIG.steerSpeed * dt;
   G.tx = clamp(G.tx, -HW + .8, HW - .8); G.x += (G.tx - G.x) * Math.min(1, dt * 14); G.x = clamp(G.x, -HW + .5, HW - .5);

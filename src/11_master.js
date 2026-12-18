@@ -3,7 +3,7 @@
    des opérations compte), score contre le chemin optimal avec retour à chaque rangée, série de choix parfaits qui accélère,
    visibilité limitée, murs-contraintes, portes de culture générale, puzzle du jour. Écarté : séparer la troupe en deux
    (casse la lecture en une seconde), classement en ligne et fantôme (nécessitent un serveur). */
-const MECHS = { fog: 'Visibilité limitée (3 rangées)', feedback: 'Retour « Parfait » / écart à l\u2019optimal', streak: 'Série parfaite qui accélère', walls: 'Murs-contraintes (« au moins N »)', quiz: 'Portes de culture générale', quizmix: 'Culture générale combinée au calcul (la bonne réponse vaut +15, une fausse ×3)', daily: 'Puzzle du jour (même pour tous)' };
+const MECHS = { fog: 'Visibilité limitée (3 rangées)', feedback: 'Retour «\u00a0Parfait\u00a0» / écart à l\u2019optimal', streak: 'Série parfaite qui accélère', walls: 'Murs-contraintes (« au moins N »)', quiz: 'Portes de culture générale', quizmix: 'Culture générale combinée au calcul (la bonne réponse vaut +15, une fausse ×3)', daily: 'Puzzle du jour (même pour tous)' };
 const LANES = [-4, 0, 4], ROWGAP = 28;
 const Master = {
   opt: {}, rows: [], objs: [], ri: 0, lane: -1, streak: 0, maxStreak: 0, best: 0, qShown: null,
@@ -127,7 +127,7 @@ const Master = {
       const ok = l === row.right; if (!G.sim) { const el = $('quiz'), sp = el.querySelectorAll('.ans span'); this.qAns = true; sp.forEach((s, k) => { s.classList.remove('off'); s.className = k === row.right ? 'ok' : k === l ? 'ko' : 'off'; }); el.querySelector('.q').textContent = (ok ? '✓ Bonne réponse : ' : '✗ La réponse était : ') + row.q.r; clearTimeout(this.qT); this.qT = setTimeout(() => { el.classList.add('hide'); this.qAns = false; this.qShown = null; }, 1600); }
       if (!this.opt.daily) { SAVE.quizSeen = (SAVE.quizSeen || []).concat(row.q.id); const cat = QUIZ.filter(x => x.c === row.q.c); if (cat.every(x => SAVE.quizSeen.includes(x.id))) SAVE.quizSeen = SAVE.quizSeen.filter(id => QUIZ[id].c !== row.q.c); }
     }
-    if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
+    if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.streak && this.streak === 2) Tips.on('mstreak'); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
     else { this.streak = 0; if (this.mechs.feedback) floatText('−' + (best - mine) + ' sur l\u2019optimal', G.x, 2.8, G.d + 3, 'bad'); SFX.bad(); }
     flash(after >= N ? '#2b8cff' : '#ff3344', .2);
   },
@@ -151,11 +151,16 @@ function startMaster(opt) { Master.opt = opt; startLevel(opt.L, 'master'); }
 /* ================= Écrans Maîtrise et Labo ================= */
 function masterPanel(body, card, cards) {
   SAVE.master = SAVE.master || { lvl: 1, best: {}, daily: {} };
-  const t = document.createElement('div'); t.className = 'stats';
-  t.innerHTML = 'Trois voies, une seule voie de décalage par rangée. Quand tu vises une porte, la rangée suivante grise les portes que tu ne pourras plus atteindre. Planifie : (N+25)×3 bat N×3+25.<br>Score = ton effectif / le meilleur possible. S ≥ 99 %, A ≥ 95 %, B ≥ 85 %.'; body.appendChild(t);
+  const t = document.createElement('div'); t.className = 'howto';
+  t.innerHTML = '<p><b>But :</b> finir avec le plus de soldats possible. Ta note compare ton total au meilleur total possible sur la même grille.</p>'
+    + '<p><b>Règle :</b> 3 voies. À chaque rangée, tu restes dans ta voie ou tu passes à la voisine, jamais deux d\u2019un coup. Chaque porte choisie décide donc des portes que tu pourras prendre ensuite.</p>'
+    + '<p><b>Le piège :</b> la plus grosse porte tout de suite n\u2019est pas toujours la bonne. Avec 10 soldats, +20 puis ×3 donne 90, mais ×3 puis +20 donne 50. Ajoute avant de multiplier.</p>'
+    + '<p><b>Aide :</b> quand tu vises une porte, celles de la rangée suivante qui deviennent inaccessibles passent en gris. Après chaque rangée : «\u00a0Parfait\u00a0» ou ce que ton choix t\u2019a coûté.</p>'
+    + '<p><b>Notes :</b> S\u00a0≥\u00a099\u00a0% · A\u00a0≥\u00a095\u00a0% · B\u00a0≥\u00a085\u00a0% · sinon C. Le fantôme bleu rejoue ton meilleur chemin.</p>'
+    + '<p><b>Ce qui s\u2019ajoute :</b><br>M2 · série parfaite : la course accélère et rapporte plus<br>M3 · brouillard : 3 rangées visibles<br>M4 · murs «\u00a0au moins N\u00a0» : en dessous, tu perds la moitié<br>M5 · culture générale : bonne réponse ×2, mauvaise ÷2</p>'; body.appendChild(t);
   const cw = document.createElement('div'); cw.className = 'row'; SAVE.master.cats = SAVE.master.cats || {};
   for (const c in QCAT) { const b = document.createElement('button'); b.className = 'tab' + (SAVE.master.cats[c] !== false ? ' on' : ''); b.textContent = QCAT[c]; b.onclick = () => { SAVE.master.cats[c] = SAVE.master.cats[c] === false; if (Object.values(SAVE.master.cats).filter(v => v !== false).length === 0 && Object.keys(QCAT).every(k => SAVE.master.cats[k] === false)) SAVE.master.cats[c] = true; Store.save(SAVE); openPanel('master'); }; cw.appendChild(b); }
-  const ch = document.createElement('div'); ch.className = 'hint'; ch.textContent = 'Catégories de culture générale (le fantôme bleu rejoue ton meilleur chemin)'; body.appendChild(ch); body.appendChild(cw);
+  const ch = document.createElement('div'); ch.className = 'hint'; ch.textContent = 'Catégories de culture générale (à partir de M5)'; body.appendChild(ch); body.appendChild(cw);
   const box = cards(), d = SAVE.master.daily[today()];
   box.appendChild(card('📅', 'Puzzle du jour', 'Le même pour tout le monde aujourd\u2019hui' + (d ? ' · ton record : ' + Math.round(d * 100) + ' %' : ''), 'Jouer', 'gold', () => startMaster({ L: 6, daily: 1, mechs: Object.assign(Master.mechsFor(6), { daily: 1 }) })));
   const teach = ['Apprendre la grille', 'Série parfaite', 'Brouillard', 'Murs-contraintes', 'Culture générale'];

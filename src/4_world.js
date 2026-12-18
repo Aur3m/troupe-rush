@@ -7,6 +7,7 @@ const G = {
   boss: null, bossFx: [], end: null, ebul: [], strikes: [], camLift: 0, pw: {}, combo: 0, hero: { charge: 0, rage: 0 }, revived: false, bonus: null, result: null, world: null, cnt: null, deathCause: '',
 };
 function clearLevel() {
+  Tips.pend = [];
   if (G.world) scene.remove(G.world);
   G.world = new THREE.Group(); scene.add(G.world);
   labelsEl.innerHTML = ''; fxEl.innerHTML = '';
