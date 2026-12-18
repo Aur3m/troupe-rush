@@ -56,6 +56,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;font-family:
 #bossbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3030,#ff9a30);transition:width .1s}
 #mpBoard{position:absolute;left:10px;top:calc(52px + env(safe-area-inset-top));background:rgba(0,0,0,.5);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:800;line-height:1.45}
 #mpBoard .me{color:#7dd3ff}#mpBoard .last{color:#ff6b6b}#mpBoard .out{color:#8a8f99;text-decoration:line-through}#mpBoard .warn{color:#ffb020}
+#army{position:absolute;right:10px;top:calc(104px + env(safe-area-inset-top));width:160px;background:rgba(0,0,0,.5);border-radius:10px;padding:5px 7px;font-size:11px;font-weight:800;line-height:1.2}#army small{font-size:9px;opacity:.85}.gbar{display:flex;height:15px;border-radius:7px;overflow:hidden;background:#333;margin:2px 0 5px}.gbar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:9px;color:#111;white-space:nowrap;overflow:hidden}
 #mpBoard b{color:#ffd84a}
 #quiz{position:absolute;left:3%;right:3%;top:calc(52px + env(safe-area-inset-top));text-align:center;background:rgba(25,15,60,.94);border:3px solid #a040ff;border-radius:16px;padding:10px 8px;font-weight:900;z-index:6;box-shadow:0 6px 0 rgba(0,0,0,.3)}
 #quiz .q{font-size:20px;line-height:1.2;margin-bottom:8px}
@@ -147,6 +148,7 @@ h2{font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.45)}
     <div id="bossbar" class="hide"><span id="bossName">BOSS</span><div><i></i></div></div>
     <div id="powers"></div>
     <div id="mpBoard" class="hide"></div>
+    <div id="army" class="hide"></div>
     <div id="quiz" class="hide"><div class="q"></div><div class="ans"><span></span><span></span><span></span></div><small>Gauche · Centre · Droite : chaque réponse est sur sa voie</small></div>
     <div id="tip" class="hide"></div>
     <div id="combo"></div>
@@ -2114,7 +2116,7 @@ const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 
 function goMenu() {
   if (G.run === 'level' && G.mode === 'end' && G.result && !G.result.win) AN.ev('quit_after_fail');
   buildLevel(SAVE.level, 'level'); G.mode = 'menu'; checkUnlocks(); Missions.ensure();
-  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
+  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('army').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
 }
 function renderMenu() {
   const th = G.plan.theme;
@@ -2221,11 +2223,11 @@ function openPanel(f, sub) {
   } else if (f === 'labo') { laboPanel(body);
   } else if (f === 'duel') {
     const t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : des soldats contre des unités plus fortes (chacune vaut 1,5 fois son prix) qui se contrent : 🛡 Char bat 🔫 Mitrailleur, 🔫 bat 🚀 Bazooka, 🚀 bat 🛡. Regarde l'armée du rival en haut à gauche : une armée bien composée gagne même avec un peu moins de soldats.<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
+    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : 10 soldats contre une unité qui en vaut 15, et les classes se contrent : 🛡 Boucliers bat 🏹 Tirailleurs, 🏹 bat 🗡 Assaillants, 🗡 bat 🛡. Les jauges en haut à droite montrent ta composition et celle du rival : une armée bien composée gagne même avec un peu moins de soldats.<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer un duel'; b.onclick = () => startLevel(MP.lvl(), 'duel'); body.appendChild(b);
   } else if (f === 'mp') {
     const L = MP.league(), t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Battle royale à 4 sur le même parcours. 2 portiques d'élimination : à chacun, le dernier du classement sort. La finale est un combat entre les 2 derniers, comme en Duel : les unités échangées (🛡 bat 🔫, 🔫 bat 🚀, 🚀 bat 🛡) comptent.<br>⚔ frappe le rival juste devant toi, 🧲 lui vole des soldats.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
+    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Battle royale à 4 sur le même parcours. 2 portiques d'élimination : à chacun, le dernier du classement sort. La finale est un combat entre les 2 derniers, comme en Duel : les unités échangées (🛡 bat 🏹, 🏹 bat 🗡, 🗡 bat 🛡) comptent. Jauges en haut à droite.<br>⚔ frappe le rival juste devant toi, 🧲 lui vole des soldats.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer une partie'; b.onclick = () => startLevel(MP.lvl(), 'mp'); body.appendChild(b);
   } else if (f === 'barracks') {
     const a = Barracks.amount(), t = document.createElement('div'); t.className = 'stats';
@@ -2350,7 +2352,7 @@ const MP = {
   lvl() { const lg = LEAGUES.indexOf(this.league()); return Math.max(4, Math.min(SAVE.level, 6 + lg * 3)); },
   init() {
     const lg = LEAGUES.indexOf(this.league()), names = MP_NAMES.slice().sort(() => Math.random() - .5);
-    this.bots = [0xffb020, 0x22c08a, 0xd04dff].map((col, i) => ({ name: names[i], p: clamp(.5 + lg * .09 + (Math.random() - .5) * .16, .42, .97), N: G.N, alive: true, col, out: 0, char: 0, mit: 0, baz: 0 })); Duel.units();
+    this.bots = [0xffb020, 0x22c08a, 0xd04dff].map((col, i) => ({ name: names[i], p: clamp(.5 + lg * .09 + (Math.random() - .5) * .16, .42, .97), N: G.N, alive: true, col, out: 0, bouc: 0, assa: 0, tir: 0 })); Duel.units();
     this.pi = 0; this.out = 0; this.meCp = 0; ENV.props.visible = false;
     this.side = [-10.5, 10.5].map(x => { const m = new THREE.Mesh(bx(7, .1, 300), mat(0x77808c)); m.position.set(x, -.04, 0); G.world.add(m); return m; });
     this.labs = this.bots.slice(0, 2).map(b => new Label('pill', b.name));
@@ -2463,7 +2465,7 @@ const MP = {
     SAVE.coins += coins; Road.addXp(rank <= 2 ? 10 : 4); if (rank === 1) Missions.ev('win'); Store.save(SAVE);
     AN.ev('mp_end', { rank }); if (rank === 1) SFX.win(); else SFX.lose();
     G.result = { win: rank === 1, coins, mp: { rank, rows, delta, sum: opp ? Duel.summary() : '' } };
-    if (!G.sim) { $('mpBoard').classList.add('hide'); setTimeout(showEnd, 300); }
+    if (!G.sim) { $('mpBoard').classList.add('hide'); $('army').classList.add('hide'); setTimeout(showEnd, 300); }
   },
 };
 /* ================= Banque de culture générale : catégorie|difficulté|question|bonne réponse|faux 1|faux 2 ================= */
@@ -2990,7 +2992,7 @@ const TIPS = {
   roller: 'Évite le rouleau', hammer: 'Passe quand le marteau est loin', pit: 'Écarte-toi du trou', barrel: 'Tire sur le baril rouge : il explose sur les ennemis',
   e_bomber: 'Le Bombardier explose au contact : abats-le de loin', e_shield: 'Le Bouclier encaisse de face : les balles perçantes le traversent', e_shooter: 'Le Tireur tire de loin : esquive ses boules',
   e_flyer: 'Le Volant passe au-dessus des obstacles', e_flag: 'Abats le Porte-drapeau en premier : il renforce ses voisins', e_mini: 'Mini-boss : concentre ton tir',
-  atk: '⚔ Porte d\u2019attaque : le rival juste devant toi perd des soldats', gate3: 'Trois portes : compare-les toutes avant de choisir', wide: 'La route s\u2019élargit : 4 ou 5 portes, glisse loin sur les côtés', elim: 'Au portique rouge, le dernier du classement est éliminé', steal: '🧲 Porte de vol : tu prends des soldats au rival juste devant', buy: 'Échange : des soldats contre une unité forte. 🛡 bat 🔫, 🔫 bat 🚀, 🚀 bat 🛡',
+  atk: '⚔ Porte d\u2019attaque : le rival juste devant toi perd des soldats', gate3: 'Trois portes : compare-les toutes avant de choisir', wide: 'La route s\u2019élargit : 4 ou 5 portes, glisse loin sur les côtés', elim: 'Au portique rouge, le dernier du classement est éliminé', steal: '🧲 Porte de vol : tu prends des soldats au rival juste devant', buy: 'Échange : des soldats contre des unités fortes. 🛡 Boucliers bat 🏹, 🏹 Tirailleurs bat 🗡, 🗡 Assaillants bat 🛡. Jauge en haut à droite',
   wear: '☠ En mode infini, ta troupe s\u2019use : regagne des soldats sans arrêt',
   skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mgrid: 'Tu changes d\u2019une voie au plus par rangée. Vise une porte : ce qui grise juste après ne sera plus atteignable', mfog: 'Brouillard : tu ne vois que 3 rangées devant toi', mwall: 'Mur « au moins N » : arrive avec moins de N soldats et tu en perds la moitié', mquiz: 'Question : chaque porte est une réponse. Bonne ×2, mauvaise ÷2', mstreak: 'Série parfaite : la course accélère et rapporte plus de pièces',
 };
@@ -3018,12 +3020,17 @@ const Tips = {
 
 /* ================= Duel : un rival court en parallèle, combat final contre lui ================= */
 // Classes (Duel et finale du Battle royale) : chacune vaut 1,5 fois son coût en soldats et écrase une autre classe
-const UNITS = {
-  char: { icon: '🛡', name: 'Char', pl: 'Chars', cost: 20, pow: 30, beats: 'mit' },
-  mit: { icon: '🔫', name: 'Mitrailleur', pl: 'Mitrailleurs', cost: 6, pow: 9, beats: 'baz' },
-  baz: { icon: '🚀', name: 'Bazooka', pl: 'Bazookas', cost: 8, pow: 12, beats: 'char' },
+const UNITS = { // même prix pour les 3 : seules les proportions comptent
+  bouc: { icon: '🛡', name: 'Bouclier', pl: 'Boucliers', cost: 10, pow: 15, beats: 'tir', col: '#5aa0ff' },
+  assa: { icon: '🗡', name: 'Assaillant', pl: 'Assaillants', cost: 10, pow: 15, beats: 'bouc', col: '#ff5a4a' },
+  tir: { icon: '🏹', name: 'Tirailleur', pl: 'Tirailleurs', cost: 10, pow: 15, beats: 'assa', col: '#5ad06a' },
 };
-const UCL = ['char', 'mit', 'baz'];
+const UCL = ['bouc', 'assa', 'tir'];
+const RULES = '🛡 bat 🏹 · 🏹 bat 🗡 · 🗡 bat 🛡';
+function gauge(x) { // jauge des proportions de l'armée (en puissance)
+  const parts = [[Math.max(0, x.N), '#c9ced6', '🪖']].concat(UCL.map(k => [(x[k] || 0) * UNITS[k].pow, UNITS[k].col, UNITS[k].icon])), tot = Math.max(1, parts.reduce((s, p) => s + p[0], 0));
+  return '<div class="gbar">' + parts.filter(p => p[0] > 0).map(p => { const w = p[0] / tot * 100; return `<i style="width:${w}%;background:${p[1]}">${w >= 13 ? p[2] + Math.round(w) + '%' : ''}</i>`; }).join('') + '</div>';
+}
 const counterOf = k => UCL.find(c => UNITS[c].beats === k);
 const armyVal = x => Math.max(0, x.N) + UCL.reduce((s, k) => s + (x[k] || 0) * UNITS[k].cost, 0); // valeur en soldats, sert au classement
 const armyTxt = x => '🪖' + fmtN(Math.max(0, x.N)) + UCL.map(k => x[k] ? ' ' + UNITS[k].icon + x[k] : '').join('');
@@ -3034,15 +3041,15 @@ function armyPow(a, e) { // puissance au combat final, contres compris
   return { P, f };
 }
 const Duel = {
-  meshes: [], om: [], bt: null,
+  bt: null,
   init() {
     const lg = LEAGUES.indexOf(MP.league());
-    this.bot = { name: MP_NAMES[Math.floor(Math.random() * MP_NAMES.length)], p: clamp(.52 + lg * .09 + (Math.random() - .5) * .1, .45, .97), N: G.N, alive: true, col: 0xff5a1f, char: 0, mit: 0, baz: 0 };
+    this.bot = { name: MP_NAMES[Math.floor(Math.random() * MP_NAMES.length)], p: clamp(.52 + lg * .09 + (Math.random() - .5) * .1, .45, .97), N: G.N, alive: true, col: 0xff5a1f, bouc: 0, assa: 0, tir: 0 };
     MP.bots = [this.bot]; MP.pi = 0; MP.out = 0; MP.cps = []; MP.cpo = []; ENV.props.visible = false; this.units();
     MP.side = [new THREE.Mesh(bx(7, .1, 300), mat(0x77808c))]; MP.side[0].position.set(-10.5, -.04, 0); G.world.add(MP.side[0]);
     MP.labs = [new Label('pill red', this.bot.name)]; if (!G.sim) $('mpBoard').classList.remove('hide');
   },
-  units() { G.units_ = { char: 0, mit: 0, baz: 0 }; this.bt = null; },
+  units() { G.units_ = { bouc: 0, assa: 0, tir: 0 }; this.bt = null; if (!G.sim) $('army').classList.remove('hide'); },
   me() { return Object.assign({ me: true, name: 'Toi', N: G.N }, G.units_); },
   value(o, N, b) { // intérêt d'une porte d'échange pour un bot ; les bons bots visent ce qui contre ton armée
     const U = UNITS[o.u], can = Math.min(o.q || 1, Math.floor((N - 5) / U.cost)); if (can <= 0) return N - 1;
@@ -3054,24 +3061,24 @@ const Duel = {
     if (src === 'player') {
       const can = Math.min(q, Math.floor((G.N - 3) / U.cost)); if (can <= 0) { floatText('Pas assez de soldats', G.x, 2.6, G.d + 2, 'bad'); return; }
       loseTroops(can * U.cost); G.units_[u] += can; floatText(U.icon + ' +' + can + ' ' + (can > 1 ? U.pl : U.name), G.x, 2.8, G.d + 3, 'gold'); SFX.pick();
-      if (u === 'char' && !G.sim) for (let i = 0; i < can && this.meshes.length < 6; i++) { const m = this.tank(0x3f7f2c); this.meshes.push(m); }
     } else { const can = Math.min(q, Math.floor((src.N - 5) / U.cost)); if (can > 0) { src.N -= can * U.cost; src[u] = (src[u] || 0) + can; } }
   },
-  tank(c) { const m = new THREE.Mesh(geo('dtank' + c, () => merge([{ g: Box(1.4, .6, 1.8, 0, .4, 0), c }, { g: Box(.8, .4, .8, 0, .9, 0), c: 0x2f3a20 }, { g: Box(.15, .15, 1.1, 0, .95, -.7), c: 0x222222 }])), vcPlain); scene.add(m); return m; },
-  update(dt) { this.meshes.forEach((m, i) => m.position.set(G.x + (i % 2 ? 1 : -1) * (G.R + .9), G.y, -(G.d - G.R * .3 - (i >> 1) * 2))); },
+  update(dt) { // jauges : ton armée et celle du rival à surveiller
+    if (G.sim || !every('army', 250)) return; const me = this.me(), r = G.run === 'duel' ? this.bot : MP.racers().find(x => !x.me);
+    $('army').innerHTML = 'Ton armée' + gauge(me) + (r ? r.name + (G.run === 'mp' ? ' (meilleur rival)' : '') + gauge(r) : '') + '<small>' + RULES + '</small>';
+  },
   // combat final : puissance avec contres, puis loi des carrés (le vainqueur garde √(P² − p²))
   battle(opp) {
     if (G.mode !== 'run') return;
-    const me = this.me(), en = { N: opp.N, char: opp.char || 0, mit: opp.mit || 0, baz: opp.baz || 0 }, A = armyPow(me, en), B = armyPow(en, me), win = A.P >= B.P;
+    const me = this.me(), en = Object.assign({ N: opp.N }, ...UCL.map(k => ({ [k]: opp[k] || 0 }))), A = armyPow(me, en), B = armyPow(en, me), win = A.P >= B.P;
     const keep = Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(A.P, B.P) / Math.max(1, A.P, B.P), 2)));
     this.bt = { opp, me, en, A, B, win, keep, t: 0, dur: G.sim ? 0 : 3.2, n0: G.N, e0: opp.N, last: 0 };
     G.mode = 'battle'; G.clash = null; for (const e of G.enemies) e.alive = false;
     if (G.sim) return this.endBattle();
-    this.om = []; for (let i = 0; i < Math.min(4, en.char); i++) { const m = this.tank(0x8a3a1a); m.rotation.y = Math.PI; m.position.set((i % 2 ? 1 : -1) * 2.6, 0, -(G.d + 10 + (i >> 1) * 2)); this.om.push(m); }
     this.olab = new Label('pill red', opp.name + ' ' + fmtN(opp.N));
     let k = 0; const say = (x, f, mine) => { for (const u in f) if (f[u] > 1.15 || f[u] < .85) floatText((mine ? '' : opp.name + ' : ') + UNITS[u].icon + ' ×' + fmt(f[u].toFixed(1)) + (f[u] > 1 ? ' contre ' + UNITS[UNITS[u].beats].icon : ''), G.x, 3.2 + .7 * k++, G.d + 5, mine === f[u] > 1 ? 'gold' : 'bad'); };
     say(me, A.f, true); say(en, B.f, false);
-    $('mpBoard').innerHTML = `<div class="warn">⚔ Combat final</div><div class="me">Toi ${armyTxt(me)}</div><div>${opp.name} ${armyTxt(en)}</div>`;
+    $('mpBoard').innerHTML = `<div class="warn">⚔ Combat final</div><div class="me">Toi ${armyTxt(me)}</div><div>${opp.name} ${armyTxt(en)}</div>`; $('army').innerHTML = 'Ton armée' + gauge(me) + opp.name + gauge(en) + '<small>' + RULES + '</small>';
     floatText('⚔ Combat final !', G.x, 2.4, G.d + 8, 'big'); SFX.warn(); flash('#ffffff', .25);
   },
   updateBattle(dt) {
@@ -3087,19 +3094,19 @@ const Duel = {
   },
   endBattle() {
     const b = this.bt; b.done = true; if (G.sim) G.N = b.win ? Math.max(1, Math.round(b.n0 * b.keep)) : 0;
-    if (!G.sim) { mpIM.count = b.win ? 0 : mpIM.count; if (this.olab) this.olab.hide(); for (const m of this.om) { burst(m.position.x, 1, -m.position.z, 0x8a3a1a, 14, 5); if (b.win) scene.remove(m); } }
+    if (!G.sim) { mpIM.count = b.win ? 0 : mpIM.count; if (this.olab) this.olab.hide(); }
     G.mode = 'run'; if (G.run === 'duel') this.finish(b.win); else MP.finish(b.win, b.opp);
   },
-  summary() { const b = this.bt; if (!b) return ''; return `Toi ${armyTxt(b.me)} · puissance <b>${Math.round(b.A.P)}</b><br>${b.opp.name} ${armyTxt(b.en)} · puissance <b>${Math.round(b.B.P)}</b><br><small>🛡 bat 🔫 · 🔫 bat 🚀 · 🚀 bat 🛡</small>`; },
+  summary() { const b = this.bt; if (!b) return ''; return `Toi ${armyTxt(b.me)} · puissance <b>${Math.round(b.A.P)}</b><br>${b.opp.name} ${armyTxt(b.en)} · puissance <b>${Math.round(b.B.P)}</b><br><small>${RULES}</small>`; },
   finish(win) {
     if (G.mode === 'end') return; G.mode = 'end';
     const lg = LEAGUES.indexOf(MP.league()), coins = Math.round((win ? 200 : 50) * (1 + lg * .25) * (1 + SAVE.up.income * .15)) + G.runCoins;
     SAVE.mp.tr = Math.max(0, SAVE.mp.tr + (win ? 25 : -10)); SAVE.coins += coins; Road.addXp(win ? 10 : 3); if (win) Missions.ev('win'); Store.save(SAVE);
     AN.ev('duel_end', { win }); if (win) SFX.win(); else SFX.lose();
     G.result = { win, coins, duel: { name: this.bot.name, sum: this.summary() } };
-    if (!G.sim) { $('mpBoard').classList.add('hide'); setTimeout(showEnd, 300); }
+    if (!G.sim) { $('mpBoard').classList.add('hide'); $('army').classList.add('hide'); setTimeout(showEnd, 300); }
   },
-  cleanup() { for (const m of this.meshes.concat(this.om)) scene.remove(m); this.meshes = []; this.om = []; if (this.olab) { this.olab.hide(); this.olab = null; } },
+  cleanup() { if (this.olab) { this.olab.hide(); this.olab = null; } },
 };
 /* ================= Simulateur sans affichage (3 profils de joueur) ================= */
 const Sim = {

@@ -89,7 +89,7 @@ const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 
 function goMenu() {
   if (G.run === 'level' && G.mode === 'end' && G.result && !G.result.win) AN.ev('quit_after_fail');
   buildLevel(SAVE.level, 'level'); G.mode = 'menu'; checkUnlocks(); Missions.ensure();
-  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
+  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('army').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
 }
 function renderMenu() {
   const th = G.plan.theme;
@@ -196,11 +196,11 @@ function openPanel(f, sub) {
   } else if (f === 'labo') { laboPanel(body);
   } else if (f === 'duel') {
     const t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : des soldats contre des unités plus fortes (chacune vaut 1,5 fois son prix) qui se contrent : 🛡 Char bat 🔫 Mitrailleur, 🔫 bat 🚀 Bazooka, 🚀 bat 🛡. Regarde l'armée du rival en haut à gauche : une armée bien composée gagne même avec un peu moins de soldats.<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
+    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : 10 soldats contre une unité qui en vaut 15, et les classes se contrent : 🛡 Boucliers bat 🏹 Tirailleurs, 🏹 bat 🗡 Assaillants, 🗡 bat 🛡. Les jauges en haut à droite montrent ta composition et celle du rival : une armée bien composée gagne même avec un peu moins de soldats.<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer un duel'; b.onclick = () => startLevel(MP.lvl(), 'duel'); body.appendChild(b);
   } else if (f === 'mp') {
     const L = MP.league(), t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Battle royale à 4 sur le même parcours. 2 portiques d'élimination : à chacun, le dernier du classement sort. La finale est un combat entre les 2 derniers, comme en Duel : les unités échangées (🛡 bat 🔫, 🔫 bat 🚀, 🚀 bat 🛡) comptent.<br>⚔ frappe le rival juste devant toi, 🧲 lui vole des soldats.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
+    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Battle royale à 4 sur le même parcours. 2 portiques d'élimination : à chacun, le dernier du classement sort. La finale est un combat entre les 2 derniers, comme en Duel : les unités échangées (🛡 bat 🏹, 🏹 bat 🗡, 🗡 bat 🛡) comptent. Jauges en haut à droite.<br>⚔ frappe le rival juste devant toi, 🧲 lui vole des soldats.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer une partie'; b.onclick = () => startLevel(MP.lvl(), 'mp'); body.appendChild(b);
   } else if (f === 'barracks') {
     const a = Barracks.amount(), t = document.createElement('div'); t.className = 'stats';

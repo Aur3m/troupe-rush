@@ -10,7 +10,7 @@ const MP = {
   lvl() { const lg = LEAGUES.indexOf(this.league()); return Math.max(4, Math.min(SAVE.level, 6 + lg * 3)); },
   init() {
     const lg = LEAGUES.indexOf(this.league()), names = MP_NAMES.slice().sort(() => Math.random() - .5);
-    this.bots = [0xffb020, 0x22c08a, 0xd04dff].map((col, i) => ({ name: names[i], p: clamp(.5 + lg * .09 + (Math.random() - .5) * .16, .42, .97), N: G.N, alive: true, col, out: 0, char: 0, mit: 0, baz: 0 })); Duel.units();
+    this.bots = [0xffb020, 0x22c08a, 0xd04dff].map((col, i) => ({ name: names[i], p: clamp(.5 + lg * .09 + (Math.random() - .5) * .16, .42, .97), N: G.N, alive: true, col, out: 0, bouc: 0, assa: 0, tir: 0 })); Duel.units();
     this.pi = 0; this.out = 0; this.meCp = 0; ENV.props.visible = false;
     this.side = [-10.5, 10.5].map(x => { const m = new THREE.Mesh(bx(7, .1, 300), mat(0x77808c)); m.position.set(x, -.04, 0); G.world.add(m); return m; });
     this.labs = this.bots.slice(0, 2).map(b => new Label('pill', b.name));
@@ -123,6 +123,6 @@ const MP = {
     SAVE.coins += coins; Road.addXp(rank <= 2 ? 10 : 4); if (rank === 1) Missions.ev('win'); Store.save(SAVE);
     AN.ev('mp_end', { rank }); if (rank === 1) SFX.win(); else SFX.lose();
     G.result = { win: rank === 1, coins, mp: { rank, rows, delta, sum: opp ? Duel.summary() : '' } };
-    if (!G.sim) { $('mpBoard').classList.add('hide'); setTimeout(showEnd, 300); }
+    if (!G.sim) { $('mpBoard').classList.add('hide'); $('army').classList.add('hide'); setTimeout(showEnd, 300); }
   },
 };

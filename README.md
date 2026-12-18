@@ -27,5 +27,5 @@ Runner de foule jouable dans le navigateur, sur téléphone (glisser le doigt) c
 
 ## Limites connues
 - Pubs et achats simulés tant que `TEST_ADS` vaut `true`.
-- Battle royale (4 joueurs, 2 éliminations, portes ⚔ et 🧲 ciblant le rival juste devant, finale en combat) et Duel : contre des bots uniquement. Échanges de soldats contre 3 classes qui se contrent (🛡 Char bat 🔫 Mitrailleur, 🔫 bat 🚀 Bazooka, 🚀 bat 🛡), chacune vaut 1,5 fois son coût ; combat final : puissance avec contres puis loi des carrés. Pour du vrai multijoueur, brancher un serveur qui partage la graine et les armées à chaque élément.
+- Battle royale (4 joueurs, 2 éliminations, portes ⚔ et 🧲 ciblant le rival juste devant, finale en combat) et Duel : contre des bots uniquement. Échanges de soldats contre 3 classes au même prix (10 soldats pour une unité qui en vaut 15) qui se contrent : 🛡 Boucliers bat 🏹 Tirailleurs, 🏹 bat 🗡 Assaillants, 🗡 bat 🛡 ; jauges de proportions de ton armée et du rival ; combat final : puissance avec contres puis loi des carrés. Pour du vrai multijoueur, brancher un serveur qui partage la graine et les armées à chaque élément.
 - Panneau de debug sur Maj+D (D sert à aller à droite).
