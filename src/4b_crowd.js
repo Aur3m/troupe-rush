@@ -21,9 +21,9 @@ function syncCrowd(pop) {
   G.R = sp * Math.sqrt(cum + .4) + .25;
   G.front = G.units.slice().sort((a, b) => b.tz - a.tz);
   G.peakN = Math.max(G.peakN, G.N);
-  if (G.cnt) { G.cnt.set(fmtN(G.N) + (G.N >= CONFIG.maxTroops && G.run !== 'master' ? ' MAX' : '')); G.cnt.bump = 1; }
+  if (G.cnt) { G.cnt.set(fmtN(G.N) + (G.N >= CONFIG.maxTroops && capN() === CONFIG.maxTroops ? ' MAX' : '')); G.cnt.bump = 1; }
 }
-function addTroops(k) { k = Math.min(k, capN() - G.N); if (k <= 0 && G.N >= CONFIG.maxTroops && every('maxTxt', 800)) floatText('MAX', G.x, 2.4, G.d + 2, 'gold'); if (k <= 0) return; G.N += k; syncCrowd(true); }
+function addTroops(k) { k = Math.min(k, capN() - G.N); if (k <= 0 && G.N >= capN() && every('maxTxt', 800)) floatText('MAX', G.x, 2.4, G.d + 2, 'gold'); if (k <= 0) return; G.N += k; syncCrowd(true); }
 function loseTroops(k) {
   k = Math.min(k, G.N); if (k <= 0) return;
   for (let i = G.units.length - 1, c = 0; i >= 0 && c < 10; i--, c++) { const u = G.units[i]; burst(u.wx, .5, u.wd, 0x2f7bff, 2, 3); }

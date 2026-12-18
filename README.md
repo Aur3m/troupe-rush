@@ -27,5 +27,5 @@ Runner de foule jouable dans le navigateur, sur téléphone (glisser le doigt) c
 
 ## Limites connues
 - Pubs et achats simulés tant que `TEST_ADS` vaut `true`.
-- Multijoueur et duel contre des bots uniquement : brancher un serveur qui partage la graine et les effectifs à chaque élément.
+- Battle royale (4 joueurs, 2 éliminations, portes ⚔ et 🧲 ciblant le rival juste devant, emotes) et duel : contre des bots uniquement. Pour du vrai multijoueur, brancher un serveur qui partage la graine, les effectifs et les emotes à chaque élément.
 - Panneau de debug sur Maj+D (D sert à aller à droite).

@@ -72,7 +72,7 @@ const hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
 function updateHUD() {
   if (G.mode === 'menu' || !G.plan || G.sim) return;
-  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : G.run === 'mp' ? '⚔ Course' : G.run === 'duel' ? '🤺 Duel' : G.run === 'master' ? '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L) : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
+  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : G.run === 'mp' ? '👑 Battle royale' : G.run === 'duel' ? '🤺 Duel' : G.run === 'master' ? '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L) : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
   const p = G.run === 'endless' ? (G.d % 450) / 450 : clamp(G.d / G.endD, 0, 1); if (Math.abs((hudCache.prog || 0) - p) > .004) { hudCache.prog = p; $('prog').firstElementChild.style.width = (p * 100).toFixed(1) + '%'; }
   const sk = $('skill'), on = heroOn() && G.run !== 'master';
   sk.classList.toggle('hide', !on);
@@ -89,7 +89,7 @@ const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 
 function goMenu() {
   if (G.run === 'level' && G.mode === 'end' && G.result && !G.result.win) AN.ev('quit_after_fail');
   buildLevel(SAVE.level, 'level'); G.mode = 'menu'; checkUnlocks(); Missions.ensure();
-  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
+  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('emotes').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
 }
 function renderMenu() {
   const th = G.plan.theme;
@@ -200,8 +200,8 @@ function openPanel(f, sub) {
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer un duel'; b.onclick = () => startLevel(MP.lvl(), 'duel'); body.appendChild(b);
   } else if (f === 'mp') {
     const L = MP.league(), t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Course à 4 sur le même parcours. Les portes ⚔ font perdre des soldats aux rivaux. Le plus gros effectif à l'arrivée gagne.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
-    const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer une course'; b.onclick = () => startLevel(MP.lvl(), 'mp'); body.appendChild(b);
+    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Battle royale à 4 sur le même parcours. 2 portiques d'élimination : à chacun, le dernier du classement sort. La finale se joue à 2, le plus gros effectif gagne.<br>⚔ frappe le rival juste devant toi, 🧲 lui vole des soldats. Les emotes en bas à droite : les rivaux répondent.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
+    const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer une partie'; b.onclick = () => startLevel(MP.lvl(), 'mp'); body.appendChild(b);
   } else if (f === 'barracks') {
     const a = Barracks.amount(), t = document.createElement('div'); t.className = 'stats';
     t.innerHTML = `Production : <b>${Barracks.rate()}</b> pièces par heure, même quand tu ne joues pas.<br>Stock maximal : ${CONFIG.offlineCap} h.<br>En attente : <b>${a}</b> pièces`; body.appendChild(t);
@@ -216,7 +216,7 @@ function showEnd() {
   $('eNear').textContent = r.near || r.extra || '';
   const mult = win && G.bonus ? fmt(G.bonus.mult) : null;
   $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
-  if (mp) $('eStats').innerHTML = mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.N || '✖'}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
+  if (mp) $('eStats').innerHTML = mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.txt || fmtN(x.N)}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
   if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
   if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
   $('eGoal').textContent = ms ? '' : nextGoal();
@@ -239,6 +239,7 @@ $('bRestart').onclick = () => { SFX.click(); startLevel(G.run === 'level' ? G.L 
 $('bQuit').onclick = () => { SFX.click(); goMenu(); };
 $('btnPause').onclick = () => { SFX.click(); pauseGame(); };
 $('skill').onclick = e => { e.stopPropagation(); useSkill(); };
+for (const b of $('emotes').children) { b.onpointerdown = e => e.stopPropagation(); b.onclick = e => { e.stopPropagation(); MP.say(b.textContent); }; }
 $('bReroll').onclick = () => Platform.showRewarded(() => { dealPerks(); $('bReroll').classList.add('hide'); });
 $('bNext').onclick = () => {
   SFX.click(); const r = G.result;

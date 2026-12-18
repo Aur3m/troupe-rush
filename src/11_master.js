@@ -173,7 +173,7 @@ function laboPanel(body) {
   SAVE.labo = SAVE.labo || { votes: {}, notes: {}, sel: {} };
   const t = document.createElement('div'); t.className = 'sub'; t.textContent = 'Teste chaque mécanique seule ou combinées, puis note-la.'; body.appendChild(t);
   const box = document.createElement('div'); box.className = 'cards'; body.appendChild(box);
-  const all = Object.assign({ mp: 'Multijoueur : course contre 3 bots', duel: 'Duel avec échanges de soldats' }, MECHS);
+  const all = Object.assign({ mp: 'Battle royale : 3 bots, éliminations, vols et emotes', duel: 'Duel avec échanges de soldats' }, MECHS);
   for (const k in all) {
     const c = document.createElement('div'); c.className = 'card'; c.style.flexDirection = 'column'; c.style.alignItems = 'stretch';
     const v = SAVE.labo.votes[k];

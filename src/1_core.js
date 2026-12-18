@@ -103,7 +103,7 @@ const FEATURES = {
   shop:    { lvl: 2,  icon: '🛒', name: 'Boutique' }, heroes: { lvl: 4, icon: '🎖', name: 'Héros' },
   quests:  { lvl: 5,  icon: '📅', name: 'Quêtes' },   album:  { lvl: 5, icon: '🎨', name: 'Album' },
   chests:  { lvl: 6,  icon: '🗝', name: 'Coffres' },  endless: { lvl: 8, icon: '♾', name: 'Infini' },
-  mp:      { lvl: 3,  icon: '⚔', name: 'Multi' }, duel: { lvl: 3, icon: '🤺', name: 'Duel' },
+  mp:      { lvl: 3,  icon: '👑', name: 'Battle royale' }, duel: { lvl: 3, icon: '🤺', name: 'Duel' },
   barracks:{ lvl: 9,  icon: '🏰', name: 'Caserne' },  road:   { lvl: 10, icon: '🏁', name: 'Route' },
 };
 const INTRO = { // niveau d'apparition des éléments de partie
@@ -123,7 +123,7 @@ function buzz(ms) { if (G.sim || !SAVE.vib) return; if (every('vib', 140)) { try
 const fmt = n => String(n).replace('.', ',');
 // compteur lisible : 1 250, puis 12,5 k
 const fmtN = n => n < 10000 ? Math.round(n).toLocaleString('fr-FR') : (Math.round(n / 100) / 10).toString().replace('.', ',') + ' k';
-const capN = () => typeof G !== 'undefined' && G.run === 'master' ? 99999 : CONFIG.maxTroops;
+const capN = () => typeof G !== 'undefined' && (G.run === 'master' || G.run === 'mp') ? 99999 : CONFIG.maxTroops;
 function dayStr(t) { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function dayNum(s) { const [y, m, d] = s.split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / 86400000); }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }

@@ -16,12 +16,13 @@ function opText(o) {
   if (o.op === 'lock') return '🔒 ' + o.req;
   if (o.op === 'buy') return UNITS[o.u].icon + ' ' + UNITS[o.u].name + '\n−' + UNITS[o.u].cost;
   if (o.op === 'atk') return '⚔ −' + o.v + ' %\naux rivaux';
+  if (o.op === 'steal') return '🧲 Vole ' + o.v + ' %\nau rival';
   if (o.op === '+') return o.v < 0 ? '−' + (-o.v) : '+' + o.v;
   if (o.op === '-') return '−' + o.v;
   if (o.op === 'x') return '×' + o.v;
   return '÷' + o.v;
 }
-const opGood = o => !o.mystery && !o.hidden && (o.op === 'stat' || o.op === 'lock' || o.op === 'atk' || o.op === 'buy' || (o.op === '+' && o.v >= 0) || o.op === 'x');
+const opGood = o => !o.mystery && !o.hidden && (o.op === 'stat' || o.op === 'lock' || o.op === 'atk' || o.op === 'steal' || o.op === 'buy' || (o.op === '+' && o.v >= 0) || o.op === 'x');
 const BOSS_ORDER = ['brute', 'tank', 'helico', 'spider', 'golem'];
 
 function makeGen(o) {
@@ -48,7 +49,7 @@ function makeGen(o) {
     else if (r < .78) { a = plus(N); b = div(); }
     else { a = big ? plus(N) : mul(N); b = minus(N); }
     if (U('stat') && R() < .25) b = stat();
-    if ((o.mod === 'mp' || o.mod === 'duel') && R() < .2) b = { op: 'atk', v: pick([20, 25, 30]) };
+    if ((o.mod === 'mp' || o.mod === 'duel') && R() < .2) b = o.mod === 'mp' && R() < .5 ? { op: 'steal', v: pick([10, 15, 20]) } : { op: 'atk', v: pick([20, 25, 30]) };
     if (o.mod === 'duel' && R() < .3) b = { op: 'buy', u: pick(['char', 'arti']) };
     if (a.op === b.op && a.v === b.v) b = minus(N);
     return R() < .5 ? [a, b] : [b, a];

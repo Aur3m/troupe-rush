@@ -55,7 +55,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;font-family:
 #bossbar div{height:14px;background:rgba(0,0,0,.55);border:2px solid #fff;border-radius:8px;overflow:hidden;margin-top:3px}
 #bossbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3030,#ff9a30);transition:width .1s}
 #mpBoard{position:absolute;left:10px;top:calc(52px + env(safe-area-inset-top));background:rgba(0,0,0,.5);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:800;line-height:1.45}
-#mpBoard .me{color:#7dd3ff}#mpBoard b{color:#ffd84a}
+#mpBoard .me{color:#7dd3ff}#mpBoard .last{color:#ff6b6b}#mpBoard .out{color:#8a8f99;text-decoration:line-through}#mpBoard .warn{color:#ffb020}
+#emotes{position:absolute;right:8px;bottom:calc(176px + env(safe-area-inset-bottom));display:grid;grid-template-columns:42px 42px;gap:6px;pointer-events:auto}#emotes button{width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.45);font-size:22px;padding:0}
+.ft.emo{font-size:46px}#mpBoard b{color:#ffd84a}
 #quiz{position:absolute;left:3%;right:3%;top:calc(52px + env(safe-area-inset-top));text-align:center;background:rgba(25,15,60,.94);border:3px solid #a040ff;border-radius:16px;padding:10px 8px;font-weight:900;z-index:6;box-shadow:0 6px 0 rgba(0,0,0,.3)}
 #quiz .q{font-size:20px;line-height:1.2;margin-bottom:8px}
 #quiz .ans{display:flex;gap:6px}
@@ -146,6 +148,7 @@ h2{font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.45)}
     <div id="bossbar" class="hide"><span id="bossName">BOSS</span><div><i></i></div></div>
     <div id="powers"></div>
     <div id="mpBoard" class="hide"></div>
+    <div id="emotes" class="hide"><button>👋</button><button>😂</button><button>😡</button><button>👑</button></div>
     <div id="quiz" class="hide"><div class="q"></div><div class="ans"><span></span><span></span><span></span></div><small>Gauche · Centre · Droite : chaque réponse est sur sa voie</small></div>
     <div id="tip" class="hide"></div>
     <div id="combo"></div>
