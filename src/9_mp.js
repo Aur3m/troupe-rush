@@ -19,6 +19,7 @@ const MP = {
   others(who) { return [{ me: true, N: G.N }].concat(this.bots).filter(x => x !== who && (x.me ? G.N > 0 : x.alive)); },
   value(o, N, b) {
     if (o.op === 'atk') return N + this.others(b).reduce((s, x) => s + x.N, 0) * o.v / 100 * .5;
+    if (o.op === 'buy') return N - UNITS[o.u].cost + UNITS[o.u].pow * .5 + 10;
     return Math.max(.1, sideValue(o, N));
   },
   apply(it) {
@@ -33,6 +34,7 @@ const MP = {
           if (o.op === 'atk') this.attack(b, o.v);
           else if (o.op === 'lock') b.N = b.N >= o.req ? Math.min(CONFIG.maxTroops, b.N * 2) : Math.round(b.N * .65);
           else if (o.op === 'stat') b.N += 4;
+          else if (o.op === 'buy') Duel.buy(b, o.u);
           else b.N = applyOp(b.N, o.mystery ? { op: '+', v: 10 } : o);
           break;
         }

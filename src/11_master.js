@@ -1,0 +1,166 @@
+/* ================= Mode Maîtrise : grille de chemins, score contre l'optimal =================
+   Note de conception. Retenu : grille à 3 voies où l'on ne change que d'une voie par rangée (planifier un chemin, l'ordre
+   des opérations compte), score contre le chemin optimal avec retour à chaque rangée, série de choix parfaits qui accélère,
+   visibilité limitée, murs-contraintes, portes de culture générale, puzzle du jour. Écarté : séparer la troupe en deux
+   (casse la lecture en une seconde), classement en ligne et fantôme (nécessitent un serveur). */
+const MECHS = { fog: 'Visibilité limitée (3 rangées)', feedback: 'Retour « Parfait » / écart à l\u2019optimal', streak: 'Série parfaite qui accélère', walls: 'Murs-contraintes (« au moins N »)', quiz: 'Portes de culture générale', daily: 'Puzzle du jour (même pour tous)' };
+const LANES = [-4, 0, 4], ROWGAP = 20;
+const Master = {
+  opt: {}, rows: [], objs: [], ri: 0, lane: -1, streak: 0, maxStreak: 0, best: 0, qShown: null,
+  mechsFor(L) { const m = { feedback: 1 }; if (L >= 2) m.streak = 1; if (L >= 3) m.fog = 1; if (L >= 4) m.walls = 1; if (L >= 5) m.quiz = 1; return m; },
+  applyRow(row, l, N) {
+    if (row.t === 'wall') return N >= row.req ? N : Math.ceil(N / 2);
+    if (row.t === 'quiz') return l === row.right ? Math.min(999, N * 2) : Math.ceil(N / 2);
+    return Math.min(999, applyOp(N, row.ops[l]));
+  },
+  reach(lane) { return lane < 0 ? [0, 1, 2] : [lane - 1, lane, lane + 1].filter(l => l >= 0 && l < 3); },
+  memo: new WeakMap(),
+  bestFrom(rows, i, lane, N) { // programmation dynamique sur (rangée, voie, effectif), effectif plafonné à 999
+    if (i >= rows.length) return N;
+    let m = this.memo.get(rows); if (!m) this.memo.set(rows, m = new Map());
+    const key = ((i * 4 + lane + 1) << 10) + N; const c = m.get(key); if (c !== undefined) return c;
+    const row = rows[i]; let b = 0;
+    if (row.t === 'wall') b = this.bestFrom(rows, i + 1, lane, this.applyRow(row, lane, N));
+    else for (const l of this.reach(lane)) b = Math.max(b, this.bestFrom(rows, i + 1, l, this.applyRow(row, l, N)));
+    m.set(key, b); return b;
+  },
+  greedy(rows, N0) { let N = N0, lane = -1; for (const r of rows) { if (r.t === 'wall') { N = this.applyRow(r, lane, N); continue; } let bl = -1, bv = -1; for (const l of this.reach(lane)) { const v = this.applyRow(r, l, N); if (v > bv) { bv = v; bl = l; } } N = bv; lane = bl; } return N; },
+  genRows(seed, mechs, L, depth) {
+    const R = mulberry32(seed), rr = (a, b) => a + (b - a) * R(), pick = a => a[Math.floor(R() * a.length)], n = Math.min(11, 6 + L);
+    const p5 = (a, b) => 5 * Math.round(rr(a, b) / 5);
+    const op = () => { const r = R(); return r < .45 ? { op: '+', v: p5(5, 20) } : r < .63 ? { op: 'x', v: R() < .85 ? 2 : 3 } : r < .88 ? { op: '-', v: p5(5, 20) } : { op: '/', v: 2 }; };
+    const seen = SAVE.quizSeen || [], qs = QUIZ.filter(q => q.d <= Math.min(3, 1 + (L >> 2)));
+    let bestC = null;
+    for (let tries = 0; tries < 80; tries++) {
+      const rows = [];
+      for (let i = 0; i < n; i++) {
+        if (mechs.quiz && i % 4 === 2) { const pool = mechs.daily ? qs : qs.filter(q => !seen.includes(q.id)); const q = pick(pool.length ? pool : qs), ans = [q.r, ...q.w].sort(() => R() - .5); rows.push({ t: 'quiz', q, ans, right: ans.indexOf(q.r) }); continue; }
+        let ops = [op(), op(), op()]; if (!ops.some(o => o.op === '+')) ops[Math.floor(R() * 3)] = { op: '+', v: p5(10, 40) }; if (!ops.some(o => o.op === 'x')) ops[Math.floor(R() * 3)] = { op: 'x', v: 2 };
+        rows.push({ t: 'ops', ops });
+        if (mechs.walls && i === n - 3) rows.push({ t: 'wall', req: 0 });
+      }
+      const N0 = 10;
+      const w = rows.findIndex(r => r.t === 'wall'); if (w >= 0) { const pre = rows.slice(0, w), op_ = this.bestFrom(pre, 0, -1, N0), gp = this.greedy(pre, N0); rows[w].req = Math.max(5, 5 * Math.round((op_ > gp * 1.15 ? (gp + op_) / 2 : op_ * rr(.55, .8)) / 5)); } // le mur sanctionne le joueur qui ne planifie pas
+      const g = this.greedy(rows, N0), opt2 = this.bestFrom(rows, 0, -1, N0);
+      const c = { rows, opt: opt2, greedy: g, r: g / opt2 }, okN = opt2 >= 30 && opt2 <= 900;
+      if (okN && (L <= 1 ? c.r >= .6 && c.r <= .95 : c.r <= .85)) return c;
+      if (okN && (!bestC || c.r < bestC.r)) bestC = c;
+    }
+    if (bestC && (bestC.r <= .88 || depth >= 12)) return bestC;
+    return this.genRows(seed + 7, mechs, L, (depth || 0) + 1) || bestC;
+  },
+  plan(opt) {
+    this.opt = opt; const L = opt.L, mechs = opt.mechs || this.mechsFor(L);
+    const seed = opt.daily ? hashStr('puzzle' + today()) : opt.labo ? (Math.random() * 1e9) | 0 : L * 104729 + 7;
+    const g = this.genRows(seed, mechs, L); this.mechs = mechs; this.rows = g.rows; this.opt.optN = g.opt; this.opt.greedyN = g.greedy;
+    const items = g.rows.map((r, i) => ({ t: 'mrow', d: 30 + i * ROWGAP, i }));
+    const endD = 30 + g.rows.length * ROWGAP + 6;
+    return { L, len: endD, items, endD, hpS: 1, theme: CONFIG.themes[(L + 2) % 5], bossType: null, endKind: null, master: true };
+  },
+  start() { this.objs = []; this.ri = 0; this.lane = -1; this.streak = 0; this.maxStreak = 0; this.perfect = 0; G.N = 10; G.peakN = 10; syncCrowd(false); G.cnt.set(10); ENV.props.visible = true; },
+  spawn(it) {
+    const row = this.rows[it.i], o = { d: it.d, i: it.i, row, gates: [], labs: [] };
+    if (row.t === 'wall') {
+      o.g = grp(0, it.d); addMesh(bx(HW * 2, 2, .5), mat(0x5a6478), 0, 1, 0, o.g);
+      o.labs.push(new Label('gate stat', 'Mur\nau moins ' + row.req));
+    } else for (let l = 0; l < 3; l++) {
+      const gr = grp(LANES[l], it.d), oo = row.t === 'quiz' ? { op: 'quiz' } : row.ops[l];
+      const m = row.t === 'quiz' ? mysMat.clone() : gateMat(oo).clone(); m.userData.op = m.opacity;
+      addMesh(bx(3.6, 2.6, .12), m, 0, 1.45, 0, gr); addMesh(bx(3.9, .2, .2), whiteMat, 0, 2.9, 0, gr);
+      o.gates.push({ g: gr, m }); o.labs.push(new Label(row.t === 'quiz' ? 'gate stat' : 'gate', row.t === 'quiz' ? row.ans[l] : opText(oo)));
+    }
+    this.objs.push(o);
+  },
+  speedMul() { return this.mechs.streak ? 1 + .06 * Math.min(10, this.streak) : 1; },
+  update(dt) {
+    const reach = this.reach(this.lane), lo = LANES[reach[0]] - 1.6, hi = LANES[reach[reach.length - 1]] + 1.6;
+    G.tx = clamp(G.tx, lo, hi); G.x = clamp(G.x, lo, hi);
+    for (const o of this.objs) {
+      if (o.done) continue;
+      const vis = !this.mechs.fog || o.d - G.d < ROWGAP * 3 + 2;
+      o.labs.forEach((lb, l) => { if (vis) lb.place(o.row.t === 'wall' ? 0 : LANES[l], 3.7, o.d, o.row.t === 'quiz' ? .8 : 1); else lb.hide(); });
+      if (o.g) o.g.visible = vis;
+      o.gates.forEach((gt, l) => { gt.g.visible = vis; const ok = o.i !== this.ri || reach.includes(l); gt.m.opacity = ok ? gt.m.userData.op : .08; o.labs[l].el.style.opacity = ok ? 1 : .25; });
+      if (G.d >= o.d) this.pass(o);
+    }
+    const q = this.rows.find((r, i) => r.t === 'quiz' && i >= this.ri && (30 + i * ROWGAP) - G.d < 26);
+    if (!G.sim) { const el = $('quiz'); if (q && q !== this.qShown) { this.qShown = q; el.textContent = '❓ ' + q.q.q; el.classList.remove('hide'); } else if (!q && this.qShown && !this.qAns) el.classList.add('hide'); }
+  },
+  pass(o) {
+    o.done = true; for (const gt of o.gates) gt.g.visible = false; if (o.g) o.g.visible = false; o.labs.forEach(l => l.hide());
+    const row = o.row, N = G.N;
+    if (row.t === 'wall') {
+      const after = this.applyRow(row, this.lane, N);
+      if (after < N) { loseTroops(N - after); floatText('Mur : il en fallait ' + row.req, G.x, 2.6, G.d + 2, 'bad'); SFX.bad(); } else { floatText('Mur passé', G.x, 2.6, G.d + 2, 'good'); SFX.good(); }
+      this.ri++; return;
+    }
+    const reach = this.reach(this.lane), l = reach.reduce((a, b) => Math.abs(LANES[b] - G.x) < Math.abs(LANES[a] - G.x) ? b : a, reach[0]);
+    const vals = reach.map(k => this.bestFrom(this.rows, o.i + 1, k, this.applyRow(row, k, N))), best = Math.max(...vals), mine = vals[reach.indexOf(l)];
+    const after = this.applyRow(row, l, N); if (after > N) addTroops(after - N); else loseTroops(N - after);
+    this.lane = l; this.ri = o.i + 1;
+    if (row.t === 'quiz') {
+      const ok = l === row.right; if (!G.sim) { const el = $('quiz'); el.textContent = (ok ? '✓ ' : '✗ ') + row.q.r; this.qAns = true; setTimeout(() => { el.classList.add('hide'); this.qAns = false; }, 1100); }
+      if (!this.opt.daily) { SAVE.quizSeen = (SAVE.quizSeen || []).concat(row.q.id); const cat = QUIZ.filter(x => x.c === row.q.c); if (cat.every(x => SAVE.quizSeen.includes(x.id))) SAVE.quizSeen = SAVE.quizSeen.filter(id => QUIZ[id].c !== row.q.c); }
+    }
+    if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
+    else { this.streak = 0; if (this.mechs.feedback) floatText('−' + (best - mine) + ' sur l\u2019optimal', G.x, 2.8, G.d + 3, 'bad'); SFX.bad(); }
+    flash(after >= N ? '#2b8cff' : '#ff3344', .2);
+  },
+  finish() {
+    if (G.mode === 'end') return; G.mode = 'end';
+    const opt = this.opt.optN, pct = Math.min(1, G.N / opt), grade = pct >= .99 ? 'S' : pct >= .95 ? 'A' : pct >= .85 ? 'B' : 'C';
+    SAVE.master = SAVE.master || { lvl: 1, best: {}, daily: {} };
+    const key = this.opt.daily ? 'daily' : this.opt.labo ? null : this.opt.L; let rec = false;
+    if (key === 'daily') { const t = today(); if (!SAVE.master.daily[t] || pct > SAVE.master.daily[t]) { SAVE.master.daily = { [t]: pct }; rec = true; } }
+    else if (key) { if (!SAVE.master.best[key] || pct > SAVE.master.best[key]) { SAVE.master.best[key] = pct; rec = true; } if (grade !== 'C' && key >= SAVE.master.lvl) SAVE.master.lvl = key + 1; }
+    const coins = this.opt.labo ? 0 : Math.round(20 + 60 * pct * pct + 5 * this.maxStreak); SAVE.coins += coins; Store.save(SAVE);
+    AN.ev('master_end', { L: this.opt.L, pct: Math.round(pct * 100), labo: !!this.opt.labo });
+    G.result = { win: grade !== 'C', coins, master: { pct, grade, opt, greedy: this.opt.greedyN, rec } };
+    if (!G.sim) { $('quiz').classList.add('hide'); setTimeout(showEnd, 300); }
+  },
+};
+function startMaster(opt) { Master.opt = opt; startLevel(opt.L, 'master'); }
+
+/* ================= Écrans Maîtrise et Labo ================= */
+function masterPanel(body, card, cards) {
+  SAVE.master = SAVE.master || { lvl: 1, best: {}, daily: {} };
+  const t = document.createElement('div'); t.className = 'stats';
+  t.innerHTML = 'Trois voies, une seule voie de décalage par rangée. Planifie ton chemin : (N+25)×3 bat N×3+25.<br>Score = ton effectif / le meilleur possible. S ≥ 99 %, A ≥ 95 %, B ≥ 85 %.'; body.appendChild(t);
+  const box = cards(), d = SAVE.master.daily[today()];
+  box.appendChild(card('📅', 'Puzzle du jour', 'Le même pour tout le monde aujourd\u2019hui' + (d ? ' · ton record : ' + Math.round(d * 100) + ' %' : ''), 'Jouer', 'gold', () => startMaster({ L: 6, daily: 1, mechs: Object.assign(Master.mechsFor(6), { daily: 1 }) })));
+  const teach = ['Apprendre la grille', 'Série parfaite', 'Brouillard', 'Murs-contraintes', 'Culture générale'];
+  for (let L = 1; L <= SAVE.master.lvl; L++) {
+    const b = SAVE.master.best[L], gr = b === undefined ? '' : b >= .99 ? 'S' : b >= .95 ? 'A' : b >= .85 ? 'B' : 'C';
+    box.appendChild(card('🧠', 'Niveau M' + L + (teach[L - 1] ? ' : ' + teach[L - 1] : ''), b === undefined ? 'Pas encore joué' : 'Record ' + Math.round(b * 100) + ' %', gr ? '<b style="font-size:22px">' + gr + '</b>' : 'Jouer', b !== undefined ? 'done' : '', () => startMaster({ L })));
+  }
+}
+function laboPanel(body) {
+  SAVE.labo = SAVE.labo || { votes: {}, notes: {}, sel: {} };
+  const t = document.createElement('div'); t.className = 'sub'; t.textContent = 'Teste chaque mécanique seule ou combinées, puis note-la.'; body.appendChild(t);
+  const box = document.createElement('div'); box.className = 'cards'; body.appendChild(box);
+  const all = Object.assign({ mp: 'Multijoueur : course contre 3 bots', duel: 'Duel avec échanges de soldats' }, MECHS);
+  for (const k in all) {
+    const c = document.createElement('div'); c.className = 'card'; c.style.flexDirection = 'column'; c.style.alignItems = 'stretch';
+    const v = SAVE.labo.votes[k];
+    c.innerHTML = `<b>${all[k]}</b><div class="row" style="justify-content:flex-start;gap:6px">
+      ${k === 'mp' || k === 'duel' ? '' : `<label style="font-size:13px"><input type="checkbox" ${SAVE.labo.sel[k] ? 'checked' : ''}> combiner</label>`}
+      <button class="tab" style="background:#3fa0ff" data-a="test">Tester</button>
+      <button class="tab" style="background:${v === 1 ? '#22a845' : '#999'}" data-a="up">👍</button><button class="tab" style="background:${v === -1 ? '#d92b2b' : '#999'}" data-a="down">👎</button></div>
+      <input type="text" placeholder="Commentaire" style="font-size:14px;padding:6px;border-radius:8px;border:1px solid #ccc;user-select:text;-webkit-user-select:text" value="${(SAVE.labo.notes[k] || '').replace(/"/g, '&quot;')}">`;
+    const cb = c.querySelector('input[type=checkbox]'); if (cb) cb.onchange = () => { SAVE.labo.sel[k] = cb.checked; Store.save(SAVE); };
+    c.querySelector('input[type=text]').onchange = e => { SAVE.labo.notes[k] = e.target.value.slice(0, 300); Store.save(SAVE); };
+    c.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === 'test') { if (k === 'mp' || k === 'duel') return startLevel(MP.lvl(), k); return startMaster({ L: 4, labo: 1, mechs: k === 'daily' ? Object.assign(Master.mechsFor(5), { daily: 1 }) : { feedback: k === 'feedback' ? 1 : 0, [k]: 1 }, short: 1 }); }
+      SAVE.labo.votes[k] = a === 'up' ? 1 : -1; Store.save(SAVE); openPanel('labo');
+    });
+    box.appendChild(c);
+  }
+  const b = document.createElement('button'); b.className = 'btn g s'; b.textContent = 'Tester la combinaison cochée';
+  b.onclick = () => { const m = { feedback: 1 }; for (const k in SAVE.labo.sel) if (SAVE.labo.sel[k]) m[k] = 1; startMaster({ L: 5, labo: 1, mechs: m }); }; body.appendChild(b);
+  const rec = document.createElement('div'); rec.className = 'stats'; rec.style.fontSize = '14px';
+  rec.innerHTML = '<b>Récapitulatif</b><br>' + Object.keys(all).map(k => `${SAVE.labo.votes[k] === 1 ? '👍' : SAVE.labo.votes[k] === -1 ? '👎' : '·'} ${all[k]}${SAVE.labo.notes[k] ? ' : « ' + SAVE.labo.notes[k].replace(/</g, '&lt;') + ' »' : ''}`).join('<br>');
+  body.appendChild(rec);
+}
+// Test automatique : un bot glouton doit faire nettement moins bien que le chemin optimal
+Master.test = function () { const out = []; for (let L = 1; L <= 10; L++) { const g = this.genRows(L * 104729 + 7, this.mechsFor(L), L); out.push('M' + L + ' optimal ' + g.opt + ', glouton ' + g.greedy + ' (' + Math.round(g.greedy / g.opt * 100) + ' %)'); } return out.join('\n'); };

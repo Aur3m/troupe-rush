@@ -11,7 +11,9 @@ Runner de foule jouable dans le navigateur, sur téléphone (glisser le doigt) c
 
 ## Fichiers
 - `index.html` : le jeu complet, autonome (Three.js r128 chargé depuis cdnjs).
-- `src/` : les mêmes sources découpées par thème. `index.html` est leur concaténation.
+- `src/` : les mêmes sources découpées par thème. `index.html` est leur concaténation (ordre : 0_head, 1 à 7, 9, 10, 11, 12, puis 8_sim).
+
+
 
 ## Réglages
 - Équilibrage : objet `CONFIG` dans `src/1_core.js`.

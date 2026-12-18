@@ -56,6 +56,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;font-family:
 #bossbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3030,#ff9a30);transition:width .1s}
 #mpBoard{position:absolute;left:10px;top:calc(52px + env(safe-area-inset-top));background:rgba(0,0,0,.5);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:800;line-height:1.45}
 #mpBoard .me{color:#7dd3ff}#mpBoard b{color:#ffd84a}
+#quiz{position:absolute;left:8%;right:8%;top:calc(128px + env(safe-area-inset-top));text-align:center;background:rgba(20,20,60,.88);border:2px solid #a040ff;border-radius:14px;padding:8px 12px;font-weight:900;font-size:18px}
+#tip{position:absolute;left:6%;right:6%;bottom:calc(100px + env(safe-area-inset-bottom));text-align:center;background:rgba(255,248,220,.95);color:#1a2030;border-radius:14px;padding:8px 12px;font-weight:800;font-size:15px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #hand{position:absolute;left:50%;bottom:24%;font-size:54px;pointer-events:none;animation:hand 1.6s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
 @keyframes hand{0%,100%{transform:translateX(-110%)}50%{transform:translateX(10%)}}
 #evo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:4;color:#fff;text-align:center}
@@ -137,6 +139,8 @@ h2{font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.45)}
     <div id="bossbar" class="hide"><span id="bossName">BOSS</span><div><i></i></div></div>
     <div id="powers"></div>
     <div id="mpBoard" class="hide"></div>
+    <div id="quiz" class="hide"></div>
+    <div id="tip" class="hide"></div>
     <div id="combo"></div>
     <div id="perkTags"></div>
     <div id="weapon">Pistolet</div>
@@ -294,10 +298,11 @@ const NOVELTY = {
   16: 'Troisième héros', 20: 'Quatrième héros',
 };
 const FEATURES = {
+  master:  { lvl: 1,  icon: '🧠', name: 'Maîtrise' }, labo: { lvl: 1, icon: '🧪', name: 'Labo' },
   shop:    { lvl: 2,  icon: '🛒', name: 'Boutique' }, heroes: { lvl: 4, icon: '🎖', name: 'Héros' },
   quests:  { lvl: 5,  icon: '📅', name: 'Quêtes' },   album:  { lvl: 5, icon: '🎨', name: 'Album' },
   chests:  { lvl: 6,  icon: '🗝', name: 'Coffres' },  endless: { lvl: 8, icon: '♾', name: 'Infini' },
-  mp:      { lvl: 3,  icon: '⚔', name: 'Multi' },
+  mp:      { lvl: 3,  icon: '⚔', name: 'Multi' }, duel: { lvl: 3, icon: '🤺', name: 'Duel' },
   barracks:{ lvl: 9,  icon: '🏰', name: 'Caserne' },  road:   { lvl: 10, icon: '🏁', name: 'Route' },
 };
 const INTRO = { // niveau d'apparition des éléments de partie
@@ -688,13 +693,14 @@ function opText(o) {
   if (o.mystery || o.hidden) return '?';
   if (o.op === 'stat') return STATS[o.stat].t + '\n+' + o.v + STATS[o.stat].u;
   if (o.op === 'lock') return '🔒 ' + o.req;
+  if (o.op === 'buy') return UNITS[o.u].icon + ' ' + UNITS[o.u].name + '\n−' + UNITS[o.u].cost;
   if (o.op === 'atk') return '⚔ −' + o.v + ' %\naux rivaux';
   if (o.op === '+') return o.v < 0 ? '−' + (-o.v) : '+' + o.v;
   if (o.op === '-') return '−' + o.v;
   if (o.op === 'x') return '×' + o.v;
   return '÷' + o.v;
 }
-const opGood = o => !o.mystery && !o.hidden && (o.op === 'stat' || o.op === 'lock' || o.op === 'atk' || (o.op === '+' && o.v >= 0) || o.op === 'x');
+const opGood = o => !o.mystery && !o.hidden && (o.op === 'stat' || o.op === 'lock' || o.op === 'atk' || o.op === 'buy' || (o.op === '+' && o.v >= 0) || o.op === 'x');
 const BOSS_ORDER = ['brute', 'tank', 'helico', 'spider', 'golem'];
 
 function makeGen(o) {
@@ -719,7 +725,8 @@ function makeGen(o) {
     else if (r < .78) { a = plus(N); b = div(); }
     else { a = big ? plus(N) : mul(N); b = minus(N); }
     if (U('stat') && R() < .25) b = stat();
-    if (o.mod === 'mp' && R() < .25) b = { op: 'atk', v: pick([20, 25, 30]) };
+    if ((o.mod === 'mp' || o.mod === 'duel') && R() < .2) b = { op: 'atk', v: pick([20, 25, 30]) };
+    if (o.mod === 'duel' && R() < .3) b = { op: 'buy', u: pick(['char', 'arti']) };
     if (a.op === b.op && a.v === b.v) b = minus(N);
     return R() < .5 ? [a, b] : [b, a];
   }
@@ -733,7 +740,7 @@ function makeGen(o) {
       const g = R() < .5 ? mul(st.Nb) : plus(st.Nb);
       push({ t: 'gate', kind: 'moving', d: st.d, sides: [{ o: g }], amp: rr(2.6, 4), spd: rr(1.1, 1.8), ph: rr(0, 6) }); st.Nb = applyOp(st.Nb, g);
     } else if (U('charge') && r < .17) {
-      const start = -clamp(Math.round(st.Nb * 1.1 + 15), 15, 400), other = R() < .5 ? plus(st.Nb) : mul(st.Nb);
+      const start = -clamp(Math.round(st.Nm * 1.1 + 15), 15, 300), other = R() < .5 ? plus(st.Nb) : mul(st.Nb);
       const sides = [{ o: { op: '+', v: start, charge: true } }, { o: other }]; if (R() < .5) sides.reverse();
       push({ t: 'gate', kind: 'pair', d: st.d, sides }); st.Nb = applyOp(st.Nb, other); st.Nw = applyOp(st.Nw, { op: '+', v: start });
     } else if (U('cyclic') && r < .27) {
@@ -834,7 +841,7 @@ function makeGen(o) {
     },
     finish(L) {
       let endD, bossHp = 0, bossType = null;
-      if (U('boss') && o.mod !== 'mp') {
+      if (U('boss') && o.mod !== 'mp' && o.mod !== 'duel') {
         endD = st.d + 14; bossType = BOSS_ORDER[(L - 3) % BOSS_ORDER.length];
         bossHp = 2.6 * ne() * CONFIG.bossTime * hpS() * fm * (o.mod === 'bossOnly' ? 1.6 : 1);
         push({ t: 'boss', d: endD, hp: bossHp, refN: Math.max(10, st.Nb), type: bossType });
@@ -872,7 +879,7 @@ function genLevel(L, opt) {
     gen.until(len, L >= 4 ? [.33, .68] : L >= 3 ? [.5] : [], len);
     const f = gen.finish(L);
     plan = { L, len, items: gen.st.items.sort((a, b) => a.d - b.d), endD: f.endD, hpS: gen.hpS(), bossType: f.bossType, endKind: f.kind, bestEnd: gen.st.Nb, worstEnd: gen.st.Nw, mod: opt.mod,
-      theme: CONFIG.themes[Math.floor(((opt.seed ? opt.seed % 25 : L) - 1) / 5) % CONFIG.themes.length] };
+      theme: CONFIG.themes[Math.floor(((opt.seed ? opt.seed % 25 + 1 : L) - 1) / 5) % CONFIG.themes.length] };
     if (plan.bestEnd < 8) fm *= .88; else if (plan.worstEnd > 0) fm *= 1.12; else break;
   }
   return plan;
@@ -900,7 +907,7 @@ function clearLevel() {
   for (let i = 0; i < MAXP; i++) { PS[i].on = false; partIM.setMatrixAt(i, ZERO); }
   for (let i = 0; i < MAXEB; i++) ebIM.setMatrixAt(i, ZERO);
   for (const k of ['gates', 'crates', 'cages', 'cbarrels', 'groups', 'enemies', 'barrels', 'obst', 'perks', 'powers', 'coins', 'rivals', 'bossFx', 'ebul', 'strikes']) G[k] = [];
-  G.boss = null; G.end = null;
+  G.boss = null; G.end = null; Duel.cleanup();
 }
 function addMesh(geom, m, x, y, d, parent) { const o = new THREE.Mesh(geom, m); o.position.set(x, y, -d); (parent || G.world).add(o); return o; }
 function grp(x, d) { const g = new THREE.Group(); g.position.set(x, 0, -d); G.world.add(g); return g; }
@@ -923,13 +930,15 @@ function buildLevel(L, run, opt) {
   let plan;
   if (G.run === 'endless') plan = endlessPlan();
   else if (G.run === 'challenge') { const c = challengeInfo(); plan = genLevel(c.L, { seed: c.seed, mod: c.mod.id }); plan.L = c.L; G.L = c.L; }
+  else if (G.run === 'master') plan = Master.plan(Master.opt);
+  else if (G.run === 'duel') plan = genLevel(L, { seed: (Math.random() * 1e9) | 0, mod: 'duel' });
   else if (G.run === 'mp') plan = genLevel(L, { seed: (Math.random() * 1e9) | 0, mod: 'mp' });
   else plan = genLevel(L);
   G.plan = plan; G.pi = 0; G.endD = plan.endD;
   buildEnv(plan.theme);
   newRunState();
   G.cnt = new Label('pill', G.N);
-  if (G.run === 'mp') MP.init();
+  if (G.run === 'mp') MP.init(); if (G.run === 'master') Master.start(); if (G.run === 'duel') Duel.init();
   buildHeroMesh();
   G.camX = 0; G.camD = -12; G.camY = 10;
   spawnAhead();
@@ -941,6 +950,7 @@ function spawnAhead() {
   while (G.pi < P.items.length && P.items[G.pi].d < G.d + 140) spawnItem(P.items[G.pi++]);
 }
 function spawnItem(it) {
+  Tips.item(it);
   switch (it.t) {
     case 'gate': return makeGate(it);
     case 'crate': return makeCrate(it);
@@ -955,6 +965,7 @@ function spawnItem(it) {
     case 'boss': return makeBoss(it);
     case 'end': return makeEnd(it);
     case 'rival': return makeRival(it);
+    case 'mrow': return Master.spawn(it);
     default: return makeObstacle(it);
   }
 }
@@ -969,8 +980,8 @@ function despawn() {
 }
 
 /* ================= Fabrication des éléments ================= */
-function gateLabelCls(o) { return o.op === 'stat' || o.op === 'atk' ? 'gate stat' : 'gate'; }
-function gateMat(o) { return o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.op === 'atk' ? atkMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
+function gateLabelCls(o) { return o.op === 'stat' || o.op === 'atk' || o.op === 'buy' ? 'gate stat' : 'gate'; }
+function gateMat(o) { return o.op === 'buy' ? statMat : o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.op === 'atk' ? atkMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
 const chargeMat = tmat(0xff8a1a, .5), atkMat = tmat(0xd04dff, .5);
 function makeGate(it) {
   const g = { d: it.d, kind: it.kind, sides: [], done: false, amp: it.amp, spd: it.spd, ph: it.ph, per: it.per };
@@ -1383,7 +1394,7 @@ function groupDead(g) {
 }
 
 /* ================= Portes ================= */
-function sideValue(o, N) { return o.op === 'stat' ? N + 8 : o.op === 'lock' ? (N >= o.req ? N * 2 : N * .65) : o.mystery ? N + 10 : applyOp(N, o); }
+function sideValue(o, N) { return o.op === 'buy' ? N - UNITS[o.u].cost + UNITS[o.u].pow * .5 + 10 : o.op === 'stat' ? N + 8 : o.op === 'lock' ? (N >= o.req ? N * 2 : N * .65) : o.mystery ? N + 10 : applyOp(N, o); }
 function passGate(g) {
   g.done = true; let side = null;
   if (g.kind === 'moving') { const s = g.sides[0]; if (Math.abs(G.x - s.x) < s.w / 2 + .3) side = s; }
@@ -1397,6 +1408,7 @@ function passGate(g) {
   let good = true;
   if (o.op === 'stat') upgradeWeapon(o.stat, side.x, g.d);
   else if (o.op === 'atk') MP.attack('player', o.v);
+  else if (o.op === 'buy') Duel.buy('player', o.u);
   else if (o.op === 'lock') {
     if (G.N >= o.req) { const a = applyOp(G.N, o.reward); addTroops(a - G.N); floatText('🔓 ×2', G.x, 2.6, G.d + 2, 'good'); }
     else { good = false; const k = Math.max(5, Math.round(G.N * .35)); loseTroops(k); G.deathCause = 'lock'; floatText('🔒 Il en fallait ' + o.req, G.x, 2.6, G.d + 2, 'bad'); G.shake = .4; }
@@ -1568,7 +1580,7 @@ function updateGroups(dt) {
   while (G.clashT <= 0 && g.alive && G.N > 0) {
     G.clashT += CONFIG.clashTick;
     const t = Math.min(Math.max(1, Math.ceil(Math.min(G.N, g.count) / 22)), G.N, g.count);
-    loseTroops(t); g.count -= t; onKill(t); g.lab.set(g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
+    loseTroops(t); if (G.N <= 0) Duel.absorb(); g.count -= t; onKill(t); g.lab.set(g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
     burst(G.x + (Math.random() - .5) * G.R, .6, (G.d + G.R * .5 + g.d - g.r) / 2, Math.random() < .5 ? 0xe3262f : 0x2f7bff, 3, 3); SFX.die();
     if (g.count <= 0) groupDead(g);
   }
@@ -1721,6 +1733,7 @@ function bossDie() {
 function startBonus() {
   if (G.mode !== 'run') return;
   if (G.run === 'mp') return MP.finish(true);
+  if (G.run === 'duel') return Duel.finish(true);
   if (G.run === 'endless') return;
   G.mode = 'bonus'; G.bonus = { kind: G.end.kind, start: G.N, i: 0, mult: 1, done: false, wait: 0, t: 0 }; G.clash = null; G.bossHold = false; G.yT = 0; G.camLift = 0;
   for (const e of G.enemies) if (e.alive) { e.alive = false; if (e.lab) { e.lab.remove(); e.lab = null; } }
@@ -1770,6 +1783,8 @@ function nearMissText() {
 function finishLevel(win) {
   if (G.mode === 'end') return;
   if (G.run === 'mp') return MP.finish(win);
+  if (G.run === 'duel') return Duel.finish(win);
+  if (G.run === 'master') return Master.finish();
   G.mode = 'end'; const inc = 1 + SAVE.up.income * .15; let coins, key = false, xp = 0, extra = '';
   if (G.run === 'endless') {
     const score = Math.floor(G.d) + G.kills; coins = Math.round(score / 8 * inc) + G.runCoins; G.score = score;
@@ -1806,6 +1821,11 @@ function updateRun(dt) {
   G.time += dt; G.inv = Math.max(0, G.inv - dt); G.hero.rage = Math.max(0, G.hero.rage - dt);
   if (keys.l) G.tx -= CONFIG.steerSpeed * dt; if (keys.r) G.tx += CONFIG.steerSpeed * dt;
   G.tx = clamp(G.tx, -HW + .8, HW - .8); G.x += (G.tx - G.x) * Math.min(1, dt * 14); G.x = clamp(G.x, -HW + .5, HW - .5);
+  if (G.mode === 'run' && G.run === 'master') {
+    G.d += CONFIG.speed * .75 * Master.speedMul() * dt; spawnAhead(); Master.update(dt);
+    if (G.N <= 0) finishLevel(false); else if (G.d > G.endD) Master.finish();
+    return;
+  }
   if (G.mode === 'run') {
     const spd = CONFIG.speed * ((G.pw.speed || 0) > 0 ? 1.45 : 1) * (G.run === 'endless' ? 1 + Math.min(.5, G.d / 4000) : 1);
     if (!G.clash && !G.bossHold) G.d += spd * dt;
@@ -1819,7 +1839,7 @@ function updateRun(dt) {
     buildHittables(); updateGates(dt); updatePickups(dt);
     for (const p of G.perks) if (!p.done && G.d >= p.d) { p.done = true; p.lab.hide(); p.g.visible = false; openPerk(); return; }
     if (G.P.recruit > 0) { G.recT += dt * G.P.recruit; while (G.recT >= 2) { G.recT -= 2; addTroops(1); } }
-    if (G.run === 'mp') MP.update(dt);
+    if (G.run === 'mp' || G.run === 'duel') MP.update(dt); if (G.run === 'duel') Duel.update(dt);
     updateEnemies(dt); updateGroups(dt); updateRivals(dt); updateObstacles(dt); updateBoss(dt); updateBossFx(dt); updateEBullets(dt); updateStrikes(dt);
     if (G.N <= 0 && G.mode === 'run') { G.N = 0; finishLevel(false); }
   } else if (G.mode === 'bonus') { updateBoss(dt); updateBonus(dt); updateStrikes(dt); }
@@ -2035,11 +2055,11 @@ const hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
 function updateHUD() {
   if (G.mode === 'menu' || !G.plan || G.sim) return;
-  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
+  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : G.run === 'mp' ? '⚔ Course' : G.run === 'duel' ? '🤺 Duel' : G.run === 'master' ? '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L) : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
   const p = G.run === 'endless' ? (G.d % 450) / 450 : clamp(G.d / G.endD, 0, 1); if (Math.abs((hudCache.prog || 0) - p) > .004) { hudCache.prog = p; $('prog').firstElementChild.style.width = (p * 100).toFixed(1) + '%'; }
-  const sk = $('skill'), on = heroOn();
+  const sk = $('skill'), on = heroOn() && G.run !== 'master';
   sk.classList.toggle('hide', !on);
-  if (on) { const pc = Math.floor(G.hero.charge * 100); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); sk.firstChild.textContent = CONFIG.heroes[SAVE.hero].icon; sk.lastElementChild.textContent = pc >= 100 ? 'PRÊT' : pc + ' %'; } }
+  if (on) { const pc = Math.floor(G.hero.charge * 100); if (pc >= 100) Tips.on('skill'); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); sk.firstChild.textContent = CONFIG.heroes[SAVE.hero].icon; sk.lastElementChild.textContent = pc >= 100 ? 'PRÊT' : pc + ' %'; } }
   const pw = Object.keys(G.pw).filter(k => G.pw[k] > 0).map(k => POWERS[k].icon + ' ' + Math.ceil(G.pw[k])).join('|') + (G.hero.rage > 0 ? '|🔥 ' + Math.ceil(G.hero.rage) : '');
   if (hudCache.pw !== pw) { hudCache.pw = pw; $('powers').innerHTML = pw ? pw.split('|').filter(Boolean).map(s => '<span>' + s + '</span>').join('') : ''; }
 }
@@ -2052,7 +2072,7 @@ const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 
 function goMenu() {
   if (G.run === 'level' && G.mode === 'end' && G.result && !G.result.win) AN.ev('quit_after_fail');
   buildLevel(SAVE.level, 'level'); G.mode = 'menu'; checkUnlocks(); Missions.ensure();
-  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); renderMenu(); showScreen('menu');
+  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
 }
 function renderMenu() {
   const th = G.plan.theme;
@@ -2071,7 +2091,7 @@ function renderMenu() {
 function startLevel(L, run) {
   SFX.init(); buildLevel(L, run || 'level');
   G.mode = 'run'; hideScreens(); $('hud').classList.remove('hide'); $('bossbar').classList.add('hide');
-  refreshWeaponHud(); updatePerkTags(); G.dragged = false;
+  refreshWeaponHud(); updatePerkTags(); G.dragged = false; $('weapon').classList.toggle('hide', G.run === 'master');
   $('hand').classList.toggle('hide', !(G.run === 'level' && L === 1));
   AN.ev('level_start', { L, run: G.run });
 }
@@ -2154,6 +2174,12 @@ function openPanel(f, sub) {
   } else if (f === 'endless') {
     const t = document.createElement('div'); t.className = 'stats'; t.innerHTML = `Record : <b>${SAVE.endless.best}</b><br>Une course sans fin, de plus en plus rapide et dure.<br>Mini-boss tous les 450 m.`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer la course'; b.onclick = () => startLevel(Math.max(4, SAVE.level), 'endless'); body.appendChild(b);
+  } else if (f === 'master') { masterPanel(body, card, cards);
+  } else if (f === 'labo') { laboPanel(body);
+  } else if (f === 'duel') {
+    const t = document.createElement('div'); t.className = 'stats';
+    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : sacrifie des soldats contre un ${UNITS.char.icon} Char (${UNITS.char.desc}) ou une ${UNITS.arti.icon} Artillerie (${UNITS.arti.desc}).<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
+    const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer un duel'; b.onclick = () => startLevel(MP.lvl(), 'duel'); body.appendChild(b);
   } else if (f === 'mp') {
     const L = MP.league(), t = document.createElement('div'); t.className = 'stats';
     t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Course à 4 sur le même parcours. Les portes ⚔ font perdre des soldats aux rivaux. Le plus gros effectif à l'arrivée gagne.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
@@ -2166,19 +2192,21 @@ function openPanel(f, sub) {
   showScreen('panel');
 }
 function showEnd() {
-  const r = G.result, win = r.win, end = G.run === 'endless', mp = r.mp;
+  const r = G.result, win = r.win, end = G.run === 'endless', mp = r.mp, ms = r.master, du = r.duel;
   $('eTitle').textContent = mp ? ['1er !', '2e', '3e', '4e'][mp.rank - 1] : end ? 'Fin de course' : win ? 'Victoire !' : 'Défaite';
   $('eNear').textContent = r.near || r.extra || '';
   const mult = win && G.bonus ? fmt(G.bonus.mult) : null;
   $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
   if (mp) $('eStats').innerHTML = mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.N || '✖'}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
-  $('eGoal').textContent = nextGoal();
+  if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
+  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = `Toi <b>${G.N}</b> · optimal <b>${ms.opt}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${ms.greedy}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
+  $('eGoal').textContent = ms ? '' : nextGoal();
   const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv ? 'Niveau suivant : ' + nv : '';
-  $('bNext').textContent = end || mp ? 'Rejouer' : win ? (G.run === 'level' ? 'Niveau suivant' : 'Menu') : 'Réessayer';
+  $('bNext').textContent = du ? 'Rejouer' : ms ? (win && !Master.opt.labo && !Master.opt.daily ? 'Niveau suivant' : 'Rejouer') : end || mp ? 'Rejouer' : win ? (G.run === 'level' ? 'Niveau suivant' : 'Menu') : 'Réessayer';
   const ad = Platform.rewardedAvailable();
-  $('bRevive').classList.toggle('hide', !(ad && !win && !G.revived && !mp));
+  $('bRevive').classList.toggle('hide', !(ad && !win && !G.revived && !mp && !ms && !du));
   $('bTriple').classList.toggle('hide', !(ad && (win || end) && !r.tripled && r.coins > 0));
-  $('bKey').classList.toggle('hide', !(ad && win && unlocked('chests') && !r.keyAd));
+  $('bKey').classList.toggle('hide', !(ad && win && !ms && !du && !mp && unlocked('chests') && !r.keyAd));
   $('hud').classList.add('hide'); showScreen('end');
 }
 function pauseGame() { if (G.mode !== 'run' && G.mode !== 'bonus') return; G.prevMode = G.mode; G.mode = 'pause'; showScreen('pause'); AN.flush(); }
@@ -2195,7 +2223,8 @@ $('skill').onclick = e => { e.stopPropagation(); useSkill(); };
 $('bReroll').onclick = () => Platform.showRewarded(() => { dealPerks(); $('bReroll').classList.add('hide'); });
 $('bNext').onclick = () => {
   SFX.click(); const r = G.result;
-  if (G.run === 'endless' || G.run === 'mp') return startLevel(G.run === 'mp' ? MP.lvl() : G.L, G.run);
+  if (G.run === 'master') return startMaster(r && r.win && !Master.opt.labo && !Master.opt.daily ? { L: G.L + 1 } : Master.opt);
+  if (G.run === 'endless' || G.run === 'mp' || G.run === 'duel') return startLevel(G.run === 'endless' ? G.L : MP.lvl(), G.run);
   if (r && r.win && G.run === 'level') return Platform.showMidgame(() => startLevel(SAVE.level));
   if (r && r.win) return goMenu();
   startLevel(G.L, G.run);
@@ -2258,7 +2287,7 @@ function frame(t) { requestAnimationFrame(frame); let dt = Math.min(.05, Math.ma
 function stepFrame(dt) {
   if (G.slowT > 0) { G.slowT -= dt; dt *= .25; }
   if (G.mode === 'run' || G.mode === 'bonus') updateRun(dt);
-  else if (G.mode === 'end') { G.time += dt; updateBullets(dt); }
+  else if (G.mode === 'end') { G.time += dt; updateBullets(dt); updateStrikes(dt); }
   else if (G.mode === 'menu') G.time += dt;
   if (G.mode !== 'pause' && G.mode !== 'perk') updateParticles(dt);
   renderEntities(G.mode === 'pause' || G.mode === 'perk' ? 0 : dt); updateEnv(); updateCamera(dt); updateLabels(); updateHUD();
@@ -2285,6 +2314,7 @@ const MP = {
   others(who) { return [{ me: true, N: G.N }].concat(this.bots).filter(x => x !== who && (x.me ? G.N > 0 : x.alive)); },
   value(o, N, b) {
     if (o.op === 'atk') return N + this.others(b).reduce((s, x) => s + x.N, 0) * o.v / 100 * .5;
+    if (o.op === 'buy') return N - UNITS[o.u].cost + UNITS[o.u].pow * .5 + 10;
     return Math.max(.1, sideValue(o, N));
   },
   apply(it) {
@@ -2299,6 +2329,7 @@ const MP = {
           if (o.op === 'atk') this.attack(b, o.v);
           else if (o.op === 'lock') b.N = b.N >= o.req ? Math.min(CONFIG.maxTroops, b.N * 2) : Math.round(b.N * .65);
           else if (o.op === 'stat') b.N += 4;
+          else if (o.op === 'buy') Duel.buy(b, o.u);
           else b.N = applyOp(b.N, o.mystery ? { op: '+', v: 10 } : o);
           break;
         }
@@ -2347,6 +2378,550 @@ const MP = {
     G.result = { win: rank === 1, coins, mp: { rank, rows, delta } };
     if (!G.sim) { $('mpBoard').classList.add('hide'); setTimeout(showEnd, 300); }
   },
+};
+/* ================= Banque de culture générale : catégorie|difficulté|question|bonne réponse|faux 1|faux 2 ================= */
+const QUIZ_RAW = `G|1|Capitale de l'Australie ?|Canberra|Sydney|Melbourne
+G|1|Capitale du Canada ?|Ottawa|Toronto|Montréal
+G|2|Capitale du Brésil ?|Brasilia|Rio|São Paulo
+G|2|Capitale de la Turquie ?|Ankara|Istanbul|Izmir
+G|2|Capitale de la Suisse ?|Berne|Zurich|Genève
+G|2|Capitale du Maroc ?|Rabat|Casablanca|Marrakech
+G|1|Capitale du Japon ?|Tokyo|Kyoto|Osaka
+G|1|Capitale de l'Espagne ?|Madrid|Barcelone|Séville
+G|1|Capitale de l'Italie ?|Rome|Milan|Naples
+G|1|Capitale du Portugal ?|Lisbonne|Porto|Faro
+G|1|Capitale de la Norvège ?|Oslo|Bergen|Stockholm
+G|2|Capitale de la Pologne ?|Varsovie|Cracovie|Gdansk
+G|1|Capitale de l'Égypte ?|Le Caire|Alexandrie|Louxor
+G|1|Capitale de l'Argentine ?|Buenos Aires|Córdoba|Rosario
+G|2|Capitale du Kenya ?|Nairobi|Mombasa|Kampala
+G|3|Capitale de la Nouvelle-Zélande ?|Wellington|Auckland|Christchurch
+G|2|Capitale du Vietnam ?|Hanoï|Saïgon|Da Nang
+G|2|Capitale de l'Inde ?|New Delhi|Bombay|Calcutta
+G|1|Capitale de la Belgique ?|Bruxelles|Anvers|Liège
+G|1|Capitale de l'Irlande ?|Dublin|Cork|Belfast
+G|2|Plus long fleuve de France ?|Loire|Seine|Rhône
+G|1|Plus haut sommet des Alpes ?|Mont Blanc|Cervin|Mont Rose
+G|1|Plus grand océan ?|Pacifique|Atlantique|Indien
+G|1|Plus grand pays du monde ?|Russie|Canada|Chine
+G|1|Plus grand désert chaud ?|Sahara|Gobi|Kalahari
+G|1|Fleuve qui traverse Londres ?|Tamise|Seine|Severn
+G|1|Fleuve qui traverse Le Caire ?|Nil|Congo|Niger
+G|3|Pays où le romanche est langue nationale ?|Suisse|Autriche|Italie
+G|1|Mer entre l'Europe et l'Afrique ?|Méditerranée|Mer Noire|Mer Rouge
+G|2|Plus grande île du monde ?|Groenland|Madagascar|Bornéo
+G|1|Pays du Taj Mahal ?|Inde|Pakistan|Népal
+G|1|Ville de la Sagrada Família ?|Barcelone|Madrid|Valence
+G|2|Préfecture de la Corse-du-Sud ?|Ajaccio|Bastia|Corte
+G|2|Préfecture de la Gironde ?|Bordeaux|Arcachon|Libourne
+G|1|Plus haut sommet du monde ?|Everest|K2|Kilimandjaro
+G|2|Plus haut sommet d'Afrique ?|Kilimandjaro|Mont Kenya|Toubkal
+G|2|Pays du rocher d'Uluru ?|Australie|Nouvelle-Zélande|Afrique du Sud
+G|1|Ville surnommée la Ville rose ?|Toulouse|Lyon|Nice
+G|2|Rivière qui rejoint le Rhône à Lyon ?|Saône|Isère|Durance
+G|2|Capitale de l'Islande ?|Reykjavik|Akureyri|Nuuk
+G|3|Pays le plus peuplé d'Afrique ?|Nigeria|Égypte|Éthiopie
+G|2|Détroit entre la France et l'Angleterre ?|Pas de Calais|Gibraltar|Béring
+G|2|Capitale du Pérou ?|Lima|Cuzco|Quito
+G|2|Capitale du Chili ?|Santiago|Valparaíso|Lima
+G|1|Capitale de la Grèce ?|Athènes|Thessalonique|Sparte
+G|2|Capitale de la Hongrie ?|Budapest|Prague|Vienne
+G|2|Capitale de la Finlande ?|Helsinki|Turku|Tallinn
+G|2|Plus grand lac d'Afrique ?|Victoria|Tanganyika|Tchad
+G|1|Montagnes entre la France et l'Espagne ?|Pyrénées|Alpes|Vosges
+G|3|Volcan actif de La Réunion ?|Piton de la Fournaise|Etna|Stromboli
+G|2|Capitale de l'Autriche ?|Vienne|Salzbourg|Graz
+G|2|Capitale de la Suède ?|Stockholm|Göteborg|Oslo
+G|3|Capitale du Kazakhstan ?|Astana|Almaty|Tachkent
+H|1|Année de la prise de la Bastille ?|1789|1815|1848
+H|1|Premier homme sur la Lune ?|Neil Armstrong|Buzz Aldrin|Youri Gagarine
+H|2|Premier homme dans l'espace ?|Youri Gagarine|Neil Armstrong|John Glenn
+H|1|Chute du mur de Berlin ?|1989|1991|1975
+H|1|Empereur sacré en 1804 ?|Napoléon|Louis XVIII|Charlemagne
+H|1|Dernière défaite de Napoléon ?|Waterloo|Austerlitz|Iéna
+H|1|Fin de la Seconde Guerre mondiale ?|1945|1944|1918
+H|1|Début de la Première Guerre mondiale ?|1914|1918|1939
+H|1|Reine guillotinée en 1793 ?|Marie-Antoinette|Catherine de Médicis|Anne d'Autriche
+H|1|La Pucelle d'Orléans ?|Jeanne d'Arc|Aliénor d'Aquitaine|Blanche de Castille
+H|1|Le Roi-Soleil ?|Louis XIV|Louis XVI|Henri IV
+H|1|Premier voyage de Colomb ?|1492|1515|1789
+H|2|Bataille de 1515 ?|Marignan|Azincourt|Valmy
+H|2|Pharaon au célèbre masque d'or ?|Toutânkhamon|Ramsès II|Khéops
+H|1|Premier président de la Ve République ?|De Gaulle|Pompidou|Mitterrand
+H|2|Lieu des Jeux olympiques antiques ?|Olympie|Delphes|Sparte
+H|2|Imprimerie à caractères mobiles en Europe ?|Gutenberg|Léonard de Vinci|Galilée
+H|2|Fondateur légendaire de Rome ?|Romulus|Jules César|Auguste
+H|3|Premier empereur romain ?|Auguste|Jules César|Néron
+H|1|Débarquement en Normandie ?|1944|1942|1945
+H|1|Paquebot coulé en 1912 ?|Titanic|Lusitania|Britannic
+H|3|Abolition définitive de l'esclavage en France ?|1848|1794|1905
+H|2|Loi de séparation des Églises et de l'État ?|1905|1789|1958
+H|2|Révolution d'Octobre en Russie ?|1917|1905|1923
+H|1|Président américain assassiné en 1963 ?|Kennedy|Lincoln|Nixon
+H|1|Premier président des États-Unis ?|Washington|Jefferson|Lincoln
+H|1|Conquérant macédonien ?|Alexandre le Grand|Hannibal|Attila
+H|2|Général carthaginois qui franchit les Alpes ?|Hannibal|Vercingétorix|Spartacus
+H|1|Chef gaulois vaincu à Alésia ?|Vercingétorix|Brennus|Ambiorix
+H|2|Couronné empereur en l'an 800 ?|Charlemagne|Clovis|Pépin le Bref
+H|2|Roi des Francs baptisé à Reims ?|Clovis|Charlemagne|Dagobert
+H|3|Édit de tolérance de 1598 ?|Édit de Nantes|Édit de Fontainebleau|Édit de Milan
+H|3|Fin de la guerre de Cent Ans ?|1453|1415|1515
+H|2|Traité européen de 1992 ?|Maastricht|Rome|Lisbonne
+H|1|Arrivée des pièces et billets en euros ?|2002|1999|1992
+H|3|Chute de Constantinople ?|1453|1492|1204
+H|2|Première femme prix Nobel ?|Marie Curie|Rosalind Franklin|Ada Lovelace
+H|1|Statue offerte par la France aux États-Unis ?|Statue de la Liberté|Golden Gate|Empire State Building
+H|3|Dernier roi des Français ?|Louis-Philippe|Louis XVI|Charles X
+H|2|Régime de Napoléon III ?|Second Empire|Premier Empire|Restauration
+H|1|Armistice de la Grande Guerre ?|1918|1919|1914
+H|1|Auteur de l'appel du 18 juin 1940 ?|De Gaulle|Jean Moulin|Pétain
+H|2|Expédition du premier tour du monde ?|Magellan|Vasco de Gama|Marco Polo
+H|1|Marchand vénitien parti en Chine ?|Marco Polo|Magellan|James Cook
+H|2|Civilisation du Machu Picchu ?|Incas|Aztèques|Mayas
+H|1|Ville détruite par le Vésuve en 79 ?|Pompéi|Rome|Naples
+H|1|Reine d'Égypte alliée de César ?|Cléopâtre|Néfertiti|Hatchepsout
+H|2|Construction du mur de Berlin ?|1961|1949|1989
+S|1|Symbole chimique de l'or ?|Au|Ag|Or
+S|2|Symbole chimique du fer ?|Fe|Fr|F
+S|1|Planète la plus proche du Soleil ?|Mercure|Vénus|Mars
+S|1|Plus grosse planète ?|Jupiter|Saturne|Neptune
+S|1|La planète rouge ?|Mars|Vénus|Jupiter
+S|2|Gaz le plus abondant dans l'air ?|Azote|Oxygène|CO2
+S|1|Formule de l'eau ?|H2O|CO2|O2
+S|2|Nombre d'os chez l'adulte ?|206|186|226
+S|1|Organes qui produisent l'urine ?|Reins|Foie|Poumons
+S|2|Vitesse de la lumière en km/s ?|300 000|30 000|3 000 000
+S|2|Unité de la force ?|Newton|Joule|Watt
+S|2|Unité de l'énergie ?|Joule|Newton|Pascal
+S|1|Unité de la puissance ?|Watt|Volt|Ampère
+S|2|Unité de la résistance électrique ?|Ohm|Volt|Tesla
+S|1|Auteur de la relativité ?|Einstein|Newton|Bohr
+S|1|Loi de la gravitation universelle ?|Newton|Galilée|Kepler
+S|2|Auteur de L'Origine des espèces ?|Darwin|Lamarck|Mendel
+S|1|Racine carrée de 144 ?|12|14|16
+S|1|7 × 8 ?|56|54|64
+S|1|Côtés d'un hexagone ?|6|8|5
+S|1|Somme des angles d'un triangle ?|180°|360°|90°
+S|1|π arrondi au centième ?|3,14|3,41|3,16
+S|1|Planète aux anneaux les plus visibles ?|Saturne|Uranus|Jupiter
+S|1|Satellite naturel de la Terre ?|La Lune|Phobos|Titan
+S|2|Étoile la plus proche de la Terre ?|Le Soleil|Proxima|Sirius
+S|1|Ébullition de l'eau au niveau de la mer ?|100 °C|90 °C|120 °C
+S|1|Congélation de l'eau ?|0 °C|−10 °C|4 °C
+S|2|Métal liquide à température ambiante ?|Mercure|Plomb|Étain
+S|2|Plus grand organe du corps humain ?|Peau|Foie|Intestin
+S|3|Donneur universel de sang ?|O−|AB+|A+
+S|1|Animal terrestre le plus rapide ?|Guépard|Lion|Antilope
+S|1|Plus grand mammifère ?|Baleine bleue|Éléphant|Cachalot
+S|2|Chromosomes chez l'humain ?|46|23|48
+S|2|Molécule de l'information génétique humaine ?|ADN|ATP|Glucose
+S|1|Gaz rejeté par la photosynthèse ?|Oxygène|Azote|Hélium
+S|2|Vaccin contre la rage ?|Pasteur|Koch|Jenner
+S|2|Découverte de la pénicilline ?|Fleming|Pasteur|Curie
+S|1|Lequel est premier ?|17|21|27
+S|2|2 puissance 10 ?|1024|1000|2048
+S|2|Minutes dans une journée ?|1440|1240|1640
+S|1|Planètes du système solaire ?|8|9|7
+S|1|Bleu + jaune en peinture ?|Vert|Violet|Orange
+S|2|Os le plus long du corps ?|Fémur|Tibia|Humérus
+S|2|Unité de fréquence ?|Hertz|Décibel|Lux
+S|2|Particule de charge négative ?|Électron|Proton|Neutron
+S|3|Symbole chimique du sodium ?|Na|So|S
+S|3|Symbole chimique de l'argent ?|Ag|Au|Ar
+S|2|Gaz des enseignes lumineuses ?|Néon|Azote|Chlore
+S|1|Cavités du cœur humain ?|4|2|3
+S|1|Ce que mesure un baromètre ?|Pression|Température|Humidité
+S|2|Brevet du téléphone en 1876 ?|Graham Bell|Edison|Marconi
+S|3|Racine carrée de 169 ?|13|17|15
+P|1|Joueurs d'une équipe de football sur le terrain ?|11|10|12
+P|1|Joueurs d'une équipe de basket sur le terrain ?|5|6|7
+P|2|Joueurs au rugby à XV ?|15|13|11
+P|1|Champion du monde de football 1998 ?|France|Brésil|Italie
+P|1|Champion du monde de football 2018 ?|France|Croatie|Belgique
+P|1|Pays des JO d'été 2024 ?|France|Japon|États-Unis
+P|2|Ville des JO d'été 2012 ?|Londres|Pékin|Rio
+P|2|Ville des JO d'été 2016 ?|Rio|Londres|Tokyo
+P|1|Tournoi sur terre battue à Paris ?|Roland-Garros|Wimbledon|US Open
+P|1|Tournoi sur gazon à Londres ?|Wimbledon|Roland-Garros|Open d'Australie
+P|2|Distance d'un marathon en km ?|42,195|40|45
+P|1|Sport de Teddy Riner ?|Judo|Lutte|Boxe
+P|1|Sport de Tony Parker ?|Basket|Handball|Tennis
+P|2|Sport de Sébastien Loeb ?|Rallye|Formule 1|Moto
+P|1|Course au maillot jaune ?|Tour de France|Giro|Vuelta
+P|2|Maillot du meilleur grimpeur du Tour ?|À pois|Vert|Blanc
+P|2|Trous d'un parcours de golf standard ?|18|9|12
+P|1|Sport du Super Bowl ?|Football américain|Baseball|Basket
+P|1|Durée d'un match de football ?|90 min|80 min|100 min
+P|2|Points d'un essai au rugby à XV ?|5|3|7
+P|1|Discipline d'Usain Bolt ?|Sprint|Saut en longueur|Marathon
+P|1|Anneaux olympiques ?|5|4|6
+P|2|Pays d'origine du judo ?|Japon|Chine|Corée
+P|1|Sport de Zinédine Zidane ?|Football|Rugby|Handball
+P|1|Ballon ovale ?|Rugby|Volley|Handball
+P|1|Sport de Michael Phelps ?|Natation|Athlétisme|Cyclisme
+P|1|Sport de Serena Williams ?|Tennis|Golf|Basket
+P|1|Sport de Lionel Messi ?|Football|Basket|Tennis
+P|1|Club de football de Marseille ?|OM|OL|PSG
+P|2|Joueurs de volley par équipe sur le terrain ?|6|5|7
+P|2|Joueurs de handball sur le terrain, gardien compris ?|7|6|8
+P|2|Longueur d'un bassin olympique ?|50 m|25 m|100 m
+P|2|Tournois du Grand Chelem de tennis ?|4|3|5
+P|1|Sport du Ballon d'or ?|Football|Rugby|Basket
+P|2|Les 24 Heures du Mans ?|Course automobile|Cyclisme|Course à pied
+P|1|Pays du sumo ?|Japon|Chine|Mongolie
+P|3|Discipline du Fosbury flop ?|Saut en hauteur|Saut à la perche|Plongeon
+P|1|Sport de Kylian Mbappé ?|Football|Athlétisme|Basket
+P|3|Sets gagnants chez les hommes en Grand Chelem ?|3|2|4
+P|2|Sport de Marie-José Pérec ?|Athlétisme|Natation|Tennis
+P|3|Hauteur d'un panier de basket ?|3,05 m|2,75 m|3,50 m
+P|1|Sport d'Antoine Dupont ?|Rugby|Football|Handball
+P|2|Sport de Léon Marchand ?|Natation|Escrime|Cyclisme
+P|3|Sport de Tony Estanguet ?|Canoë|Aviron|Voile
+P|3|Arme d'escrime la plus lourde ?|Épée|Fleuret|Sabre
+P|1|Sport avec un palet sur la glace ?|Hockey|Curling|Patinage
+P|2|Pays organisateur de la Coupe du monde 1998 ?|France|États-Unis|Italie
+P|3|Ville du siège du CIO ?|Lausanne|Genève|Paris
+C|1|Réalisateur de Titanic ?|James Cameron|Spielberg|Ridley Scott
+C|1|Réalisateur d'E.T. ?|Spielberg|George Lucas|James Cameron
+C|1|Créateur de Star Wars ?|George Lucas|Spielberg|Coppola
+C|2|Symphonie avec l'Ode à la joie ?|Beethoven|Mozart|Bach
+C|2|Compositeur de La Flûte enchantée ?|Mozart|Verdi|Wagner
+C|2|Compositeur des Quatre Saisons ?|Vivaldi|Bach|Haydn
+C|1|Groupe de Bohemian Rhapsody ?|Queen|The Beatles|ABBA
+C|1|Groupe de Liverpool des années 60 ?|The Beatles|Rolling Stones|Queen
+C|1|Chanteuse de La Vie en rose ?|Édith Piaf|Dalida|Barbara
+C|1|Le roi de la pop ?|Michael Jackson|Prince|Elvis Presley
+C|1|Le King du rock ?|Elvis Presley|Johnny Cash|Chuck Berry
+C|1|Instrument à 88 touches ?|Piano|Orgue|Accordéon
+C|1|Cordes d'une guitare classique ?|6|4|7
+C|1|Festival de cinéma sur la Croisette ?|Cannes|Venise|Berlin
+C|2|Récompense du cinéma français ?|César|Oscar|Molière
+C|1|Film d'animation avec Simba ?|Le Roi lion|Bambi|Tarzan
+C|1|Sorcier à la cicatrice en éclair ?|Harry Potter|Merlin|Gandalf
+C|1|Autrice de Harry Potter ?|J. K. Rowling|Tolkien|C. S. Lewis
+C|1|Auteur du Seigneur des anneaux ?|Tolkien|Rowling|G. R. R. Martin
+C|1|Acteur de Forrest Gump ?|Tom Hanks|Tom Cruise|Brad Pitt
+C|2|Réalisateur de Pulp Fiction ?|Tarantino|Scorsese|Fincher
+C|2|Studio de Mon voisin Totoro ?|Ghibli|Pixar|DreamWorks
+C|2|Premier long métrage Pixar ?|Toy Story|Cars|Le Monde de Nemo
+C|2|Chanteur de Ne me quitte pas ?|Jacques Brel|Aznavour|Brassens
+C|1|Groupe suédois de Dancing Queen ?|ABBA|Roxette|Europe
+C|1|Instrument de Jimi Hendrix ?|Guitare|Batterie|Basse
+C|2|Genre musical de Daft Punk ?|Électro|Jazz|Reggae
+C|2|Compositeur du Boléro ?|Ravel|Debussy|Satie
+C|1|Film de 1999 avec Neo ?|Matrix|Inception|Blade Runner
+C|2|Réalisateur d'Inception ?|Christopher Nolan|Ridley Scott|Villeneuve
+C|1|Super-héros de Gotham ?|Batman|Superman|Spider-Man
+C|1|Héros à la lampe magique ?|Aladdin|Sinbad|Ali Baba
+C|1|Chanteur de Thriller ?|Michael Jackson|Prince|Madonna
+C|1|Combien de notes de do à si ?|7|8|12
+C|2|Clé la plus courante en musique ?|Clé de sol|Clé de fa|Clé d'ut
+C|2|Pays d'origine du reggae ?|Jamaïque|Cuba|Brésil
+C|2|Pays d'origine de la samba ?|Brésil|Argentine|Mexique
+C|1|Couleur des Schtroumpfs ?|Bleu|Vert|Rouge
+C|1|Créateur de Tintin ?|Hergé|Goscinny|Uderzo
+C|2|Scénariste d'Astérix à l'origine ?|Goscinny|Hergé|Franquin
+C|1|Chien de Tintin ?|Milou|Idéfix|Rantanplan
+C|1|Chien d'Obélix ?|Idéfix|Milou|Pluto
+C|1|Que la Force soit avec toi ?|Star Wars|Star Trek|Alien
+C|2|Cuivre à pistons ?|Trompette|Flûte|Clarinette
+C|2|Compositeur de Carmen ?|Bizet|Verdi|Puccini
+C|1|Chanteuse de Like a Virgin ?|Madonna|Cher|Whitney Houston
+C|2|Réalisateur des Dents de la mer ?|Spielberg|Hitchcock|Kubrick
+C|2|Réalisateur de Psychose ?|Hitchcock|Kubrick|Polanski
+C|3|Réalisateur de 2001, l'Odyssée de l'espace ?|Kubrick|Spielberg|Lucas
+L|1|Pluriel de cheval ?|chevaux|chevals|chevaus
+L|1|Pluriel de bijou ?|bijoux|bijous|bijou
+L|2|Féminin de loup ?|louve|loupe|louvette
+L|1|Contraire d'avare ?|généreux|riche|pauvre
+L|2|Synonyme de rapide ?|véloce|lent|lourd
+L|1|Auteur des Fables ?|La Fontaine|Perrault|Molière
+L|2|Auteur de Candide ?|Voltaire|Rousseau|Diderot
+L|2|Auteur de Germinal ?|Zola|Hugo|Flaubert
+L|2|Auteur de Madame Bovary ?|Flaubert|Stendhal|Balzac
+L|2|Auteur de L'Étranger ?|Camus|Sartre|Gide
+L|1|Auteur du Tartuffe ?|Molière|Racine|Corneille
+L|1|Auteur des Trois Mousquetaires ?|Dumas|Hugo|Verne
+L|1|Auteur de Vingt mille lieues sous les mers ?|Jules Verne|Dumas|Hugo
+L|2|Auteur des Fleurs du mal ?|Baudelaire|Rimbaud|Verlaine
+L|1|Auteur de Notre-Dame de Paris ?|Victor Hugo|Zola|Dumas
+L|1|Auteur des Misérables ?|Victor Hugo|Zola|Balzac
+L|1|Auteur du Petit Prince ?|Saint-Exupéry|Camus|Pagnol
+L|2|Auteur du Cid ?|Corneille|Racine|Molière
+L|2|Auteur de Phèdre ?|Racine|Corneille|Molière
+L|2|Participe passé de résoudre ?|résolu|résous|résoudu
+L|1|Orthographe correcte ?|parmi|parmis|parmit
+L|2|Orthographe correcte ?|néanmoins|néamoins|néanmoin
+L|2|Orthographe correcte ?|sculpter|sculter|scultper
+L|3|Ils se sont ___ les mains ?|lavé|lavés|lavées
+L|1|Nature de « rapidement » ?|Adverbe|Adjectif|Verbe
+L|2|« Je meurs de soif » : figure ?|Hyperbole|Litote|Métaphore
+L|3|« Va, je ne te hais point » : figure ?|Litote|Hyperbole|Oxymore
+L|3|« Obscure clarté » : figure ?|Oxymore|Litote|Anaphore
+L|2|Syllabes d'un alexandrin ?|12|10|8
+L|2|Poème de 14 vers ?|Sonnet|Ballade|Rondeau
+L|1|Pluriel d'œil ?|yeux|œils|œuils
+L|2|Pluriel de corail ?|coraux|corails|corailles
+L|1|Qui craint le froid ?|frileux|fragile|glacial
+L|2|Synonyme d'ébahi ?|stupéfait|énervé|fatigué
+L|2|Contraire d'éphémère ?|durable|bref|fragile
+L|1|Langue officielle du Brésil ?|Portugais|Espagnol|Brésilien
+L|1|Nous (aller) au futur ?|irons|allerons|irions
+L|2|Il faut que tu (venir) ?|viennes|viens|venais
+L|2|Il a ___ son manteau ?|mis|mit|mie
+L|3|Genre du mot espèce ?|Féminin|Masculin|Les deux
+L|2|Genre du mot autoroute ?|Féminin|Masculin|Les deux
+L|3|Genre du mot pétale ?|Masculin|Féminin|Les deux
+L|3|Genre du mot tentacule ?|Masculin|Féminin|Les deux
+L|1|Héros de Cervantès ?|Don Quichotte|Don Juan|Gargantua
+L|1|Auteur de Roméo et Juliette ?|Shakespeare|Molière|Goethe
+L|2|Auteur de Bel-Ami ?|Maupassant|Zola|Flaubert
+L|2|Auteur français du Petit Chaperon rouge (1697) ?|Perrault|Grimm|Andersen
+L|2|Auteur de La Petite Sirène ?|Andersen|Grimm|Perrault
+L|2|« Onirique » se rapporte au…|rêve|feu|vent
+L|1|Ville de l'Académie française ?|Paris|Lyon|Versailles
+L|3|Auteur de Gargantua ?|Rabelais|Montaigne|Villon
+L|3|Auteur des Essais ?|Montaigne|Pascal|Descartes
+L|2|Auteur de Cyrano de Bergerac ?|Rostand|Musset|Hugo
+L|1|Auteur des Contes du chat perché ?|Marcel Aymé|Pagnol|Prévert`;
+const QCAT = { G: 'Géographie', H: 'Histoire', S: 'Sciences', P: 'Sport', C: 'Cinéma et musique', L: 'Langue française' };
+const QUIZ = QUIZ_RAW.split('\n').map((l, id) => { const [c, d, q, r, a, b] = l.split('|'); return { id, c, d: +d, q, r, w: [a, b] }; });
+/* ================= Mode Maîtrise : grille de chemins, score contre l'optimal =================
+   Note de conception. Retenu : grille à 3 voies où l'on ne change que d'une voie par rangée (planifier un chemin, l'ordre
+   des opérations compte), score contre le chemin optimal avec retour à chaque rangée, série de choix parfaits qui accélère,
+   visibilité limitée, murs-contraintes, portes de culture générale, puzzle du jour. Écarté : séparer la troupe en deux
+   (casse la lecture en une seconde), classement en ligne et fantôme (nécessitent un serveur). */
+const MECHS = { fog: 'Visibilité limitée (3 rangées)', feedback: 'Retour « Parfait » / écart à l\u2019optimal', streak: 'Série parfaite qui accélère', walls: 'Murs-contraintes (« au moins N »)', quiz: 'Portes de culture générale', daily: 'Puzzle du jour (même pour tous)' };
+const LANES = [-4, 0, 4], ROWGAP = 20;
+const Master = {
+  opt: {}, rows: [], objs: [], ri: 0, lane: -1, streak: 0, maxStreak: 0, best: 0, qShown: null,
+  mechsFor(L) { const m = { feedback: 1 }; if (L >= 2) m.streak = 1; if (L >= 3) m.fog = 1; if (L >= 4) m.walls = 1; if (L >= 5) m.quiz = 1; return m; },
+  applyRow(row, l, N) {
+    if (row.t === 'wall') return N >= row.req ? N : Math.ceil(N / 2);
+    if (row.t === 'quiz') return l === row.right ? Math.min(999, N * 2) : Math.ceil(N / 2);
+    return Math.min(999, applyOp(N, row.ops[l]));
+  },
+  reach(lane) { return lane < 0 ? [0, 1, 2] : [lane - 1, lane, lane + 1].filter(l => l >= 0 && l < 3); },
+  memo: new WeakMap(),
+  bestFrom(rows, i, lane, N) { // programmation dynamique sur (rangée, voie, effectif), effectif plafonné à 999
+    if (i >= rows.length) return N;
+    let m = this.memo.get(rows); if (!m) this.memo.set(rows, m = new Map());
+    const key = ((i * 4 + lane + 1) << 10) + N; const c = m.get(key); if (c !== undefined) return c;
+    const row = rows[i]; let b = 0;
+    if (row.t === 'wall') b = this.bestFrom(rows, i + 1, lane, this.applyRow(row, lane, N));
+    else for (const l of this.reach(lane)) b = Math.max(b, this.bestFrom(rows, i + 1, l, this.applyRow(row, l, N)));
+    m.set(key, b); return b;
+  },
+  greedy(rows, N0) { let N = N0, lane = -1; for (const r of rows) { if (r.t === 'wall') { N = this.applyRow(r, lane, N); continue; } let bl = -1, bv = -1; for (const l of this.reach(lane)) { const v = this.applyRow(r, l, N); if (v > bv) { bv = v; bl = l; } } N = bv; lane = bl; } return N; },
+  genRows(seed, mechs, L, depth) {
+    const R = mulberry32(seed), rr = (a, b) => a + (b - a) * R(), pick = a => a[Math.floor(R() * a.length)], n = Math.min(11, 6 + L);
+    const p5 = (a, b) => 5 * Math.round(rr(a, b) / 5);
+    const op = () => { const r = R(); return r < .45 ? { op: '+', v: p5(5, 20) } : r < .63 ? { op: 'x', v: R() < .85 ? 2 : 3 } : r < .88 ? { op: '-', v: p5(5, 20) } : { op: '/', v: 2 }; };
+    const seen = SAVE.quizSeen || [], qs = QUIZ.filter(q => q.d <= Math.min(3, 1 + (L >> 2)));
+    let bestC = null;
+    for (let tries = 0; tries < 80; tries++) {
+      const rows = [];
+      for (let i = 0; i < n; i++) {
+        if (mechs.quiz && i % 4 === 2) { const pool = mechs.daily ? qs : qs.filter(q => !seen.includes(q.id)); const q = pick(pool.length ? pool : qs), ans = [q.r, ...q.w].sort(() => R() - .5); rows.push({ t: 'quiz', q, ans, right: ans.indexOf(q.r) }); continue; }
+        let ops = [op(), op(), op()]; if (!ops.some(o => o.op === '+')) ops[Math.floor(R() * 3)] = { op: '+', v: p5(10, 40) }; if (!ops.some(o => o.op === 'x')) ops[Math.floor(R() * 3)] = { op: 'x', v: 2 };
+        rows.push({ t: 'ops', ops });
+        if (mechs.walls && i === n - 3) rows.push({ t: 'wall', req: 0 });
+      }
+      const N0 = 10;
+      const w = rows.findIndex(r => r.t === 'wall'); if (w >= 0) { const pre = rows.slice(0, w), op_ = this.bestFrom(pre, 0, -1, N0), gp = this.greedy(pre, N0); rows[w].req = Math.max(5, 5 * Math.round((op_ > gp * 1.15 ? (gp + op_) / 2 : op_ * rr(.55, .8)) / 5)); } // le mur sanctionne le joueur qui ne planifie pas
+      const g = this.greedy(rows, N0), opt2 = this.bestFrom(rows, 0, -1, N0);
+      const c = { rows, opt: opt2, greedy: g, r: g / opt2 }, okN = opt2 >= 30 && opt2 <= 900;
+      if (okN && (L <= 1 ? c.r >= .6 && c.r <= .95 : c.r <= .85)) return c;
+      if (okN && (!bestC || c.r < bestC.r)) bestC = c;
+    }
+    if (bestC && (bestC.r <= .88 || depth >= 12)) return bestC;
+    return this.genRows(seed + 7, mechs, L, (depth || 0) + 1) || bestC;
+  },
+  plan(opt) {
+    this.opt = opt; const L = opt.L, mechs = opt.mechs || this.mechsFor(L);
+    const seed = opt.daily ? hashStr('puzzle' + today()) : opt.labo ? (Math.random() * 1e9) | 0 : L * 104729 + 7;
+    const g = this.genRows(seed, mechs, L); this.mechs = mechs; this.rows = g.rows; this.opt.optN = g.opt; this.opt.greedyN = g.greedy;
+    const items = g.rows.map((r, i) => ({ t: 'mrow', d: 30 + i * ROWGAP, i }));
+    const endD = 30 + g.rows.length * ROWGAP + 6;
+    return { L, len: endD, items, endD, hpS: 1, theme: CONFIG.themes[(L + 2) % 5], bossType: null, endKind: null, master: true };
+  },
+  start() { this.objs = []; this.ri = 0; this.lane = -1; this.streak = 0; this.maxStreak = 0; this.perfect = 0; G.N = 10; G.peakN = 10; syncCrowd(false); G.cnt.set(10); ENV.props.visible = true; },
+  spawn(it) {
+    const row = this.rows[it.i], o = { d: it.d, i: it.i, row, gates: [], labs: [] };
+    if (row.t === 'wall') {
+      o.g = grp(0, it.d); addMesh(bx(HW * 2, 2, .5), mat(0x5a6478), 0, 1, 0, o.g);
+      o.labs.push(new Label('gate stat', 'Mur\nau moins ' + row.req));
+    } else for (let l = 0; l < 3; l++) {
+      const gr = grp(LANES[l], it.d), oo = row.t === 'quiz' ? { op: 'quiz' } : row.ops[l];
+      const m = row.t === 'quiz' ? mysMat.clone() : gateMat(oo).clone(); m.userData.op = m.opacity;
+      addMesh(bx(3.6, 2.6, .12), m, 0, 1.45, 0, gr); addMesh(bx(3.9, .2, .2), whiteMat, 0, 2.9, 0, gr);
+      o.gates.push({ g: gr, m }); o.labs.push(new Label(row.t === 'quiz' ? 'gate stat' : 'gate', row.t === 'quiz' ? row.ans[l] : opText(oo)));
+    }
+    this.objs.push(o);
+  },
+  speedMul() { return this.mechs.streak ? 1 + .06 * Math.min(10, this.streak) : 1; },
+  update(dt) {
+    const reach = this.reach(this.lane), lo = LANES[reach[0]] - 1.6, hi = LANES[reach[reach.length - 1]] + 1.6;
+    G.tx = clamp(G.tx, lo, hi); G.x = clamp(G.x, lo, hi);
+    for (const o of this.objs) {
+      if (o.done) continue;
+      const vis = !this.mechs.fog || o.d - G.d < ROWGAP * 3 + 2;
+      o.labs.forEach((lb, l) => { if (vis) lb.place(o.row.t === 'wall' ? 0 : LANES[l], 3.7, o.d, o.row.t === 'quiz' ? .8 : 1); else lb.hide(); });
+      if (o.g) o.g.visible = vis;
+      o.gates.forEach((gt, l) => { gt.g.visible = vis; const ok = o.i !== this.ri || reach.includes(l); gt.m.opacity = ok ? gt.m.userData.op : .08; o.labs[l].el.style.opacity = ok ? 1 : .25; });
+      if (G.d >= o.d) this.pass(o);
+    }
+    const q = this.rows.find((r, i) => r.t === 'quiz' && i >= this.ri && (30 + i * ROWGAP) - G.d < 26);
+    if (!G.sim) { const el = $('quiz'); if (q && q !== this.qShown) { this.qShown = q; el.textContent = '❓ ' + q.q.q; el.classList.remove('hide'); } else if (!q && this.qShown && !this.qAns) el.classList.add('hide'); }
+  },
+  pass(o) {
+    o.done = true; for (const gt of o.gates) gt.g.visible = false; if (o.g) o.g.visible = false; o.labs.forEach(l => l.hide());
+    const row = o.row, N = G.N;
+    if (row.t === 'wall') {
+      const after = this.applyRow(row, this.lane, N);
+      if (after < N) { loseTroops(N - after); floatText('Mur : il en fallait ' + row.req, G.x, 2.6, G.d + 2, 'bad'); SFX.bad(); } else { floatText('Mur passé', G.x, 2.6, G.d + 2, 'good'); SFX.good(); }
+      this.ri++; return;
+    }
+    const reach = this.reach(this.lane), l = reach.reduce((a, b) => Math.abs(LANES[b] - G.x) < Math.abs(LANES[a] - G.x) ? b : a, reach[0]);
+    const vals = reach.map(k => this.bestFrom(this.rows, o.i + 1, k, this.applyRow(row, k, N))), best = Math.max(...vals), mine = vals[reach.indexOf(l)];
+    const after = this.applyRow(row, l, N); if (after > N) addTroops(after - N); else loseTroops(N - after);
+    this.lane = l; this.ri = o.i + 1;
+    if (row.t === 'quiz') {
+      const ok = l === row.right; if (!G.sim) { const el = $('quiz'); el.textContent = (ok ? '✓ ' : '✗ ') + row.q.r; this.qAns = true; setTimeout(() => { el.classList.add('hide'); this.qAns = false; }, 1100); }
+      if (!this.opt.daily) { SAVE.quizSeen = (SAVE.quizSeen || []).concat(row.q.id); const cat = QUIZ.filter(x => x.c === row.q.c); if (cat.every(x => SAVE.quizSeen.includes(x.id))) SAVE.quizSeen = SAVE.quizSeen.filter(id => QUIZ[id].c !== row.q.c); }
+    }
+    if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
+    else { this.streak = 0; if (this.mechs.feedback) floatText('−' + (best - mine) + ' sur l\u2019optimal', G.x, 2.8, G.d + 3, 'bad'); SFX.bad(); }
+    flash(after >= N ? '#2b8cff' : '#ff3344', .2);
+  },
+  finish() {
+    if (G.mode === 'end') return; G.mode = 'end';
+    const opt = this.opt.optN, pct = Math.min(1, G.N / opt), grade = pct >= .99 ? 'S' : pct >= .95 ? 'A' : pct >= .85 ? 'B' : 'C';
+    SAVE.master = SAVE.master || { lvl: 1, best: {}, daily: {} };
+    const key = this.opt.daily ? 'daily' : this.opt.labo ? null : this.opt.L; let rec = false;
+    if (key === 'daily') { const t = today(); if (!SAVE.master.daily[t] || pct > SAVE.master.daily[t]) { SAVE.master.daily = { [t]: pct }; rec = true; } }
+    else if (key) { if (!SAVE.master.best[key] || pct > SAVE.master.best[key]) { SAVE.master.best[key] = pct; rec = true; } if (grade !== 'C' && key >= SAVE.master.lvl) SAVE.master.lvl = key + 1; }
+    const coins = this.opt.labo ? 0 : Math.round(20 + 60 * pct * pct + 5 * this.maxStreak); SAVE.coins += coins; Store.save(SAVE);
+    AN.ev('master_end', { L: this.opt.L, pct: Math.round(pct * 100), labo: !!this.opt.labo });
+    G.result = { win: grade !== 'C', coins, master: { pct, grade, opt, greedy: this.opt.greedyN, rec } };
+    if (!G.sim) { $('quiz').classList.add('hide'); setTimeout(showEnd, 300); }
+  },
+};
+function startMaster(opt) { Master.opt = opt; startLevel(opt.L, 'master'); }
+
+/* ================= Écrans Maîtrise et Labo ================= */
+function masterPanel(body, card, cards) {
+  SAVE.master = SAVE.master || { lvl: 1, best: {}, daily: {} };
+  const t = document.createElement('div'); t.className = 'stats';
+  t.innerHTML = 'Trois voies, une seule voie de décalage par rangée. Planifie ton chemin : (N+25)×3 bat N×3+25.<br>Score = ton effectif / le meilleur possible. S ≥ 99 %, A ≥ 95 %, B ≥ 85 %.'; body.appendChild(t);
+  const box = cards(), d = SAVE.master.daily[today()];
+  box.appendChild(card('📅', 'Puzzle du jour', 'Le même pour tout le monde aujourd\u2019hui' + (d ? ' · ton record : ' + Math.round(d * 100) + ' %' : ''), 'Jouer', 'gold', () => startMaster({ L: 6, daily: 1, mechs: Object.assign(Master.mechsFor(6), { daily: 1 }) })));
+  const teach = ['Apprendre la grille', 'Série parfaite', 'Brouillard', 'Murs-contraintes', 'Culture générale'];
+  for (let L = 1; L <= SAVE.master.lvl; L++) {
+    const b = SAVE.master.best[L], gr = b === undefined ? '' : b >= .99 ? 'S' : b >= .95 ? 'A' : b >= .85 ? 'B' : 'C';
+    box.appendChild(card('🧠', 'Niveau M' + L + (teach[L - 1] ? ' : ' + teach[L - 1] : ''), b === undefined ? 'Pas encore joué' : 'Record ' + Math.round(b * 100) + ' %', gr ? '<b style="font-size:22px">' + gr + '</b>' : 'Jouer', b !== undefined ? 'done' : '', () => startMaster({ L })));
+  }
+}
+function laboPanel(body) {
+  SAVE.labo = SAVE.labo || { votes: {}, notes: {}, sel: {} };
+  const t = document.createElement('div'); t.className = 'sub'; t.textContent = 'Teste chaque mécanique seule ou combinées, puis note-la.'; body.appendChild(t);
+  const box = document.createElement('div'); box.className = 'cards'; body.appendChild(box);
+  const all = Object.assign({ mp: 'Multijoueur : course contre 3 bots', duel: 'Duel avec échanges de soldats' }, MECHS);
+  for (const k in all) {
+    const c = document.createElement('div'); c.className = 'card'; c.style.flexDirection = 'column'; c.style.alignItems = 'stretch';
+    const v = SAVE.labo.votes[k];
+    c.innerHTML = `<b>${all[k]}</b><div class="row" style="justify-content:flex-start;gap:6px">
+      ${k === 'mp' || k === 'duel' ? '' : `<label style="font-size:13px"><input type="checkbox" ${SAVE.labo.sel[k] ? 'checked' : ''}> combiner</label>`}
+      <button class="tab" style="background:#3fa0ff" data-a="test">Tester</button>
+      <button class="tab" style="background:${v === 1 ? '#22a845' : '#999'}" data-a="up">👍</button><button class="tab" style="background:${v === -1 ? '#d92b2b' : '#999'}" data-a="down">👎</button></div>
+      <input type="text" placeholder="Commentaire" style="font-size:14px;padding:6px;border-radius:8px;border:1px solid #ccc;user-select:text;-webkit-user-select:text" value="${(SAVE.labo.notes[k] || '').replace(/"/g, '&quot;')}">`;
+    const cb = c.querySelector('input[type=checkbox]'); if (cb) cb.onchange = () => { SAVE.labo.sel[k] = cb.checked; Store.save(SAVE); };
+    c.querySelector('input[type=text]').onchange = e => { SAVE.labo.notes[k] = e.target.value.slice(0, 300); Store.save(SAVE); };
+    c.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === 'test') { if (k === 'mp' || k === 'duel') return startLevel(MP.lvl(), k); return startMaster({ L: 4, labo: 1, mechs: k === 'daily' ? Object.assign(Master.mechsFor(5), { daily: 1 }) : { feedback: k === 'feedback' ? 1 : 0, [k]: 1 }, short: 1 }); }
+      SAVE.labo.votes[k] = a === 'up' ? 1 : -1; Store.save(SAVE); openPanel('labo');
+    });
+    box.appendChild(c);
+  }
+  const b = document.createElement('button'); b.className = 'btn g s'; b.textContent = 'Tester la combinaison cochée';
+  b.onclick = () => { const m = { feedback: 1 }; for (const k in SAVE.labo.sel) if (SAVE.labo.sel[k]) m[k] = 1; startMaster({ L: 5, labo: 1, mechs: m }); }; body.appendChild(b);
+  const rec = document.createElement('div'); rec.className = 'stats'; rec.style.fontSize = '14px';
+  rec.innerHTML = '<b>Récapitulatif</b><br>' + Object.keys(all).map(k => `${SAVE.labo.votes[k] === 1 ? '👍' : SAVE.labo.votes[k] === -1 ? '👎' : '·'} ${all[k]}${SAVE.labo.notes[k] ? ' : « ' + SAVE.labo.notes[k].replace(/</g, '&lt;') + ' »' : ''}`).join('<br>');
+  body.appendChild(rec);
+}
+// Test automatique : un bot glouton doit faire nettement moins bien que le chemin optimal
+Master.test = function () { const out = []; for (let L = 1; L <= 10; L++) { const g = this.genRows(L * 104729 + 7, this.mechsFor(L), L); out.push('M' + L + ' optimal ' + g.opt + ', glouton ' + g.greedy + ' (' + Math.round(g.greedy / g.opt * 100) + ' %)'); } return out.join('\n'); };
+/* ================= Didacticiels progressifs : une astuce courte la première fois qu'un élément apparaît ================= */
+const TIPS = {
+  charge: '🎯 Tire sur la porte orange : sa valeur monte à chaque balle', stat: 'Les portes vertes améliorent ton arme', lock: '🔒 Il faut assez de soldats pour ouvrir, sinon tu en perds',
+  cyclic: 'Cette porte change de valeur : passe au bon moment', crate: 'Tire sur les caisses bleues pour améliorer ton arme', cage: 'Tire sur la cage pour libérer des otages',
+  cbarrel: 'Les barils bleus cachent un bonus : tire dessus', power: 'Passe sur les bonus pour les ramasser', group: 'Foule ennemie : il te faut plus de soldats qu\u2019elle',
+  wave: 'Les ennemis foncent sur toi : abats-les avant le contact', perk: 'Passe le portique doré pour choisir un bonus', boss: 'Vise le point jaune du boss (dégâts ×2) et esquive les zones rouges',
+  rival: 'Une foule rivale grossit à côté : tu l\u2019affronteras plus loin', bridge: 'Le pont s\u2019effondre : reste sur la voie claire', conv: 'Le tapis te pousse : compense en glissant',
+  wall: 'Passe par l\u2019ouverture : ta troupe se resserre', slider: 'L\u2019ouverture se déplace : suis-la', saw: 'Évite les pièges : les soldats touchés tombent', bar: 'Évite la barre qui tourne',
+  roller: 'Évite le rouleau', hammer: 'Passe quand le marteau est loin', pit: 'Écarte-toi du trou', barrel: 'Tire sur le baril rouge : il explose sur les ennemis',
+  e_bomber: 'Le Bombardier explose au contact : abats-le de loin', e_shield: 'Le Bouclier encaisse de face : les balles perçantes le traversent', e_shooter: 'Le Tireur tire de loin : esquive ses boules',
+  e_flyer: 'Le Volant passe au-dessus des obstacles', e_flag: 'Abats le Porte-drapeau en premier : il renforce ses voisins', e_mini: 'Mini-boss : concentre ton tir',
+  atk: '⚔ Les portes d\u2019attaque font perdre des soldats aux rivaux', buy: 'Échange : sacrifie des soldats contre une unité qui compte au combat final',
+  skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mrow: 'Une seule voie de décalage par rangée : planifie ton chemin',
+};
+const Tips = {
+  t: 0,
+  on(id) {
+    if (G.sim || !TIPS[id]) return; SAVE.tips = SAVE.tips || {}; if (SAVE.tips[id]) return;
+    SAVE.tips[id] = 1; Store.save(SAVE); const el = $('tip'); el.textContent = '💡 ' + TIPS[id]; el.classList.remove('hide');
+    clearTimeout(this.t); this.t = setTimeout(() => el.classList.add('hide'), 3800);
+  },
+  item(it) {
+    if (it.t === 'gate') { for (const s of it.sides) { const o = s.o; this.on(o.charge ? 'charge' : o.op === 'stat' ? 'stat' : o.op === 'lock' ? 'lock' : o.op === 'atk' ? 'atk' : o.op === 'buy' ? 'buy' : it.kind === 'cyclic' ? 'cyclic' : ''); } return; }
+    if (it.t === 'wave') { for (const e of it.enemies) if (e.type !== 'basic') this.on('e_' + e.type); this.on('wave'); return; }
+    if (it.t === 'mrow' && it.i === 0) return this.on('mrow');
+    this.on(it.t);
+  },
+};
+
+/* ================= Duel : un rival court en parallèle, combat final contre lui ================= */
+const UNITS = { char: { icon: '🛡', name: 'Char', cost: 25, pow: 45, desc: 'encaisse 45 au combat final' }, arti: { icon: '💥', name: 'Artillerie', cost: 15, pow: 0, desc: 'détruit 15 % du rival au début du combat' } };
+const Duel = {
+  bot: null, finalSet: false, meshes: [],
+  init() {
+    const lg = LEAGUES.indexOf(MP.league());
+    this.bot = { name: MP_NAMES[Math.floor(Math.random() * MP_NAMES.length)], p: clamp(.64 + lg * .07 + (Math.random() - .5) * .1, .5, .97), N: G.N, alive: true, col: 0xff5a1f, char: 0, arti: 0 };
+    MP.bots = [this.bot]; MP.pi = 0; MP.out = 0; ENV.props.visible = false;
+    MP.side = [new THREE.Mesh(bx(7, .1, 300), mat(0x77808c))]; MP.side[0].position.set(-10.5, -.04, 0); G.world.add(MP.side[0]);
+    MP.labs = [new Label('pill red', this.bot.name)]; G.units_ = { char: 0, arti: 0 }; this.finalSet = false; this.meshes = []; if (!G.sim) $('mpBoard').classList.remove('hide');
+  },
+  buy(src, u) {
+    const U = UNITS[u];
+    if (src === 'player') {
+      if (G.N <= U.cost + 2) { floatText('Pas assez de soldats', G.x, 2.6, G.d + 2, 'bad'); return; }
+      loseTroops(U.cost); G.units_[u]++; floatText(U.icon + ' ' + U.name + ' recruté', G.x, 2.8, G.d + 3, 'gold'); SFX.pick();
+      if (u === 'char' && !G.sim) { const m = new THREE.Mesh(geo('dtank', () => merge([{ g: Box(1.4, .6, 1.8, 0, .4, 0), c: 0x3f7f2c }, { g: Box(.8, .4, .8, 0, .9, 0), c: 0x2f5f20 }, { g: Box(.15, .15, 1.1, 0, .95, -.7), c: 0x222222 }])), vcPlain); scene.add(m); this.meshes.push(m); }
+    } else if (src.N > U.cost * 2.5 && Math.random() < src.p) { src.N -= U.cost; src[u]++; }
+  },
+  update(dt) {
+    this.meshes.forEach((m, i) => m.position.set(G.x + (i % 2 ? 1 : -1) * (G.R + .9), G.y, -(G.d - G.R * .3 - (i >> 1) * 2)));
+    if (this.finalSet) return;
+    const fg = G.groups.find(g => g.final && g.alive);
+    if (fg && fg.d - G.d < 34) {
+      const b = this.bot; let n = Math.max(5, Math.round(b.N + b.char * UNITS.char.pow));
+      n = Math.round(n * Math.pow(.85, G.units_.arti)); fg.count = n; fg.lab.set(n); this.finalSet = true; MP.bots = []; MP.labs[0].hide();
+      floatText(b.name + ' t\u2019attend : ' + n, G.x, 3, G.d + 8, 'bad'); SFX.warn();
+      if (G.units_.arti) { for (let i = 0; i < G.units_.arti; i++) G.strikes.push({ x: fg.x + (Math.random() - .5) * 3, d: fg.d, t: .3 + i * .2, pow: 0, r: 2, fall: true }); floatText('💥 Artillerie : −' + Math.round((1 - Math.pow(.85, G.units_.arti)) * 100) + ' %', G.x, 2.4, G.d + 6, 'gold'); }
+    }
+  },
+  // pendant le combat final, un char encaisse à la place des soldats
+  absorb() { if (G.run !== 'duel' || !G.units_ || G.units_.char <= 0) return false; G.units_.char--; G.N += UNITS.char.pow; syncCrowd(false); const m = this.meshes.pop(); if (m) { burst(m.position.x, 1, -m.position.z, 0x3f7f2c, 16, 5); scene.remove(m); } floatText('🛡 Le char encaisse', G.x, 2.6, G.d + 2, 'gold'); return true; },
+  finish(win) {
+    if (G.mode === 'end') return; G.mode = 'end';
+    const lg = LEAGUES.indexOf(MP.league()), coins = Math.round((win ? 200 : 50) * (1 + lg * .25) * (1 + SAVE.up.income * .15)) + G.runCoins;
+    SAVE.mp.tr = Math.max(0, SAVE.mp.tr + (win ? 25 : -10)); SAVE.coins += coins; Road.addXp(win ? 10 : 3); if (win) Missions.ev('win'); Store.save(SAVE);
+    AN.ev('duel_end', { win }); if (win) SFX.win(); else SFX.lose();
+    G.result = { win, coins, duel: { name: this.bot.name } };
+    if (!G.sim) { $('mpBoard').classList.add('hide'); setTimeout(showEnd, 300); }
+  },
+  cleanup() { for (const m of this.meshes) scene.remove(m); this.meshes = []; },
 };
 /* ================= Simulateur sans affichage (3 profils de joueur) ================= */
 const Sim = {

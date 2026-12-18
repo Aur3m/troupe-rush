@@ -14,7 +14,7 @@ function clearLevel() {
   for (let i = 0; i < MAXP; i++) { PS[i].on = false; partIM.setMatrixAt(i, ZERO); }
   for (let i = 0; i < MAXEB; i++) ebIM.setMatrixAt(i, ZERO);
   for (const k of ['gates', 'crates', 'cages', 'cbarrels', 'groups', 'enemies', 'barrels', 'obst', 'perks', 'powers', 'coins', 'rivals', 'bossFx', 'ebul', 'strikes']) G[k] = [];
-  G.boss = null; G.end = null;
+  G.boss = null; G.end = null; Duel.cleanup();
 }
 function addMesh(geom, m, x, y, d, parent) { const o = new THREE.Mesh(geom, m); o.position.set(x, y, -d); (parent || G.world).add(o); return o; }
 function grp(x, d) { const g = new THREE.Group(); g.position.set(x, 0, -d); G.world.add(g); return g; }
@@ -37,13 +37,15 @@ function buildLevel(L, run, opt) {
   let plan;
   if (G.run === 'endless') plan = endlessPlan();
   else if (G.run === 'challenge') { const c = challengeInfo(); plan = genLevel(c.L, { seed: c.seed, mod: c.mod.id }); plan.L = c.L; G.L = c.L; }
+  else if (G.run === 'master') plan = Master.plan(Master.opt);
+  else if (G.run === 'duel') plan = genLevel(L, { seed: (Math.random() * 1e9) | 0, mod: 'duel' });
   else if (G.run === 'mp') plan = genLevel(L, { seed: (Math.random() * 1e9) | 0, mod: 'mp' });
   else plan = genLevel(L);
   G.plan = plan; G.pi = 0; G.endD = plan.endD;
   buildEnv(plan.theme);
   newRunState();
   G.cnt = new Label('pill', G.N);
-  if (G.run === 'mp') MP.init();
+  if (G.run === 'mp') MP.init(); if (G.run === 'master') Master.start(); if (G.run === 'duel') Duel.init();
   buildHeroMesh();
   G.camX = 0; G.camD = -12; G.camY = 10;
   spawnAhead();
@@ -55,6 +57,7 @@ function spawnAhead() {
   while (G.pi < P.items.length && P.items[G.pi].d < G.d + 140) spawnItem(P.items[G.pi++]);
 }
 function spawnItem(it) {
+  Tips.item(it);
   switch (it.t) {
     case 'gate': return makeGate(it);
     case 'crate': return makeCrate(it);
@@ -69,6 +72,7 @@ function spawnItem(it) {
     case 'boss': return makeBoss(it);
     case 'end': return makeEnd(it);
     case 'rival': return makeRival(it);
+    case 'mrow': return Master.spawn(it);
     default: return makeObstacle(it);
   }
 }
@@ -83,8 +87,8 @@ function despawn() {
 }
 
 /* ================= Fabrication des éléments ================= */
-function gateLabelCls(o) { return o.op === 'stat' || o.op === 'atk' ? 'gate stat' : 'gate'; }
-function gateMat(o) { return o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.op === 'atk' ? atkMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
+function gateLabelCls(o) { return o.op === 'stat' || o.op === 'atk' || o.op === 'buy' ? 'gate stat' : 'gate'; }
+function gateMat(o) { return o.op === 'buy' ? statMat : o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.op === 'atk' ? atkMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
 const chargeMat = tmat(0xff8a1a, .5), atkMat = tmat(0xd04dff, .5);
 function makeGate(it) {
   const g = { d: it.d, kind: it.kind, sides: [], done: false, amp: it.amp, spd: it.spd, ph: it.ph, per: it.per };

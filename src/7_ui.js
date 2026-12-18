@@ -72,11 +72,11 @@ const hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
 function updateHUD() {
   if (G.mode === 'menu' || !G.plan || G.sim) return;
-  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : G.run === 'mp' ? '⚔ Course' : G.run === 'master' ? '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L) : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
+  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : G.run === 'mp' ? '⚔ Course' : G.run === 'duel' ? '🤺 Duel' : G.run === 'master' ? '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L) : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
   const p = G.run === 'endless' ? (G.d % 450) / 450 : clamp(G.d / G.endD, 0, 1); if (Math.abs((hudCache.prog || 0) - p) > .004) { hudCache.prog = p; $('prog').firstElementChild.style.width = (p * 100).toFixed(1) + '%'; }
-  const sk = $('skill'), on = heroOn();
+  const sk = $('skill'), on = heroOn() && G.run !== 'master';
   sk.classList.toggle('hide', !on);
-  if (on) { const pc = Math.floor(G.hero.charge * 100); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); sk.firstChild.textContent = CONFIG.heroes[SAVE.hero].icon; sk.lastElementChild.textContent = pc >= 100 ? 'PRÊT' : pc + ' %'; } }
+  if (on) { const pc = Math.floor(G.hero.charge * 100); if (pc >= 100) Tips.on('skill'); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); sk.firstChild.textContent = CONFIG.heroes[SAVE.hero].icon; sk.lastElementChild.textContent = pc >= 100 ? 'PRÊT' : pc + ' %'; } }
   const pw = Object.keys(G.pw).filter(k => G.pw[k] > 0).map(k => POWERS[k].icon + ' ' + Math.ceil(G.pw[k])).join('|') + (G.hero.rage > 0 ? '|🔥 ' + Math.ceil(G.hero.rage) : '');
   if (hudCache.pw !== pw) { hudCache.pw = pw; $('powers').innerHTML = pw ? pw.split('|').filter(Boolean).map(s => '<span>' + s + '</span>').join('') : ''; }
 }
@@ -89,7 +89,7 @@ const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 
 function goMenu() {
   if (G.run === 'level' && G.mode === 'end' && G.result && !G.result.win) AN.ev('quit_after_fail');
   buildLevel(SAVE.level, 'level'); G.mode = 'menu'; checkUnlocks(); Missions.ensure();
-  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); renderMenu(); showScreen('menu');
+  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
 }
 function renderMenu() {
   const th = G.plan.theme;
@@ -108,7 +108,7 @@ function renderMenu() {
 function startLevel(L, run) {
   SFX.init(); buildLevel(L, run || 'level');
   G.mode = 'run'; hideScreens(); $('hud').classList.remove('hide'); $('bossbar').classList.add('hide');
-  refreshWeaponHud(); updatePerkTags(); G.dragged = false;
+  refreshWeaponHud(); updatePerkTags(); G.dragged = false; $('weapon').classList.toggle('hide', G.run === 'master');
   $('hand').classList.toggle('hide', !(G.run === 'level' && L === 1));
   AN.ev('level_start', { L, run: G.run });
 }
@@ -191,6 +191,12 @@ function openPanel(f, sub) {
   } else if (f === 'endless') {
     const t = document.createElement('div'); t.className = 'stats'; t.innerHTML = `Record : <b>${SAVE.endless.best}</b><br>Une course sans fin, de plus en plus rapide et dure.<br>Mini-boss tous les 450 m.`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer la course'; b.onclick = () => startLevel(Math.max(4, SAVE.level), 'endless'); body.appendChild(b);
+  } else if (f === 'master') { masterPanel(body, card, cards);
+  } else if (f === 'labo') { laboPanel(body);
+  } else if (f === 'duel') {
+    const t = document.createElement('div'); t.className = 'stats';
+    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : sacrifie des soldats contre un ${UNITS.char.icon} Char (${UNITS.char.desc}) ou une ${UNITS.arti.icon} Artillerie (${UNITS.arti.desc}).<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
+    const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer un duel'; b.onclick = () => startLevel(MP.lvl(), 'duel'); body.appendChild(b);
   } else if (f === 'mp') {
     const L = MP.league(), t = document.createElement('div'); t.className = 'stats';
     t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Course à 4 sur le même parcours. Les portes ⚔ font perdre des soldats aux rivaux. Le plus gros effectif à l'arrivée gagne.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
@@ -203,19 +209,21 @@ function openPanel(f, sub) {
   showScreen('panel');
 }
 function showEnd() {
-  const r = G.result, win = r.win, end = G.run === 'endless', mp = r.mp;
+  const r = G.result, win = r.win, end = G.run === 'endless', mp = r.mp, ms = r.master, du = r.duel;
   $('eTitle').textContent = mp ? ['1er !', '2e', '3e', '4e'][mp.rank - 1] : end ? 'Fin de course' : win ? 'Victoire !' : 'Défaite';
   $('eNear').textContent = r.near || r.extra || '';
   const mult = win && G.bonus ? fmt(G.bonus.mult) : null;
   $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
   if (mp) $('eStats').innerHTML = mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.N || '✖'}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
-  $('eGoal').textContent = nextGoal();
+  if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
+  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = `Toi <b>${G.N}</b> · optimal <b>${ms.opt}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${ms.greedy}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
+  $('eGoal').textContent = ms ? '' : nextGoal();
   const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv ? 'Niveau suivant : ' + nv : '';
-  $('bNext').textContent = end || mp ? 'Rejouer' : win ? (G.run === 'level' ? 'Niveau suivant' : 'Menu') : 'Réessayer';
+  $('bNext').textContent = du ? 'Rejouer' : ms ? (win && !Master.opt.labo && !Master.opt.daily ? 'Niveau suivant' : 'Rejouer') : end || mp ? 'Rejouer' : win ? (G.run === 'level' ? 'Niveau suivant' : 'Menu') : 'Réessayer';
   const ad = Platform.rewardedAvailable();
-  $('bRevive').classList.toggle('hide', !(ad && !win && !G.revived && !mp));
+  $('bRevive').classList.toggle('hide', !(ad && !win && !G.revived && !mp && !ms && !du));
   $('bTriple').classList.toggle('hide', !(ad && (win || end) && !r.tripled && r.coins > 0));
-  $('bKey').classList.toggle('hide', !(ad && win && unlocked('chests') && !r.keyAd));
+  $('bKey').classList.toggle('hide', !(ad && win && !ms && !du && !mp && unlocked('chests') && !r.keyAd));
   $('hud').classList.add('hide'); showScreen('end');
 }
 function pauseGame() { if (G.mode !== 'run' && G.mode !== 'bonus') return; G.prevMode = G.mode; G.mode = 'pause'; showScreen('pause'); AN.flush(); }
@@ -232,7 +240,8 @@ $('skill').onclick = e => { e.stopPropagation(); useSkill(); };
 $('bReroll').onclick = () => Platform.showRewarded(() => { dealPerks(); $('bReroll').classList.add('hide'); });
 $('bNext').onclick = () => {
   SFX.click(); const r = G.result;
-  if (G.run === 'endless' || G.run === 'mp') return startLevel(G.run === 'mp' ? MP.lvl() : G.L, G.run);
+  if (G.run === 'master') return startMaster(r && r.win && !Master.opt.labo && !Master.opt.daily ? { L: G.L + 1 } : Master.opt);
+  if (G.run === 'endless' || G.run === 'mp' || G.run === 'duel') return startLevel(G.run === 'endless' ? G.L : MP.lvl(), G.run);
   if (r && r.win && G.run === 'level') return Platform.showMidgame(() => startLevel(SAVE.level));
   if (r && r.win) return goMenu();
   startLevel(G.L, G.run);
@@ -295,7 +304,7 @@ function frame(t) { requestAnimationFrame(frame); let dt = Math.min(.05, Math.ma
 function stepFrame(dt) {
   if (G.slowT > 0) { G.slowT -= dt; dt *= .25; }
   if (G.mode === 'run' || G.mode === 'bonus') updateRun(dt);
-  else if (G.mode === 'end') { G.time += dt; updateBullets(dt); }
+  else if (G.mode === 'end') { G.time += dt; updateBullets(dt); updateStrikes(dt); }
   else if (G.mode === 'menu') G.time += dt;
   if (G.mode !== 'pause' && G.mode !== 'perk') updateParticles(dt);
   renderEntities(G.mode === 'pause' || G.mode === 'perk' ? 0 : dt); updateEnv(); updateCamera(dt); updateLabels(); updateHUD();

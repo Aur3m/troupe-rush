@@ -99,10 +99,11 @@ const NOVELTY = {
   16: 'Troisième héros', 20: 'Quatrième héros',
 };
 const FEATURES = {
+  master:  { lvl: 1,  icon: '🧠', name: 'Maîtrise' }, labo: { lvl: 1, icon: '🧪', name: 'Labo' },
   shop:    { lvl: 2,  icon: '🛒', name: 'Boutique' }, heroes: { lvl: 4, icon: '🎖', name: 'Héros' },
   quests:  { lvl: 5,  icon: '📅', name: 'Quêtes' },   album:  { lvl: 5, icon: '🎨', name: 'Album' },
   chests:  { lvl: 6,  icon: '🗝', name: 'Coffres' },  endless: { lvl: 8, icon: '♾', name: 'Infini' },
-  mp:      { lvl: 3,  icon: '⚔', name: 'Multi' },
+  mp:      { lvl: 3,  icon: '⚔', name: 'Multi' }, duel: { lvl: 3, icon: '🤺', name: 'Duel' },
   barracks:{ lvl: 9,  icon: '🏰', name: 'Caserne' },  road:   { lvl: 10, icon: '🏁', name: 'Route' },
 };
 const INTRO = { // niveau d'apparition des éléments de partie

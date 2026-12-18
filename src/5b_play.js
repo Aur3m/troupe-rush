@@ -56,7 +56,7 @@ function updateGroups(dt) {
   while (G.clashT <= 0 && g.alive && G.N > 0) {
     G.clashT += CONFIG.clashTick;
     const t = Math.min(Math.max(1, Math.ceil(Math.min(G.N, g.count) / 22)), G.N, g.count);
-    loseTroops(t); g.count -= t; onKill(t); g.lab.set(g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
+    loseTroops(t); if (G.N <= 0) Duel.absorb(); g.count -= t; onKill(t); g.lab.set(g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
     burst(G.x + (Math.random() - .5) * G.R, .6, (G.d + G.R * .5 + g.d - g.r) / 2, Math.random() < .5 ? 0xe3262f : 0x2f7bff, 3, 3); SFX.die();
     if (g.count <= 0) groupDead(g);
   }
@@ -209,6 +209,7 @@ function bossDie() {
 function startBonus() {
   if (G.mode !== 'run') return;
   if (G.run === 'mp') return MP.finish(true);
+  if (G.run === 'duel') return Duel.finish(true);
   if (G.run === 'endless') return;
   G.mode = 'bonus'; G.bonus = { kind: G.end.kind, start: G.N, i: 0, mult: 1, done: false, wait: 0, t: 0 }; G.clash = null; G.bossHold = false; G.yT = 0; G.camLift = 0;
   for (const e of G.enemies) if (e.alive) { e.alive = false; if (e.lab) { e.lab.remove(); e.lab = null; } }
@@ -258,6 +259,8 @@ function nearMissText() {
 function finishLevel(win) {
   if (G.mode === 'end') return;
   if (G.run === 'mp') return MP.finish(win);
+  if (G.run === 'duel') return Duel.finish(win);
+  if (G.run === 'master') return Master.finish();
   G.mode = 'end'; const inc = 1 + SAVE.up.income * .15; let coins, key = false, xp = 0, extra = '';
   if (G.run === 'endless') {
     const score = Math.floor(G.d) + G.kills; coins = Math.round(score / 8 * inc) + G.runCoins; G.score = score;
@@ -294,6 +297,11 @@ function updateRun(dt) {
   G.time += dt; G.inv = Math.max(0, G.inv - dt); G.hero.rage = Math.max(0, G.hero.rage - dt);
   if (keys.l) G.tx -= CONFIG.steerSpeed * dt; if (keys.r) G.tx += CONFIG.steerSpeed * dt;
   G.tx = clamp(G.tx, -HW + .8, HW - .8); G.x += (G.tx - G.x) * Math.min(1, dt * 14); G.x = clamp(G.x, -HW + .5, HW - .5);
+  if (G.mode === 'run' && G.run === 'master') {
+    G.d += CONFIG.speed * .75 * Master.speedMul() * dt; spawnAhead(); Master.update(dt);
+    if (G.N <= 0) finishLevel(false); else if (G.d > G.endD) Master.finish();
+    return;
+  }
   if (G.mode === 'run') {
     const spd = CONFIG.speed * ((G.pw.speed || 0) > 0 ? 1.45 : 1) * (G.run === 'endless' ? 1 + Math.min(.5, G.d / 4000) : 1);
     if (!G.clash && !G.bossHold) G.d += spd * dt;
@@ -307,7 +315,7 @@ function updateRun(dt) {
     buildHittables(); updateGates(dt); updatePickups(dt);
     for (const p of G.perks) if (!p.done && G.d >= p.d) { p.done = true; p.lab.hide(); p.g.visible = false; openPerk(); return; }
     if (G.P.recruit > 0) { G.recT += dt * G.P.recruit; while (G.recT >= 2) { G.recT -= 2; addTroops(1); } }
-    if (G.run === 'mp') MP.update(dt);
+    if (G.run === 'mp' || G.run === 'duel') MP.update(dt); if (G.run === 'duel') Duel.update(dt);
     updateEnemies(dt); updateGroups(dt); updateRivals(dt); updateObstacles(dt); updateBoss(dt); updateBossFx(dt); updateEBullets(dt); updateStrikes(dt);
     if (G.N <= 0 && G.mode === 'run') { G.N = 0; finishLevel(false); }
   } else if (G.mode === 'bonus') { updateBoss(dt); updateBonus(dt); updateStrikes(dt); }

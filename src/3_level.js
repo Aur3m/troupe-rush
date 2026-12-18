@@ -13,13 +13,14 @@ function opText(o) {
   if (o.mystery || o.hidden) return '?';
   if (o.op === 'stat') return STATS[o.stat].t + '\n+' + o.v + STATS[o.stat].u;
   if (o.op === 'lock') return '🔒 ' + o.req;
+  if (o.op === 'buy') return UNITS[o.u].icon + ' ' + UNITS[o.u].name + '\n−' + UNITS[o.u].cost;
   if (o.op === 'atk') return '⚔ −' + o.v + ' %\naux rivaux';
   if (o.op === '+') return o.v < 0 ? '−' + (-o.v) : '+' + o.v;
   if (o.op === '-') return '−' + o.v;
   if (o.op === 'x') return '×' + o.v;
   return '÷' + o.v;
 }
-const opGood = o => !o.mystery && !o.hidden && (o.op === 'stat' || o.op === 'lock' || o.op === 'atk' || (o.op === '+' && o.v >= 0) || o.op === 'x');
+const opGood = o => !o.mystery && !o.hidden && (o.op === 'stat' || o.op === 'lock' || o.op === 'atk' || o.op === 'buy' || (o.op === '+' && o.v >= 0) || o.op === 'x');
 const BOSS_ORDER = ['brute', 'tank', 'helico', 'spider', 'golem'];
 
 function makeGen(o) {
@@ -44,7 +45,8 @@ function makeGen(o) {
     else if (r < .78) { a = plus(N); b = div(); }
     else { a = big ? plus(N) : mul(N); b = minus(N); }
     if (U('stat') && R() < .25) b = stat();
-    if (o.mod === 'mp' && R() < .25) b = { op: 'atk', v: pick([20, 25, 30]) };
+    if ((o.mod === 'mp' || o.mod === 'duel') && R() < .2) b = { op: 'atk', v: pick([20, 25, 30]) };
+    if (o.mod === 'duel' && R() < .3) b = { op: 'buy', u: pick(['char', 'arti']) };
     if (a.op === b.op && a.v === b.v) b = minus(N);
     return R() < .5 ? [a, b] : [b, a];
   }
@@ -159,7 +161,7 @@ function makeGen(o) {
     },
     finish(L) {
       let endD, bossHp = 0, bossType = null;
-      if (U('boss') && o.mod !== 'mp') {
+      if (U('boss') && o.mod !== 'mp' && o.mod !== 'duel') {
         endD = st.d + 14; bossType = BOSS_ORDER[(L - 3) % BOSS_ORDER.length];
         bossHp = 2.6 * ne() * CONFIG.bossTime * hpS() * fm * (o.mod === 'bossOnly' ? 1.6 : 1);
         push({ t: 'boss', d: endD, hp: bossHp, refN: Math.max(10, st.Nb), type: bossType });
@@ -197,7 +199,7 @@ function genLevel(L, opt) {
     gen.until(len, L >= 4 ? [.33, .68] : L >= 3 ? [.5] : [], len);
     const f = gen.finish(L);
     plan = { L, len, items: gen.st.items.sort((a, b) => a.d - b.d), endD: f.endD, hpS: gen.hpS(), bossType: f.bossType, endKind: f.kind, bestEnd: gen.st.Nb, worstEnd: gen.st.Nw, mod: opt.mod,
-      theme: CONFIG.themes[Math.floor(((opt.seed ? opt.seed % 25 : L) - 1) / 5) % CONFIG.themes.length] };
+      theme: CONFIG.themes[Math.floor(((opt.seed ? opt.seed % 25 + 1 : L) - 1) / 5) % CONFIG.themes.length] };
     if (plan.bestEnd < 8) fm *= .88; else if (plan.worstEnd > 0) fm *= 1.12; else break;
   }
   return plan;
