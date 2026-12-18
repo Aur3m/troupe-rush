@@ -91,7 +91,7 @@ function hitTarget(h, b) {
     case 'B': damageBoss(dmg, b.x); break;
   }
 }
-function onKill(n) { G.kills += n; G.hero.charge = Math.min(1, G.hero.charge + n / 35); Missions.ev('kill', n); }
+function onKill(n) { G.kills += n; G.hero.charge = Math.min(1, G.hero.charge + Math.min(n, 4) / 35); Missions.ev('kill', n); }
 function damageEnemy(e, dmg, pierceShield) {
   if (!e.alive) return;
   if (e.aura) dmg *= .5;
@@ -124,7 +124,7 @@ function explode(x, d, r, dmg, big, enemyOnly) {
   SFX.boom(big); G.shake = Math.max(G.shake, big ? .6 : .22);
   for (const e of G.enemies) if (e.alive && (e.x - x) ** 2 + (e.d - d) ** 2 < r * r) damageEnemy(e, dmg, true);
   for (const g of G.groups) if (g.alive && g.count > 0 && Math.hypot(g.x - x, g.d - d) < r + g.r) {
-    if (big) { const k = Math.min(g.count, Math.ceil(g.count * .3) + 3); g.count -= k; onKill(k); g.lab.set(g.count); g.lab.bump = 1; if (g.count <= 0) groupDead(g); }
+    if (big) { const k = Math.min(g.count, Math.ceil(g.count * .3) + 3, dmg > 0 ? Math.ceil(dmg * 1.5 / g.unitHp) : 1e9); g.count -= k; onKill(k); g.lab.set(g.count); g.lab.bump = 1; if (g.count <= 0) groupDead(g); }
     else damageGroup(g, dmg * 3);
   }
   if (enemyOnly) return;

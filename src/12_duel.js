@@ -10,6 +10,7 @@ const TIPS = {
   e_bomber: 'Le Bombardier explose au contact : abats-le de loin', e_shield: 'Le Bouclier encaisse de face : les balles perçantes le traversent', e_shooter: 'Le Tireur tire de loin : esquive ses boules',
   e_flyer: 'Le Volant passe au-dessus des obstacles', e_flag: 'Abats le Porte-drapeau en premier : il renforce ses voisins', e_mini: 'Mini-boss : concentre ton tir',
   atk: '⚔ Les portes d\u2019attaque font perdre des soldats aux rivaux', buy: 'Échange : sacrifie des soldats contre une unité qui compte au combat final',
+  wear: '☠ En mode infini, ta troupe s\u2019use : regagne des soldats sans arrêt',
   skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mrow: 'Une seule voie de décalage par rangée : planifie ton chemin',
 };
 const Tips = {

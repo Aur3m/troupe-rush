@@ -189,7 +189,7 @@ function openPanel(f, sub) {
       }
     }
   } else if (f === 'endless') {
-    const t = document.createElement('div'); t.className = 'stats'; t.innerHTML = `Record : <b>${SAVE.endless.best}</b><br>Une course sans fin, de plus en plus rapide et dure.<br>Mini-boss tous les 450 m.`; body.appendChild(t);
+    const t = document.createElement('div'); t.className = 'stats'; t.innerHTML = `Record : <b>${SAVE.endless.best}</b><br>Une course sans fin, de plus en plus rapide et dure.<br>Mini-boss tous les 300 m. Après 250 m, l\u2019usure grignote ta troupe : il faut sans cesse regagner des soldats.`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer la course'; b.onclick = () => startLevel(Math.max(4, SAVE.level), 'endless'); body.appendChild(b);
   } else if (f === 'master') { masterPanel(body, card, cards);
   } else if (f === 'labo') { laboPanel(body);

@@ -303,7 +303,7 @@ function updateRun(dt) {
     return;
   }
   if (G.mode === 'run') {
-    const spd = CONFIG.speed * ((G.pw.speed || 0) > 0 ? 1.45 : 1) * (G.run === 'endless' ? 1 + Math.min(.5, G.d / 4000) : 1);
+    const spd = CONFIG.speed * ((G.pw.speed || 0) > 0 ? 1.45 : 1) * (G.run === 'endless' ? 1 + Math.min(.8, G.d / 2500) : 1);
     if (!G.clash && !G.bossHold) G.d += spd * dt;
     spawnAhead();
     const w = W(); let iv = w.interval;
@@ -314,6 +314,9 @@ function updateRun(dt) {
     if (heroOn()) G.hero.charge = Math.min(1, G.hero.charge + dt * .025);
     buildHittables(); updateGates(dt); updatePickups(dt);
     for (const p of G.perks) if (!p.done && G.d >= p.d) { p.done = true; p.lab.hide(); p.g.visible = false; openPerk(); return; }
+    if (G.run === 'endless' && G.d > 250) { Tips.on('wear'); // usure : la troupe s'épuise, il faut sans cesse regagner des soldats
+      G.wearT = (G.wearT || 0) + dt; if (G.wearT >= 2) { G.wearT = 0; const k = Math.ceil(G.N * Math.min(.06, .02 + G.d / 40000)); loseTroops(k); G.deathCause = 'wear'; if (every('wear', 6000)) floatText('☠ Usure −' + k, G.x, 2.4, G.d + 2, 'bad'); }
+    }
     if (G.P.recruit > 0) { G.recT += dt * G.P.recruit; while (G.recT >= 2) { G.recT -= 2; addTroops(1); } }
     if (G.run === 'mp' || G.run === 'duel') MP.update(dt); if (G.run === 'duel') Duel.update(dt);
     updateEnemies(dt); updateGroups(dt); updateRivals(dt); updateObstacles(dt); updateBoss(dt); updateBossFx(dt); updateEBullets(dt); updateStrikes(dt);

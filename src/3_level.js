@@ -26,7 +26,9 @@ const BOSS_ORDER = ['brute', 'tank', 'helico', 'spider', 'golem'];
 function makeGen(o) {
   const R = mulberry32(o.seed), rr = (a, b) => a + (b - a) * R(), pick = a => a[Math.floor(R() * a.length)];
   const fm = o.fm || 1, st = { d: 24, Nb: o.N0 || CONFIG.startTroops, Nw: o.N0 || CONFIG.startTroops, Nm: o.N0 || CONFIG.startTroops, cycle: 0, last: '', items: [], rivalDone: false, miniDone: false, nextMini: 450 };
-  const Lx = () => o.endless ? o.L + st.d / 220 : o.L;
+  const Lx = () => o.endless ? o.L + st.d / 120 : o.L;
+  const threat = () => 30 * Math.pow(1 + st.d / 150, 1.3); // infini : menace absolue qui ne suit plus la taille de la troupe
+  const ramp = () => o.endless ? 1 + st.d / 1500 : 1; // infini : ennemis de plus en plus nombreux
   const U = f => Lx() >= INTRO[f] && !(o.mod === 'noWeapons' && (f === 'crate' || f === 'cbarrel'));
   const hpS = () => Math.pow(CONFIG.hpGrowth, Lx() - 1);
   const ne = () => Math.max(8, .4 * st.Nb);
@@ -81,15 +83,16 @@ function makeGen(o) {
       const [a, b] = pair(); push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]);
     }
   }
-  const enemyHp = () => Math.max(2, CONFIG.enemyHp * ne() * hpS());
+  const enemyHp = () => o.endless ? Math.max(2, .9 * threat()) : Math.max(2, CONFIG.enemyHp * ne() * hpS());
   function group(final) {
-    const f = Math.min(CONFIG.groupFracMax, CONFIG.groupFrac + CONFIG.groupFracPerLvl * (Lx() - 1)) * rr(.85, 1.15) * fm;
-    const M = Math.max(4, Math.round(Math.min(final ? .85 : .75, f * (final ? 1.25 : 1)) * Math.min(st.Nb, st.Nm * 1.15)));
-    push({ t: 'group', d: st.d + 6, x: final ? 0 : rr(-2, 2), count: M, unitHp: enemyHp() * .8, final: !!final });
+    const f = Math.min(CONFIG.groupFracMax, CONFIG.groupFrac + CONFIG.groupFracPerLvl * (Lx() - 1)) * rr(.85, 1.15) * fm * ramp();
+    const M = Math.max(4, Math.round(Math.min(final ? .85 : o.endless ? 1.1 : .75, f * (final ? 1.25 : 1)) * Math.min(st.Nb, st.Nm * 1.15)));
+    const Mx = o.endless ? Math.round(threat() * rr(.75, 1.2)) : M;
+    push({ t: 'group', d: st.d + 6, x: final ? 0 : rr(-2, 2), count: Mx, unitHp: enemyHp() * .8, final: !!final });
     st.Nb -= M; st.Nw -= M; st.Nm = Math.max(1, st.Nm - M);
   }
   function wave() {
-    const E = Math.round(Math.min(CONFIG.waveMax, CONFIG.waveBase + CONFIG.wavePerLvl * (Lx() - 1)) * rr(.85, 1.15) * Math.min(1.3, fm));
+    const E = Math.round(Math.min(CONFIG.waveMax, CONFIG.waveBase + CONFIG.wavePerLvl * (Lx() - 1)) * rr(.85, 1.15) * Math.min(1.3, fm) * ramp());
     const types = ['basic', 'basic'].concat(U('runner') ? ['runner'] : [], U('bomber') ? ['bomber'] : [], U('shield') ? ['shield'] : [], U('shooter') ? ['shooter'] : [], U('flyer') ? ['flyer'] : []);
     const en = []; let flag = false;
     for (let i = 0; i < E; i++) {
@@ -125,7 +128,7 @@ function makeGen(o) {
     st.rivalDone = true; const d0 = st.d;
     st.d = d0 + 12; gate(); st.d = d0 + 34; gate(); push({ t: 'coins', d: d0 + 44, x0: -3, x1: 3, n: 8 });
     const f = Math.min(CONFIG.groupFracMax, CONFIG.groupFrac + CONFIG.groupFracPerLvl * (Lx() - 1)) * fm;
-    const M = Math.max(10, Math.round(Math.min(.7, f * 1.1) * Math.min(st.Nb, st.Nm * 1.15))), a = r5(M * .15), b = r5(M * .2);
+    const M = o.endless ? Math.round(threat() * 1.1) : Math.max(10, Math.round(Math.min(.7, f * 1.1) * Math.min(st.Nb, st.Nm * 1.15))), a = r5(M * .15), b = r5(M * .2);
     push({ t: 'rival', d: d0, len: 64, ops: [{ op: '+', v: a }, { op: 'x', v: 2 }, { op: '+', v: b }], count0: Math.max(4, Math.round((M - b) / 2 - a)) });
     push({ t: 'group', d: d0 + 70, x: 0, count: 0, rivalOf: true, unitHp: enemyHp() * .8 });
     st.Nb -= M; st.Nw -= M; st.Nm = Math.max(1, st.Nm - M); st.d = d0 + 70;
@@ -133,8 +136,8 @@ function makeGen(o) {
   function extras() {
     if (R() < .6) { const x0 = rr(-4, 4); push({ t: 'coins', d: st.d + 6, x0, x1: clamp(x0 + rr(-4, 4), -4.5, 4.5), n: 5 + Math.floor(R() * 4) }); }
     if (U('power') && R() < .22) push({ t: 'power', d: st.d + 9, x: rr(-4, 4), p: pick(Object.keys(POWERS)) });
-    if (U('cage') && R() < .3) { const n = Math.round(clamp(.25 * st.Nb, 5, 60)); push({ t: 'cage', d: st.d + 11, x: R() < .5 ? -3.6 : 3.6, hp: CONFIG.crateHp * .6 * ne() * hpS(), n }); st.Nb += n; st.Nm += n * .7; }
-    if (U('cbarrel') && R() < .25) {
+    if (U('cage') && R() < .3 / ramp()) { const n = Math.round(clamp(.25 * st.Nb, 5, 60)); push({ t: 'cage', d: st.d + 11, x: R() < .5 ? -3.6 : 3.6, hp: CONFIG.crateHp * .6 * ne() * hpS(), n }); st.Nb += n; st.Nm += n * .7; }
+    if (U('cbarrel') && R() < .25 / ramp()) {
       const c = R() < .5 ? { k: 'troops', n: Math.round(clamp(.3 * st.Nb, 6, 80)) } : R() < .5 ? { k: 'power', p: pick(Object.keys(POWERS)) } : { k: 'wup', u: pick(Object.keys(WUPS)) };
       push({ t: 'cbarrel', d: st.d + 12, x: rr(-4, 4), hp: CONFIG.crateHp * .5 * ne() * hpS(), c }); if (c.k === 'troops') { st.Nb += c.n; st.Nm += c.n * .7; }
     }
@@ -149,10 +152,10 @@ function makeGen(o) {
         if (st.d >= dEnd) break;
         if (perkFr && perkFr.length && st.d / len >= perkFr[0] && U('perk')) { perkFr.shift(); push({ t: 'perk', d: st.d }); st.d += 16; }
         if (U('mini') && ((o.endless && st.d > st.nextMini) || (!o.endless && !st.miniDone && st.d / len > .55))) {
-          st.miniDone = true; st.nextMini += 450; push({ t: 'wave', d: st.d + 8, hp: enemyHp(), enemies: [{ type: 'mini', x: 0, dOff: 0 }] });
+          st.miniDone = true; st.nextMini += 300; push({ t: 'wave', d: st.d + 8, hp: enemyHp(), enemies: [{ type: 'mini', x: 0, dOff: 0 }] });
           st.Nb -= Math.round(.1 * st.Nb); st.Nw -= Math.round(.3 * st.Nw); st.d += 28; continue;
         }
-        const opts = ['group', 'wave'].concat(U('crate') ? ['crate'] : [], ['saw', 'bar', 'wall', 'pit', 'roller', 'hammer', 'bridge', 'conv', 'slider'].some(U) ? ['obst', 'obst'] : [], U('rival') && !st.rivalDone && (o.endless || st.d / len > .3) ? ['rival', 'rival'] : []).filter(x => x !== st.last);
+        const opts = (o.endless ? ['group', 'group', 'wave'] : ['group', 'wave']).concat(U('crate') ? ['crate'] : [], ['saw', 'bar', 'wall', 'pit', 'roller', 'hammer', 'bridge', 'conv', 'slider'].some(U) ? ['obst', 'obst'] : [], U('rival') && !st.rivalDone && (o.endless || st.d / len > .3) ? ['rival', 'rival'] : []).filter(x => x !== st.last);
         const c = st.cycle === 1 && U('crate') && o.L <= 3 ? 'crate' : pick(opts); st.last = c;
         if (c === 'group') group(); else if (c === 'wave') wave(); else if (c === 'crate') crate(); else if (c === 'rival') rival(); else obstacle();
         st.d += rr(22, 28); st.cycle++; st.Nb = Math.max(1, st.Nb);
@@ -205,7 +208,7 @@ function genLevel(L, opt) {
   return plan;
 }
 function endlessPlan() {
-  const gen = makeGen({ L: 4, seed: (Math.random() * 1e9) | 0, fm: 1, endless: true });
+  const gen = makeGen({ L: Math.max(6, SAVE.level), seed: (Math.random() * 1e9) | 0, fm: 1, endless: true });
   gen.until(600);
   return { L: 0, endless: true, gen, len: 1e9, items: gen.st.items.sort((a, b) => a.d - b.d), endD: 1e9, hpS: 1, theme: CONFIG.themes[Math.floor(Math.random() * 5)], bossType: null, endKind: null };
 }
