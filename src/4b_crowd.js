@@ -8,7 +8,7 @@ function composition(N) {
 }
 function effN() { const c = composition(G.N); return G.N + c[1] * CONFIG.fuse.vet * CONFIG.fuse.vetBonus + c[2] * CONFIG.fuse.col * CONFIG.fuse.colBonus; }
 function syncCrowd(pop) {
-  const want = composition(Math.max(0, G.N)), have = [0, 0, 0];
+  const want = composition(Math.min(CONFIG.maxTroops, Math.max(0, G.N))), have = [0, 0, 0]; // au-delà de 999, l'affichage reste plein et le compteur fait foi
   for (const u of G.units) have[u.k]++;
   for (let k = 2; k >= 0; k--) {
     while (have[k] > want[k]) { let i = -1; for (let j = G.units.length - 1; j >= 0; j--) if (G.units[j].k === k) { i = j; break; } G.units.splice(i, 1); have[k]--; }
@@ -21,9 +21,9 @@ function syncCrowd(pop) {
   G.R = sp * Math.sqrt(cum + .4) + .25;
   G.front = G.units.slice().sort((a, b) => b.tz - a.tz);
   G.peakN = Math.max(G.peakN, G.N);
-  if (G.cnt) { G.cnt.set(G.N); G.cnt.bump = 1; }
+  if (G.cnt) { G.cnt.set(fmtN(G.N) + (G.N >= CONFIG.maxTroops && G.run !== 'master' ? ' MAX' : '')); G.cnt.bump = 1; }
 }
-function addTroops(k) { k = Math.min(k, CONFIG.maxTroops - G.N); if (k <= 0) return; G.N += k; syncCrowd(true); }
+function addTroops(k) { k = Math.min(k, capN() - G.N); if (k <= 0 && G.N >= CONFIG.maxTroops && every('maxTxt', 800)) floatText('MAX', G.x, 2.4, G.d + 2, 'gold'); if (k <= 0) return; G.N += k; syncCrowd(true); }
 function loseTroops(k) {
   k = Math.min(k, G.N); if (k <= 0) return;
   for (let i = G.units.length - 1, c = 0; i >= 0 && c < 10; i--, c++) { const u = G.units[i]; burst(u.wx, .5, u.wd, 0x2f7bff, 2, 3); }

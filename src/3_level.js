@@ -1,10 +1,11 @@
 /* ================= Génération procédurale ================= */
 const STATS = WUPS;
-function applyOp(N, o) {
+function applyOp(N, o, cap) {
+  cap = cap || CONFIG.maxTroops;
   switch (o.op) {
-    case '+': return clamp(N + o.v, 0, Math.max(N, CONFIG.maxTroops));
+    case '+': return clamp(N + o.v, 0, Math.max(N, cap));
     case '-': return Math.max(0, N - o.v);
-    case 'x': return Math.min(CONFIG.maxTroops, N * o.v);
+    case 'x': return Math.min(cap, N * o.v);
     case '/': return Math.ceil(N / o.v);
   }
   return N;

@@ -326,6 +326,9 @@ const lastCall = {};
 function every(key, ms) { const t = performance.now(); if (lastCall[key] && t - lastCall[key] < ms) return false; lastCall[key] = t; return true; }
 function buzz(ms) { if (G.sim || !SAVE.vib) return; if (every('vib', 140)) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } } }
 const fmt = n => String(n).replace('.', ',');
+// compteur lisible : 1 250, puis 12,5 k
+const fmtN = n => n < 10000 ? Math.round(n).toLocaleString('fr-FR') : (Math.round(n / 100) / 10).toString().replace('.', ',') + ' k';
+const capN = () => typeof G !== 'undefined' && G.run === 'master' ? 99999 : CONFIG.maxTroops;
 function dayStr(t) { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function dayNum(s) { const [y, m, d] = s.split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / 86400000); }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -686,11 +689,12 @@ const goodMat = tmat(0x2b8cff, .45), badMat = tmat(0xff3344, .45), mysMat = tmat
 const whiteMat = mat(0xffffff);
 /* ================= Génération procédurale ================= */
 const STATS = WUPS;
-function applyOp(N, o) {
+function applyOp(N, o, cap) {
+  cap = cap || CONFIG.maxTroops;
   switch (o.op) {
-    case '+': return clamp(N + o.v, 0, Math.max(N, CONFIG.maxTroops));
+    case '+': return clamp(N + o.v, 0, Math.max(N, cap));
     case '-': return Math.max(0, N - o.v);
-    case 'x': return Math.min(CONFIG.maxTroops, N * o.v);
+    case 'x': return Math.min(cap, N * o.v);
     case '/': return Math.ceil(N / o.v);
   }
   return N;
@@ -1138,7 +1142,7 @@ function composition(N) {
 }
 function effN() { const c = composition(G.N); return G.N + c[1] * CONFIG.fuse.vet * CONFIG.fuse.vetBonus + c[2] * CONFIG.fuse.col * CONFIG.fuse.colBonus; }
 function syncCrowd(pop) {
-  const want = composition(Math.max(0, G.N)), have = [0, 0, 0];
+  const want = composition(Math.min(CONFIG.maxTroops, Math.max(0, G.N))), have = [0, 0, 0]; // au-delà de 999, l'affichage reste plein et le compteur fait foi
   for (const u of G.units) have[u.k]++;
   for (let k = 2; k >= 0; k--) {
     while (have[k] > want[k]) { let i = -1; for (let j = G.units.length - 1; j >= 0; j--) if (G.units[j].k === k) { i = j; break; } G.units.splice(i, 1); have[k]--; }
@@ -1151,9 +1155,9 @@ function syncCrowd(pop) {
   G.R = sp * Math.sqrt(cum + .4) + .25;
   G.front = G.units.slice().sort((a, b) => b.tz - a.tz);
   G.peakN = Math.max(G.peakN, G.N);
-  if (G.cnt) { G.cnt.set(G.N); G.cnt.bump = 1; }
+  if (G.cnt) { G.cnt.set(fmtN(G.N) + (G.N >= CONFIG.maxTroops && G.run !== 'master' ? ' MAX' : '')); G.cnt.bump = 1; }
 }
-function addTroops(k) { k = Math.min(k, CONFIG.maxTroops - G.N); if (k <= 0) return; G.N += k; syncCrowd(true); }
+function addTroops(k) { k = Math.min(k, capN() - G.N); if (k <= 0 && G.N >= CONFIG.maxTroops && every('maxTxt', 800)) floatText('MAX', G.x, 2.4, G.d + 2, 'gold'); if (k <= 0) return; G.N += k; syncCrowd(true); }
 function loseTroops(k) {
   k = Math.min(k, G.N); if (k <= 0) return;
   for (let i = G.units.length - 1, c = 0; i >= 0 && c < 10; i--, c++) { const u = G.units[i]; burst(u.wx, .5, u.wd, 0x2f7bff, 2, 3); }
@@ -2214,7 +2218,7 @@ function showEnd() {
   $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
   if (mp) $('eStats').innerHTML = mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.N || '✖'}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
   if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
-  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = `Toi <b>${G.N}</b> · optimal <b>${ms.opt}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${ms.greedy}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
+  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
   $('eGoal').textContent = ms ? '' : nextGoal();
   const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv ? 'Niveau suivant : ' + nv : '';
   $('bNext').textContent = du ? 'Rejouer' : ms ? (win && !Master.opt.labo && !Master.opt.daily ? 'Niveau suivant' : 'Rejouer') : end || mp ? 'Rejouer' : win ? (G.run === 'level' ? 'Niveau suivant' : 'Menu') : 'Réessayer';
@@ -2713,16 +2717,16 @@ const Master = {
   mechsFor(L) { const m = { feedback: 1 }; if (L >= 2) m.streak = 1; if (L >= 3) m.fog = 1; if (L >= 4) m.walls = 1; if (L >= 5) m.quiz = 1; return m; },
   applyRow(row, l, N) {
     if (row.t === 'wall') return N >= row.req ? N : Math.ceil(N / 2);
-    if (row.t === 'quiz' && row.ops) return Math.min(999, applyOp(N, row.ops[l]));
-    if (row.t === 'quiz') return l === row.right ? Math.min(999, N * 2) : Math.ceil(N / 2);
-    return Math.min(999, applyOp(N, row.ops[l]));
+    if (row.t === 'quiz' && row.ops) return applyOp(N, row.ops[l], 99999);
+    if (row.t === 'quiz') return l === row.right ? Math.min(99999, N * 2) : Math.ceil(N / 2);
+    return applyOp(N, row.ops[l], 99999);
   },
   reach(lane) { return lane < 0 ? [0, 1, 2] : [lane - 1, lane, lane + 1].filter(l => l >= 0 && l < 3); },
   memo: new WeakMap(),
   bestFrom(rows, i, lane, N) { // programmation dynamique sur (rangée, voie, effectif), effectif plafonné à 999
     if (i >= rows.length) return N;
     let m = this.memo.get(rows); if (!m) this.memo.set(rows, m = new Map());
-    const key = ((i * 4 + lane + 1) << 10) + N; const c = m.get(key); if (c !== undefined) return c;
+    const key = (i * 4 + lane + 1) * 100000 + N; const c = m.get(key); if (c !== undefined) return c;
     const row = rows[i]; let b = 0;
     if (row.t === 'wall') b = this.bestFrom(rows, i + 1, lane, this.applyRow(row, lane, N));
     else for (const l of this.reach(lane)) b = Math.max(b, this.bestFrom(rows, i + 1, l, this.applyRow(row, l, N)));
@@ -2748,7 +2752,7 @@ const Master = {
       const N0 = 10;
       const w = rows.findIndex(r => r.t === 'wall'); if (w >= 0) { const pre = rows.slice(0, w), op_ = this.bestFrom(pre, 0, -1, N0), gp = this.greedy(pre, N0); rows[w].req = Math.max(5, 5 * Math.round((op_ > gp * 1.15 ? (gp + op_) / 2 : op_ * rr(.55, .8)) / 5)); } // le mur sanctionne le joueur qui ne planifie pas
       const g = this.greedy(rows, N0), opt2 = this.bestFrom(rows, 0, -1, N0);
-      const c = { rows, opt: opt2, greedy: g, r: g / opt2 }, okN = opt2 >= 30 && opt2 <= 900;
+      const c = { rows, opt: opt2, greedy: g, r: g / opt2 }, okN = opt2 >= 30 && opt2 <= 20000;
       if (okN && (L <= 1 ? c.r >= .6 && c.r <= .95 : c.r <= .85)) return c;
       if (okN && (!bestC || c.r < bestC.r)) bestC = c;
     }
@@ -2768,6 +2772,7 @@ const Master = {
     this.path = []; const P = SAVE.master && SAVE.master.paths, k = this.pathKey(); this.ghostPath = P && k && P[k];
     if (this.ghost) scene.remove(this.ghost); this.ghost = null;
     if (this.ghostPath && !G.sim) { this.ghost = new THREE.Mesh(soldierGeo.pistol, new THREE.MeshBasicMaterial({ color: 0x7dd3ff, transparent: true, opacity: .55 })); this.ghost.scale.setScalar(2.2); scene.add(this.ghost); }
+    if (!G.sim) { this.lines = [-2, 2].map(x => { const m = new THREE.Mesh(bx(.12, .03, 160), mat(0xffffff, { basic: 1, transparent: true, opacity: .55 })); m.position.set(x, .03, 0); G.world.add(m); return m; }); }
     this.objs = []; this.ri = 0; this.lane = -1; this.streak = 0; this.maxStreak = 0; this.perfect = 0; G.N = 10; G.peakN = 10; syncCrowd(false); G.cnt.set(10); ENV.props.visible = true; },
   spawn(it) {
     const row = this.rows[it.i], o = { d: it.d, i: it.i, row, gates: [], labs: [] };
@@ -2786,13 +2791,17 @@ const Master = {
   update(dt) {
     if (this.ghost) { const gl = this.ghostPath[Math.min(this.ri, this.ghostPath.length - 1)]; this.gx = lerp(this.gx || 0, LANES[gl === undefined ? 1 : gl], Math.min(1, dt * 3)); this.ghost.position.set(this.gx, 0, -(G.d + G.R + 1.8)); }
     const reach = this.reach(this.lane), lo = LANES[reach[0]] - 1.6, hi = LANES[reach[reach.length - 1]] + 1.6;
+    this.aim = reach.reduce((a, b) => Math.abs(LANES[b] - G.x) < Math.abs(LANES[a] - G.x) ? b : a, reach[0]);
+    this.nextI = this.rows.findIndex((r, i) => i > this.ri && r.t !== 'wall');
+    if (!G.sim && this.lines) for (const m of this.lines) m.position.z = -(G.d + 40);
     G.tx = clamp(G.tx, lo, hi); G.x = clamp(G.x, lo, hi);
     for (const o of this.objs) {
       if (o.done) continue;
       const vis = !this.mechs.fog || o.d - G.d < ROWGAP * 3 + 2;
       o.labs.forEach((lb, l) => { if (vis) lb.place(o.row.t === 'wall' ? 0 : LANES[l], 3.7, o.d, o.row.t === 'quiz' ? .8 : 1); else lb.hide(); });
       if (o.g) o.g.visible = vis;
-      o.gates.forEach((gt, l) => { gt.g.visible = vis; const ok = o.i !== this.ri || reach.includes(l); gt.m.opacity = ok ? gt.m.userData.op : .08; o.labs[l].el.style.opacity = ok ? 1 : .25; });
+      // rangée en cours : voies inaccessibles éteintes ; rangée d'après : aperçu des voies atteignables depuis la voie visée
+      o.gates.forEach((gt, l) => { gt.g.visible = vis; const ok = o.i === this.ri ? reach.includes(l) : o.i === this.nextI ? this.reach(this.aim).includes(l) : true; gt.m.opacity = ok ? gt.m.userData.op : (o.i === this.ri ? .06 : .16); o.labs[l].el.style.opacity = ok ? 1 : (o.i === this.ri ? .2 : .35); });
       if (G.d >= o.d) this.pass(o);
     }
     const qi = this.rows.findIndex((r, i) => r.t === 'quiz' && i >= this.ri && (30 + i * ROWGAP) - G.d < 34), q = this.rows[qi];
@@ -2850,7 +2859,7 @@ function startMaster(opt) { Master.opt = opt; startLevel(opt.L, 'master'); }
 function masterPanel(body, card, cards) {
   SAVE.master = SAVE.master || { lvl: 1, best: {}, daily: {} };
   const t = document.createElement('div'); t.className = 'stats';
-  t.innerHTML = 'Trois voies, une seule voie de décalage par rangée. Planifie ton chemin : (N+25)×3 bat N×3+25.<br>Score = ton effectif / le meilleur possible. S ≥ 99 %, A ≥ 95 %, B ≥ 85 %.'; body.appendChild(t);
+  t.innerHTML = 'Trois voies, une seule voie de décalage par rangée. Quand tu vises une porte, la rangée suivante grise les portes que tu ne pourras plus atteindre. Planifie : (N+25)×3 bat N×3+25.<br>Score = ton effectif / le meilleur possible. S ≥ 99 %, A ≥ 95 %, B ≥ 85 %.'; body.appendChild(t);
   const cw = document.createElement('div'); cw.className = 'row'; SAVE.master.cats = SAVE.master.cats || {};
   for (const c in QCAT) { const b = document.createElement('button'); b.className = 'tab' + (SAVE.master.cats[c] !== false ? ' on' : ''); b.textContent = QCAT[c]; b.onclick = () => { SAVE.master.cats[c] = SAVE.master.cats[c] === false; if (Object.values(SAVE.master.cats).filter(v => v !== false).length === 0 && Object.keys(QCAT).every(k => SAVE.master.cats[k] === false)) SAVE.master.cats[c] = true; Store.save(SAVE); openPanel('master'); }; cw.appendChild(b); }
   const ch = document.createElement('div'); ch.className = 'hint'; ch.textContent = 'Catégories de culture générale (le fantôme bleu rejoue ton meilleur chemin)'; body.appendChild(ch); body.appendChild(cw);
@@ -2905,7 +2914,7 @@ const TIPS = {
   e_flyer: 'Le Volant passe au-dessus des obstacles', e_flag: 'Abats le Porte-drapeau en premier : il renforce ses voisins', e_mini: 'Mini-boss : concentre ton tir',
   atk: '⚔ Les portes d\u2019attaque font perdre des soldats aux rivaux', buy: 'Échange : sacrifie des soldats contre une unité qui compte au combat final',
   wear: '☠ En mode infini, ta troupe s\u2019use : regagne des soldats sans arrêt',
-  skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mrow: 'Une seule voie de décalage par rangée : planifie ton chemin',
+  skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mrow: 'Une voie de décalage max par rangée. Vise une porte : la rangée suivante grise ce que tu ne pourras plus atteindre',
 };
 const Tips = {
   t: 0,

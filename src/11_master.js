@@ -10,16 +10,16 @@ const Master = {
   mechsFor(L) { const m = { feedback: 1 }; if (L >= 2) m.streak = 1; if (L >= 3) m.fog = 1; if (L >= 4) m.walls = 1; if (L >= 5) m.quiz = 1; return m; },
   applyRow(row, l, N) {
     if (row.t === 'wall') return N >= row.req ? N : Math.ceil(N / 2);
-    if (row.t === 'quiz' && row.ops) return Math.min(999, applyOp(N, row.ops[l]));
-    if (row.t === 'quiz') return l === row.right ? Math.min(999, N * 2) : Math.ceil(N / 2);
-    return Math.min(999, applyOp(N, row.ops[l]));
+    if (row.t === 'quiz' && row.ops) return applyOp(N, row.ops[l], 99999);
+    if (row.t === 'quiz') return l === row.right ? Math.min(99999, N * 2) : Math.ceil(N / 2);
+    return applyOp(N, row.ops[l], 99999);
   },
   reach(lane) { return lane < 0 ? [0, 1, 2] : [lane - 1, lane, lane + 1].filter(l => l >= 0 && l < 3); },
   memo: new WeakMap(),
   bestFrom(rows, i, lane, N) { // programmation dynamique sur (rangée, voie, effectif), effectif plafonné à 999
     if (i >= rows.length) return N;
     let m = this.memo.get(rows); if (!m) this.memo.set(rows, m = new Map());
-    const key = ((i * 4 + lane + 1) << 10) + N; const c = m.get(key); if (c !== undefined) return c;
+    const key = (i * 4 + lane + 1) * 100000 + N; const c = m.get(key); if (c !== undefined) return c;
     const row = rows[i]; let b = 0;
     if (row.t === 'wall') b = this.bestFrom(rows, i + 1, lane, this.applyRow(row, lane, N));
     else for (const l of this.reach(lane)) b = Math.max(b, this.bestFrom(rows, i + 1, l, this.applyRow(row, l, N)));
@@ -45,7 +45,7 @@ const Master = {
       const N0 = 10;
       const w = rows.findIndex(r => r.t === 'wall'); if (w >= 0) { const pre = rows.slice(0, w), op_ = this.bestFrom(pre, 0, -1, N0), gp = this.greedy(pre, N0); rows[w].req = Math.max(5, 5 * Math.round((op_ > gp * 1.15 ? (gp + op_) / 2 : op_ * rr(.55, .8)) / 5)); } // le mur sanctionne le joueur qui ne planifie pas
       const g = this.greedy(rows, N0), opt2 = this.bestFrom(rows, 0, -1, N0);
-      const c = { rows, opt: opt2, greedy: g, r: g / opt2 }, okN = opt2 >= 30 && opt2 <= 900;
+      const c = { rows, opt: opt2, greedy: g, r: g / opt2 }, okN = opt2 >= 30 && opt2 <= 20000;
       if (okN && (L <= 1 ? c.r >= .6 && c.r <= .95 : c.r <= .85)) return c;
       if (okN && (!bestC || c.r < bestC.r)) bestC = c;
     }
@@ -65,6 +65,7 @@ const Master = {
     this.path = []; const P = SAVE.master && SAVE.master.paths, k = this.pathKey(); this.ghostPath = P && k && P[k];
     if (this.ghost) scene.remove(this.ghost); this.ghost = null;
     if (this.ghostPath && !G.sim) { this.ghost = new THREE.Mesh(soldierGeo.pistol, new THREE.MeshBasicMaterial({ color: 0x7dd3ff, transparent: true, opacity: .55 })); this.ghost.scale.setScalar(2.2); scene.add(this.ghost); }
+    if (!G.sim) { this.lines = [-2, 2].map(x => { const m = new THREE.Mesh(bx(.12, .03, 160), mat(0xffffff, { basic: 1, transparent: true, opacity: .55 })); m.position.set(x, .03, 0); G.world.add(m); return m; }); }
     this.objs = []; this.ri = 0; this.lane = -1; this.streak = 0; this.maxStreak = 0; this.perfect = 0; G.N = 10; G.peakN = 10; syncCrowd(false); G.cnt.set(10); ENV.props.visible = true; },
   spawn(it) {
     const row = this.rows[it.i], o = { d: it.d, i: it.i, row, gates: [], labs: [] };
@@ -83,13 +84,17 @@ const Master = {
   update(dt) {
     if (this.ghost) { const gl = this.ghostPath[Math.min(this.ri, this.ghostPath.length - 1)]; this.gx = lerp(this.gx || 0, LANES[gl === undefined ? 1 : gl], Math.min(1, dt * 3)); this.ghost.position.set(this.gx, 0, -(G.d + G.R + 1.8)); }
     const reach = this.reach(this.lane), lo = LANES[reach[0]] - 1.6, hi = LANES[reach[reach.length - 1]] + 1.6;
+    this.aim = reach.reduce((a, b) => Math.abs(LANES[b] - G.x) < Math.abs(LANES[a] - G.x) ? b : a, reach[0]);
+    this.nextI = this.rows.findIndex((r, i) => i > this.ri && r.t !== 'wall');
+    if (!G.sim && this.lines) for (const m of this.lines) m.position.z = -(G.d + 40);
     G.tx = clamp(G.tx, lo, hi); G.x = clamp(G.x, lo, hi);
     for (const o of this.objs) {
       if (o.done) continue;
       const vis = !this.mechs.fog || o.d - G.d < ROWGAP * 3 + 2;
       o.labs.forEach((lb, l) => { if (vis) lb.place(o.row.t === 'wall' ? 0 : LANES[l], 3.7, o.d, o.row.t === 'quiz' ? .8 : 1); else lb.hide(); });
       if (o.g) o.g.visible = vis;
-      o.gates.forEach((gt, l) => { gt.g.visible = vis; const ok = o.i !== this.ri || reach.includes(l); gt.m.opacity = ok ? gt.m.userData.op : .08; o.labs[l].el.style.opacity = ok ? 1 : .25; });
+      // rangée en cours : voies inaccessibles éteintes ; rangée d'après : aperçu des voies atteignables depuis la voie visée
+      o.gates.forEach((gt, l) => { gt.g.visible = vis; const ok = o.i === this.ri ? reach.includes(l) : o.i === this.nextI ? this.reach(this.aim).includes(l) : true; gt.m.opacity = ok ? gt.m.userData.op : (o.i === this.ri ? .06 : .16); o.labs[l].el.style.opacity = ok ? 1 : (o.i === this.ri ? .2 : .35); });
       if (G.d >= o.d) this.pass(o);
     }
     const qi = this.rows.findIndex((r, i) => r.t === 'quiz' && i >= this.ri && (30 + i * ROWGAP) - G.d < 34), q = this.rows[qi];
@@ -147,7 +152,7 @@ function startMaster(opt) { Master.opt = opt; startLevel(opt.L, 'master'); }
 function masterPanel(body, card, cards) {
   SAVE.master = SAVE.master || { lvl: 1, best: {}, daily: {} };
   const t = document.createElement('div'); t.className = 'stats';
-  t.innerHTML = 'Trois voies, une seule voie de décalage par rangée. Planifie ton chemin : (N+25)×3 bat N×3+25.<br>Score = ton effectif / le meilleur possible. S ≥ 99 %, A ≥ 95 %, B ≥ 85 %.'; body.appendChild(t);
+  t.innerHTML = 'Trois voies, une seule voie de décalage par rangée. Quand tu vises une porte, la rangée suivante grise les portes que tu ne pourras plus atteindre. Planifie : (N+25)×3 bat N×3+25.<br>Score = ton effectif / le meilleur possible. S ≥ 99 %, A ≥ 95 %, B ≥ 85 %.'; body.appendChild(t);
   const cw = document.createElement('div'); cw.className = 'row'; SAVE.master.cats = SAVE.master.cats || {};
   for (const c in QCAT) { const b = document.createElement('button'); b.className = 'tab' + (SAVE.master.cats[c] !== false ? ' on' : ''); b.textContent = QCAT[c]; b.onclick = () => { SAVE.master.cats[c] = SAVE.master.cats[c] === false; if (Object.values(SAVE.master.cats).filter(v => v !== false).length === 0 && Object.keys(QCAT).every(k => SAVE.master.cats[k] === false)) SAVE.master.cats[c] = true; Store.save(SAVE); openPanel('master'); }; cw.appendChild(b); }
   const ch = document.createElement('div'); ch.className = 'hint'; ch.textContent = 'Catégories de culture générale (le fantôme bleu rejoue ton meilleur chemin)'; body.appendChild(ch); body.appendChild(cw);
