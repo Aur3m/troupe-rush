@@ -75,11 +75,11 @@ const Master = {
       const gr = grp(LANES[l], it.d), oo = row.t === 'quiz' ? { op: 'quiz' } : row.ops[l];
       const m = row.t === 'quiz' ? mysMat.clone() : gateMat(oo).clone(); m.userData.op = m.opacity;
       addMesh(bx(3.6, 2.6, .12), m, 0, 1.45, 0, gr); addMesh(bx(3.9, .2, .2), whiteMat, 0, 2.9, 0, gr);
-      o.gates.push({ g: gr, m }); o.labs.push(new Label(row.t === 'quiz' ? 'gate stat' : 'gate', row.t === 'quiz' ? row.ans[l] + (row.ops ? '\n' + opText(row.ops[l]) : '') : opText(oo)));
+      o.gates.push({ g: gr, m }); o.labs.push(new Label(row.t === 'quiz' ? 'quizA' : 'gate', row.t === 'quiz' ? row.ans[l] + (row.ops ? '\n' + opText(row.ops[l]) : '') : opText(oo)));
     }
     this.objs.push(o);
   },
-  speedMul() { return this.mechs.streak ? 1 + .06 * Math.min(10, this.streak) : 1; },
+  speedMul() { return (this.qPending ? .6 : 1) * (this.mechs.streak ? 1 + .06 * Math.min(10, this.streak) : 1); }, // ralenti pendant une question, le temps de lire
   update(dt) {
     if (this.ghost) { const gl = this.ghostPath[Math.min(this.ri, this.ghostPath.length - 1)]; this.gx = lerp(this.gx || 0, LANES[gl === undefined ? 1 : gl], Math.min(1, dt * 3)); this.ghost.position.set(this.gx, 0, -(G.d + G.R + 1.8)); }
     const reach = this.reach(this.lane), lo = LANES[reach[0]] - 1.6, hi = LANES[reach[reach.length - 1]] + 1.6;
@@ -92,8 +92,18 @@ const Master = {
       o.gates.forEach((gt, l) => { gt.g.visible = vis; const ok = o.i !== this.ri || reach.includes(l); gt.m.opacity = ok ? gt.m.userData.op : .08; o.labs[l].el.style.opacity = ok ? 1 : .25; });
       if (G.d >= o.d) this.pass(o);
     }
-    const q = this.rows.find((r, i) => r.t === 'quiz' && i >= this.ri && (30 + i * ROWGAP) - G.d < 26);
-    if (!G.sim) { const el = $('quiz'); if (q && q !== this.qShown) { this.qShown = q; el.textContent = '❓ ' + q.q.q; el.classList.remove('hide'); } else if (!q && this.qShown && !this.qAns) el.classList.add('hide'); }
+    const qi = this.rows.findIndex((r, i) => r.t === 'quiz' && i >= this.ri && (30 + i * ROWGAP) - G.d < 34), q = this.rows[qi];
+    this.qPending = !!q;
+    if (!G.sim) {
+      const el = $('quiz'), sp = el.querySelectorAll('.ans span');
+      if (q && q !== this.qShown) {
+        this.qShown = q; this.qAns = false; el.querySelector('.q').textContent = '❓ ' + q.q.q + (q.ops ? '' : '  (bonne réponse ×2, mauvaise ÷2)');
+        q.ans.forEach((a, l) => { sp[l].textContent = a + (q.ops ? ' (' + opText(q.ops[l]) + ')' : ''); sp[l].className = ''; });
+        el.classList.remove('hide'); $('toast').classList.add('hide');
+      }
+      if (q && !this.qAns) { const rq = qi === this.ri ? reach : [0, 1, 2]; sp.forEach((s, l) => s.classList.toggle('off', !rq.includes(l))); }
+      if (!q && this.qShown && !this.qAns) el.classList.add('hide');
+    }
   },
   pass(o) {
     o.done = true; for (const gt of o.gates) gt.g.visible = false; if (o.g) o.g.visible = false; o.labs.forEach(l => l.hide());
@@ -109,7 +119,7 @@ const Master = {
     const after = this.applyRow(row, l, N); if (after > N) addTroops(after - N); else loseTroops(N - after);
     this.lane = l; this.ri = o.i + 1; this.path.push(l);
     if (row.t === 'quiz') {
-      const ok = l === row.right; if (!G.sim) { const el = $('quiz'); el.textContent = (ok ? '✓ ' : '✗ ') + row.q.r; this.qAns = true; setTimeout(() => { el.classList.add('hide'); this.qAns = false; }, 1100); }
+      const ok = l === row.right; if (!G.sim) { const el = $('quiz'), sp = el.querySelectorAll('.ans span'); this.qAns = true; sp.forEach((s, k) => { s.classList.remove('off'); s.className = k === row.right ? 'ok' : k === l ? 'ko' : 'off'; }); el.querySelector('.q').textContent = (ok ? '✓ Bonne réponse : ' : '✗ La réponse était : ') + row.q.r; clearTimeout(this.qT); this.qT = setTimeout(() => { el.classList.add('hide'); this.qAns = false; this.qShown = null; }, 1600); }
       if (!this.opt.daily) { SAVE.quizSeen = (SAVE.quizSeen || []).concat(row.q.id); const cat = QUIZ.filter(x => x.c === row.q.c); if (cat.every(x => SAVE.quizSeen.includes(x.id))) SAVE.quizSeen = SAVE.quizSeen.filter(id => QUIZ[id].c !== row.q.c); }
     }
     if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }

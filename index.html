@@ -56,7 +56,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;font-family:
 #bossbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3030,#ff9a30);transition:width .1s}
 #mpBoard{position:absolute;left:10px;top:calc(52px + env(safe-area-inset-top));background:rgba(0,0,0,.5);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:800;line-height:1.45}
 #mpBoard .me{color:#7dd3ff}#mpBoard b{color:#ffd84a}
-#quiz{position:absolute;left:8%;right:8%;top:calc(128px + env(safe-area-inset-top));text-align:center;background:rgba(20,20,60,.88);border:2px solid #a040ff;border-radius:14px;padding:8px 12px;font-weight:900;font-size:18px}
+#quiz{position:absolute;left:3%;right:3%;top:calc(52px + env(safe-area-inset-top));text-align:center;background:rgba(25,15,60,.94);border:3px solid #a040ff;border-radius:16px;padding:10px 8px;font-weight:900;z-index:6;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+#quiz .q{font-size:20px;line-height:1.2;margin-bottom:8px}
+#quiz .ans{display:flex;gap:6px}
+#quiz .ans span{flex:1;background:#fff;color:#1a2030;border-radius:10px;padding:7px 4px;font-size:15px;line-height:1.15;min-height:38px;display:flex;align-items:center;justify-content:center}
+#quiz .ans span.off{opacity:.3}#quiz .ans span.ok{background:#4fd86a}#quiz .ans span.ko{background:#ff6a6a}
+#quiz small{display:block;font-size:11px;opacity:.75;margin-top:6px}
+.lbl.quizA span{font-size:24px;background:rgba(60,20,120,.9);border:2px solid #fff;border-radius:12px;padding:3px 10px;white-space:pre;line-height:1.1}
 #tip{position:absolute;left:6%;right:6%;bottom:calc(100px + env(safe-area-inset-bottom));text-align:center;background:rgba(255,248,220,.95);color:#1a2030;border-radius:14px;padding:8px 12px;font-weight:800;font-size:15px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #hand{position:absolute;left:50%;bottom:24%;font-size:54px;pointer-events:none;animation:hand 1.6s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
 @keyframes hand{0%,100%{transform:translateX(-110%)}50%{transform:translateX(10%)}}
@@ -139,7 +145,7 @@ h2{font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.45)}
     <div id="bossbar" class="hide"><span id="bossName">BOSS</span><div><i></i></div></div>
     <div id="powers"></div>
     <div id="mpBoard" class="hide"></div>
-    <div id="quiz" class="hide"></div>
+    <div id="quiz" class="hide"><div class="q"></div><div class="ans"><span></span><span></span><span></span></div><small>Gauche · Centre · Droite : chaque réponse est sur sa voie</small></div>
     <div id="tip" class="hide"></div>
     <div id="combo"></div>
     <div id="perkTags"></div>
@@ -2772,11 +2778,11 @@ const Master = {
       const gr = grp(LANES[l], it.d), oo = row.t === 'quiz' ? { op: 'quiz' } : row.ops[l];
       const m = row.t === 'quiz' ? mysMat.clone() : gateMat(oo).clone(); m.userData.op = m.opacity;
       addMesh(bx(3.6, 2.6, .12), m, 0, 1.45, 0, gr); addMesh(bx(3.9, .2, .2), whiteMat, 0, 2.9, 0, gr);
-      o.gates.push({ g: gr, m }); o.labs.push(new Label(row.t === 'quiz' ? 'gate stat' : 'gate', row.t === 'quiz' ? row.ans[l] + (row.ops ? '\n' + opText(row.ops[l]) : '') : opText(oo)));
+      o.gates.push({ g: gr, m }); o.labs.push(new Label(row.t === 'quiz' ? 'quizA' : 'gate', row.t === 'quiz' ? row.ans[l] + (row.ops ? '\n' + opText(row.ops[l]) : '') : opText(oo)));
     }
     this.objs.push(o);
   },
-  speedMul() { return this.mechs.streak ? 1 + .06 * Math.min(10, this.streak) : 1; },
+  speedMul() { return (this.qPending ? .6 : 1) * (this.mechs.streak ? 1 + .06 * Math.min(10, this.streak) : 1); }, // ralenti pendant une question, le temps de lire
   update(dt) {
     if (this.ghost) { const gl = this.ghostPath[Math.min(this.ri, this.ghostPath.length - 1)]; this.gx = lerp(this.gx || 0, LANES[gl === undefined ? 1 : gl], Math.min(1, dt * 3)); this.ghost.position.set(this.gx, 0, -(G.d + G.R + 1.8)); }
     const reach = this.reach(this.lane), lo = LANES[reach[0]] - 1.6, hi = LANES[reach[reach.length - 1]] + 1.6;
@@ -2789,8 +2795,18 @@ const Master = {
       o.gates.forEach((gt, l) => { gt.g.visible = vis; const ok = o.i !== this.ri || reach.includes(l); gt.m.opacity = ok ? gt.m.userData.op : .08; o.labs[l].el.style.opacity = ok ? 1 : .25; });
       if (G.d >= o.d) this.pass(o);
     }
-    const q = this.rows.find((r, i) => r.t === 'quiz' && i >= this.ri && (30 + i * ROWGAP) - G.d < 26);
-    if (!G.sim) { const el = $('quiz'); if (q && q !== this.qShown) { this.qShown = q; el.textContent = '❓ ' + q.q.q; el.classList.remove('hide'); } else if (!q && this.qShown && !this.qAns) el.classList.add('hide'); }
+    const qi = this.rows.findIndex((r, i) => r.t === 'quiz' && i >= this.ri && (30 + i * ROWGAP) - G.d < 34), q = this.rows[qi];
+    this.qPending = !!q;
+    if (!G.sim) {
+      const el = $('quiz'), sp = el.querySelectorAll('.ans span');
+      if (q && q !== this.qShown) {
+        this.qShown = q; this.qAns = false; el.querySelector('.q').textContent = '❓ ' + q.q.q + (q.ops ? '' : '  (bonne réponse ×2, mauvaise ÷2)');
+        q.ans.forEach((a, l) => { sp[l].textContent = a + (q.ops ? ' (' + opText(q.ops[l]) + ')' : ''); sp[l].className = ''; });
+        el.classList.remove('hide'); $('toast').classList.add('hide');
+      }
+      if (q && !this.qAns) { const rq = qi === this.ri ? reach : [0, 1, 2]; sp.forEach((s, l) => s.classList.toggle('off', !rq.includes(l))); }
+      if (!q && this.qShown && !this.qAns) el.classList.add('hide');
+    }
   },
   pass(o) {
     o.done = true; for (const gt of o.gates) gt.g.visible = false; if (o.g) o.g.visible = false; o.labs.forEach(l => l.hide());
@@ -2806,7 +2822,7 @@ const Master = {
     const after = this.applyRow(row, l, N); if (after > N) addTroops(after - N); else loseTroops(N - after);
     this.lane = l; this.ri = o.i + 1; this.path.push(l);
     if (row.t === 'quiz') {
-      const ok = l === row.right; if (!G.sim) { const el = $('quiz'); el.textContent = (ok ? '✓ ' : '✗ ') + row.q.r; this.qAns = true; setTimeout(() => { el.classList.add('hide'); this.qAns = false; }, 1100); }
+      const ok = l === row.right; if (!G.sim) { const el = $('quiz'), sp = el.querySelectorAll('.ans span'); this.qAns = true; sp.forEach((s, k) => { s.classList.remove('off'); s.className = k === row.right ? 'ok' : k === l ? 'ko' : 'off'; }); el.querySelector('.q').textContent = (ok ? '✓ Bonne réponse : ' : '✗ La réponse était : ') + row.q.r; clearTimeout(this.qT); this.qT = setTimeout(() => { el.classList.add('hide'); this.qAns = false; this.qShown = null; }, 1600); }
       if (!this.opt.daily) { SAVE.quizSeen = (SAVE.quizSeen || []).concat(row.q.id); const cat = QUIZ.filter(x => x.c === row.q.c); if (cat.every(x => SAVE.quizSeen.includes(x.id))) SAVE.quizSeen = SAVE.quizSeen.filter(id => QUIZ[id].c !== row.q.c); }
     }
     if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
