@@ -89,7 +89,7 @@ const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 
 function goMenu() {
   if (G.run === 'level' && G.mode === 'end' && G.result && !G.result.win) AN.ev('quit_after_fail');
   buildLevel(SAVE.level, 'level'); G.mode = 'menu'; checkUnlocks(); Missions.ensure();
-  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('emotes').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
+  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
 }
 function renderMenu() {
   const th = G.plan.theme;
@@ -196,11 +196,11 @@ function openPanel(f, sub) {
   } else if (f === 'labo') { laboPanel(body);
   } else if (f === 'duel') {
     const t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : sacrifie des soldats contre un ${UNITS.char.icon} Char (${UNITS.char.desc}) ou une ${UNITS.arti.icon} Artillerie (${UNITS.arti.desc}).<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
+    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : des soldats contre des unités plus fortes (chacune vaut 1,5 fois son prix) qui se contrent : 🛡 Char bat 🔫 Mitrailleur, 🔫 bat 🚀 Bazooka, 🚀 bat 🛡. Regarde l'armée du rival en haut à gauche : une armée bien composée gagne même avec un peu moins de soldats.<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer un duel'; b.onclick = () => startLevel(MP.lvl(), 'duel'); body.appendChild(b);
   } else if (f === 'mp') {
     const L = MP.league(), t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Battle royale à 4 sur le même parcours. 2 portiques d'élimination : à chacun, le dernier du classement sort. La finale se joue à 2, le plus gros effectif gagne.<br>⚔ frappe le rival juste devant toi, 🧲 lui vole des soldats. Les emotes en bas à droite : les rivaux répondent.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
+    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Battle royale à 4 sur le même parcours. 2 portiques d'élimination : à chacun, le dernier du classement sort. La finale est un combat entre les 2 derniers, comme en Duel : les unités échangées (🛡 bat 🔫, 🔫 bat 🚀, 🚀 bat 🛡) comptent.<br>⚔ frappe le rival juste devant toi, 🧲 lui vole des soldats.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer une partie'; b.onclick = () => startLevel(MP.lvl(), 'mp'); body.appendChild(b);
   } else if (f === 'barracks') {
     const a = Barracks.amount(), t = document.createElement('div'); t.className = 'stats';
@@ -216,8 +216,8 @@ function showEnd() {
   $('eNear').textContent = r.near || r.extra || '';
   const mult = win && G.bonus ? fmt(G.bonus.mult) : null;
   $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
-  if (mp) $('eStats').innerHTML = mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.txt || fmtN(x.N)}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
-  if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
+  if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum + '<br>' : '') + mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.txt || fmtN(x.N)}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
+  if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = (du.sum ? du.sum + '<br>' : '') + `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
   if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = ms.quiz ? `Bonnes réponses <b>${ms.quiz[0]} / ${ms.quiz[1]}</b><br>Soldats <b>${fmtN(G.N)}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : '') : `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
   $('eGoal').textContent = ms ? '' : nextGoal();
   const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv ? 'Niveau suivant : ' + nv : '';
@@ -239,7 +239,6 @@ $('bRestart').onclick = () => { SFX.click(); startLevel(G.run === 'level' ? G.L 
 $('bQuit').onclick = () => { SFX.click(); goMenu(); };
 $('btnPause').onclick = () => { SFX.click(); pauseGame(); };
 $('skill').onclick = e => { e.stopPropagation(); useSkill(); };
-for (const b of $('emotes').children) { b.onpointerdown = e => e.stopPropagation(); b.onclick = e => { e.stopPropagation(); MP.say(b.textContent); }; }
 $('bReroll').onclick = () => Platform.showRewarded(() => { dealPerks(); $('bReroll').classList.add('hide'); });
 $('bNext').onclick = () => {
   SFX.click(); const r = G.result;
@@ -307,6 +306,7 @@ function frame(t) { requestAnimationFrame(frame); let dt = Math.min(.05, Math.ma
 function stepFrame(dt) {
   if (G.slowT > 0) { G.slowT -= dt; dt *= .25; }
   if (G.mode === 'run' || G.mode === 'bonus') updateRun(dt);
+  else if (G.mode === 'battle') { G.time += dt; Duel.updateBattle(dt); }
   else if (G.mode === 'end') { G.time += dt; updateBullets(dt); updateStrikes(dt); }
   else if (G.mode === 'menu') G.time += dt;
   if (G.mode !== 'pause' && G.mode !== 'perk') updateParticles(dt);

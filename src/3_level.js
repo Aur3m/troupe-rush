@@ -14,7 +14,7 @@ function opText(o) {
   if (o.mystery || o.hidden) return '?';
   if (o.op === 'stat') return STATS[o.stat].t + '\n+' + o.v + STATS[o.stat].u;
   if (o.op === 'lock') return '🔒 ' + o.req;
-  if (o.op === 'buy') return UNITS[o.u].icon + ' ' + UNITS[o.u].name + '\n−' + UNITS[o.u].cost;
+  if (o.op === 'buy') { const U = UNITS[o.u], q = o.q || 1; return U.icon + ' ' + (q > 1 ? q + ' ' + U.pl : U.name) + '\n−' + U.cost * q + ' · bat ' + UNITS[U.beats].icon; }
   if (o.op === 'atk') return '⚔ −' + o.v + ' %\naux rivaux';
   if (o.op === 'steal') return '🧲 Vole ' + o.v + ' %\nau rival';
   if (o.op === '+') return o.v < 0 ? '−' + (-o.v) : '+' + o.v;
@@ -50,10 +50,11 @@ function makeGen(o) {
     else { a = big ? plus(N) : mul(N); b = minus(N); }
     if (U('stat') && R() < .25) b = stat();
     if ((o.mod === 'mp' || o.mod === 'duel') && R() < .2) b = o.mod === 'mp' && R() < .5 ? { op: 'steal', v: pick([10, 15, 20]) } : { op: 'atk', v: pick([20, 25, 30]) };
-    if (o.mod === 'duel' && R() < .3) b = { op: 'buy', u: pick(['char', 'arti']) };
+    if ((o.mod === 'duel' || o.mod === 'mp') && R() < (o.mod === 'duel' ? .3 : .15)) b = buyOp();
     if (a.op === b.op && a.v === b.v) b = minus(N);
     return R() < .5 ? [a, b] : [b, a];
   }
+  const buyOp = u => { u = u || pick(UCL); return { op: 'buy', u, q: Math.max(1, Math.round(st.Nm * .12 / UNITS[u].cost)) }; };
   const doors = () => { const x = R(); return U('gate5') && x < .07 ? 5 : U('gate4') && x < .17 ? 4 : U('gate3') && x < .35 ? 3 : 2; };
   function multi(n) { // n portes distinctes, au moins une bonne et une mauvaise
     const N = st.Nb, out = [], seen = {}, add = o => { const k = o.op + o.v; if (!seen[k]) { seen[k] = 1; out.push(o); } };
@@ -91,8 +92,9 @@ function makeGen(o) {
       const other = pair()[0], sides = [{ o: { op: '+', v: 0, mystery: true } }, { o: other }]; if (R() < .5) sides.reverse();
       push({ t: 'gate', kind: 'pair', d: st.d, sides }); st.Nb = Math.max(best([other]), st.Nb + 10); st.Nw = Math.min(worst([other]), Math.ceil(st.Nw / 2));
     } else {
-      const n = doors();
-      if (n > 2) { const ops = multi(n); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(o => ({ o })), half: n > 3 ? HW + (n - 3) * 2.2 : HW }); st.Nb = best(ops); st.Nw = worst(ops); }
+      const n = doors(), trade = (o.mod === 'duel' || o.mod === 'mp') && R() < .16;
+      if (trade) { const ops = UCL.map(u => buyOp(u)).sort(() => R() - .5); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(x => ({ o: x })) }); st.Nb = Math.round(st.Nb * .88); st.Nw = Math.round(st.Nw * .88); }
+      else if (n > 2) { const ops = multi(n); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(o => ({ o })), half: n > 3 ? HW + (n - 3) * 2.2 : HW }); st.Nb = best(ops); st.Nw = worst(ops); }
       else { const [a, b] = pair(); push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]); }
     }
   }
@@ -182,7 +184,8 @@ function makeGen(o) {
         bossHp = 2.6 * ne() * CONFIG.bossTime * hpS() * fm * (o.mod === 'bossOnly' ? 1.6 : 1);
         push({ t: 'boss', d: endD, hp: bossHp, refN: Math.max(10, st.Nb), type: bossType });
         st.Nb -= Math.round(.15 * st.Nb); st.Nw -= Math.round(.4 * Math.max(st.Nw, 0) + 5);
-      } else { group(true); endD = st.items[st.items.length - 1].d; }
+      } else if (o.mod === 'mp' || o.mod === 'duel') endD = st.d + 6; // le combat final remplace la dernière foule
+      else { group(true); endD = st.items[st.items.length - 1].d; }
       const kinds = ['stairs'].concat(L >= INTRO.castle ? ['castle'] : [], L >= INTRO.tower ? ['tower'] : []);
       const kind = L === INTRO.castle ? 'castle' : L === INTRO.tower ? 'tower' : kinds[L % kinds.length];
       push({ t: 'end', kind, d: endD + 12, base: Math.max(1, Math.round(Math.max(st.Nb, 8) / 16)), hp: Math.max(12, Math.round(Math.max(st.Nb, 10) * .7)) });

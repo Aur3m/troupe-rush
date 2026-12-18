@@ -56,7 +56,7 @@ function updateGroups(dt) {
   while (G.clashT <= 0 && g.alive && G.N > 0) {
     G.clashT += CONFIG.clashTick;
     const t = Math.min(Math.max(1, Math.ceil(Math.min(G.N, g.count) / 22)), G.N, g.count);
-    loseTroops(t); if (G.N <= 0) Duel.absorb(); g.count -= t; onKill(t); g.lab.set(g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
+    loseTroops(t); g.count -= t; onKill(t); g.lab.set(g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
     burst(G.x + (Math.random() - .5) * G.R, .6, (G.d + G.R * .5 + g.d - g.r) / 2, Math.random() < .5 ? 0xe3262f : 0x2f7bff, 3, 3); SFX.die();
     if (g.count <= 0) groupDead(g);
   }
@@ -208,8 +208,8 @@ function bossDie() {
 /* ================= Fins de niveau (escalier, château, tour) ================= */
 function startBonus() {
   if (G.mode !== 'run') return;
-  if (G.run === 'mp') return MP.finish(true);
-  if (G.run === 'duel') return Duel.finish(true);
+  if (G.run === 'mp') { const o = MP.bots.find(b => b.alive); return o ? Duel.battle(o) : MP.finish(true); }
+  if (G.run === 'duel') return Duel.battle(Duel.bot);
   if (G.run === 'endless') return;
   G.mode = 'bonus'; G.bonus = { kind: G.end.kind, start: G.N, i: 0, mult: 1, done: false, wait: 0, t: 0 }; G.clash = null; G.bossHold = false; G.yT = 0; G.camLift = 0;
   for (const e of G.enemies) if (e.alive) { e.alive = false; if (e.lab) { e.lab.remove(); e.lab = null; } }
@@ -322,7 +322,7 @@ function updateRun(dt) {
       G.wearT = (G.wearT || 0) + dt; if (G.wearT >= 2) { G.wearT = 0; const k = Math.ceil(G.N * Math.min(.06, .02 + G.d / 40000)); loseTroops(k); G.deathCause = 'wear'; if (every('wear', 6000)) floatText('☠ Usure −' + k, G.x, 2.4, G.d + 2, 'bad'); }
     }
     if (G.P.recruit > 0) { G.recT += dt * G.P.recruit; while (G.recT >= 2) { G.recT -= 2; addTroops(1); } }
-    if (G.run === 'mp' || G.run === 'duel') MP.update(dt); if (G.run === 'duel') Duel.update(dt);
+    if (G.run === 'mp' || G.run === 'duel') { MP.update(dt); Duel.update(dt); if (G.mode === 'run' && G.d >= G.endD) startBonus(); }
     updateEnemies(dt); updateGroups(dt); updateRivals(dt); updateObstacles(dt); updateBoss(dt); updateBossFx(dt); updateEBullets(dt); updateStrikes(dt);
     if (G.N <= 0 && G.mode === 'run') { G.N = 0; finishLevel(false); }
   } else if (G.mode === 'bonus') { updateBoss(dt); updateBonus(dt); updateStrikes(dt); }

@@ -56,8 +56,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;font-family:
 #bossbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3030,#ff9a30);transition:width .1s}
 #mpBoard{position:absolute;left:10px;top:calc(52px + env(safe-area-inset-top));background:rgba(0,0,0,.5);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:800;line-height:1.45}
 #mpBoard .me{color:#7dd3ff}#mpBoard .last{color:#ff6b6b}#mpBoard .out{color:#8a8f99;text-decoration:line-through}#mpBoard .warn{color:#ffb020}
-#emotes{position:absolute;right:8px;bottom:calc(176px + env(safe-area-inset-bottom));display:grid;grid-template-columns:42px 42px;gap:6px;pointer-events:auto}#emotes button{width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.45);font-size:22px;padding:0}
-.ft.emo{font-size:46px}#mpBoard b{color:#ffd84a}
+#mpBoard b{color:#ffd84a}
 #quiz{position:absolute;left:3%;right:3%;top:calc(52px + env(safe-area-inset-top));text-align:center;background:rgba(25,15,60,.94);border:3px solid #a040ff;border-radius:16px;padding:10px 8px;font-weight:900;z-index:6;box-shadow:0 6px 0 rgba(0,0,0,.3)}
 #quiz .q{font-size:20px;line-height:1.2;margin-bottom:8px}
 #quiz .ans{display:flex;gap:6px}
@@ -148,7 +147,6 @@ h2{font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.45)}
     <div id="bossbar" class="hide"><span id="bossName">BOSS</span><div><i></i></div></div>
     <div id="powers"></div>
     <div id="mpBoard" class="hide"></div>
-    <div id="emotes" class="hide"><button>👋</button><button>😂</button><button>😡</button><button>👑</button></div>
     <div id="quiz" class="hide"><div class="q"></div><div class="ans"><span></span><span></span><span></span></div><small>Gauche · Centre · Droite : chaque réponse est sur sa voie</small></div>
     <div id="tip" class="hide"></div>
     <div id="combo"></div>
@@ -709,7 +707,7 @@ function opText(o) {
   if (o.mystery || o.hidden) return '?';
   if (o.op === 'stat') return STATS[o.stat].t + '\n+' + o.v + STATS[o.stat].u;
   if (o.op === 'lock') return '🔒 ' + o.req;
-  if (o.op === 'buy') return UNITS[o.u].icon + ' ' + UNITS[o.u].name + '\n−' + UNITS[o.u].cost;
+  if (o.op === 'buy') { const U = UNITS[o.u], q = o.q || 1; return U.icon + ' ' + (q > 1 ? q + ' ' + U.pl : U.name) + '\n−' + U.cost * q + ' · bat ' + UNITS[U.beats].icon; }
   if (o.op === 'atk') return '⚔ −' + o.v + ' %\naux rivaux';
   if (o.op === 'steal') return '🧲 Vole ' + o.v + ' %\nau rival';
   if (o.op === '+') return o.v < 0 ? '−' + (-o.v) : '+' + o.v;
@@ -745,10 +743,11 @@ function makeGen(o) {
     else { a = big ? plus(N) : mul(N); b = minus(N); }
     if (U('stat') && R() < .25) b = stat();
     if ((o.mod === 'mp' || o.mod === 'duel') && R() < .2) b = o.mod === 'mp' && R() < .5 ? { op: 'steal', v: pick([10, 15, 20]) } : { op: 'atk', v: pick([20, 25, 30]) };
-    if (o.mod === 'duel' && R() < .3) b = { op: 'buy', u: pick(['char', 'arti']) };
+    if ((o.mod === 'duel' || o.mod === 'mp') && R() < (o.mod === 'duel' ? .3 : .15)) b = buyOp();
     if (a.op === b.op && a.v === b.v) b = minus(N);
     return R() < .5 ? [a, b] : [b, a];
   }
+  const buyOp = u => { u = u || pick(UCL); return { op: 'buy', u, q: Math.max(1, Math.round(st.Nm * .12 / UNITS[u].cost)) }; };
   const doors = () => { const x = R(); return U('gate5') && x < .07 ? 5 : U('gate4') && x < .17 ? 4 : U('gate3') && x < .35 ? 3 : 2; };
   function multi(n) { // n portes distinctes, au moins une bonne et une mauvaise
     const N = st.Nb, out = [], seen = {}, add = o => { const k = o.op + o.v; if (!seen[k]) { seen[k] = 1; out.push(o); } };
@@ -786,8 +785,9 @@ function makeGen(o) {
       const other = pair()[0], sides = [{ o: { op: '+', v: 0, mystery: true } }, { o: other }]; if (R() < .5) sides.reverse();
       push({ t: 'gate', kind: 'pair', d: st.d, sides }); st.Nb = Math.max(best([other]), st.Nb + 10); st.Nw = Math.min(worst([other]), Math.ceil(st.Nw / 2));
     } else {
-      const n = doors();
-      if (n > 2) { const ops = multi(n); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(o => ({ o })), half: n > 3 ? HW + (n - 3) * 2.2 : HW }); st.Nb = best(ops); st.Nw = worst(ops); }
+      const n = doors(), trade = (o.mod === 'duel' || o.mod === 'mp') && R() < .16;
+      if (trade) { const ops = UCL.map(u => buyOp(u)).sort(() => R() - .5); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(x => ({ o: x })) }); st.Nb = Math.round(st.Nb * .88); st.Nw = Math.round(st.Nw * .88); }
+      else if (n > 2) { const ops = multi(n); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(o => ({ o })), half: n > 3 ? HW + (n - 3) * 2.2 : HW }); st.Nb = best(ops); st.Nw = worst(ops); }
       else { const [a, b] = pair(); push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]); }
     }
   }
@@ -877,7 +877,8 @@ function makeGen(o) {
         bossHp = 2.6 * ne() * CONFIG.bossTime * hpS() * fm * (o.mod === 'bossOnly' ? 1.6 : 1);
         push({ t: 'boss', d: endD, hp: bossHp, refN: Math.max(10, st.Nb), type: bossType });
         st.Nb -= Math.round(.15 * st.Nb); st.Nw -= Math.round(.4 * Math.max(st.Nw, 0) + 5);
-      } else { group(true); endD = st.items[st.items.length - 1].d; }
+      } else if (o.mod === 'mp' || o.mod === 'duel') endD = st.d + 6; // le combat final remplace la dernière foule
+      else { group(true); endD = st.items[st.items.length - 1].d; }
       const kinds = ['stairs'].concat(L >= INTRO.castle ? ['castle'] : [], L >= INTRO.tower ? ['tower'] : []);
       const kind = L === INTRO.castle ? 'castle' : L === INTRO.tower ? 'tower' : kinds[L % kinds.length];
       push({ t: 'end', kind, d: endD + 12, base: Math.max(1, Math.round(Math.max(st.Nb, 8) / 16)), hp: Math.max(12, Math.round(Math.max(st.Nb, 10) * .7)) });
@@ -1427,7 +1428,7 @@ function groupDead(g) {
 }
 
 /* ================= Portes ================= */
-function sideValue(o, N) { if (o.op === 'atk' || o.op === 'steal') { const t = MP.ahead('player'); return N + (t ? t.N * o.v / 100 * (o.op === 'steal' ? 1 : .5) : 0); } return o.op === 'buy' ? N - UNITS[o.u].cost + UNITS[o.u].pow * .5 + 10 : o.op === 'stat' ? N + 8 : o.op === 'lock' ? (N >= o.req ? N * 2 : N * .65) : o.mystery ? N + 10 : applyOp(N, o); }
+function sideValue(o, N) { if (o.op === 'atk' || o.op === 'steal') { const t = MP.ahead('player'); return N + (t ? t.N * o.v / 100 * (o.op === 'steal' ? 1 : .5) : 0); } return o.op === 'buy' ? N + UNITS[o.u].cost * (o.q || 1) * .5 : o.op === 'stat' ? N + 8 : o.op === 'lock' ? (N >= o.req ? N * 2 : N * .65) : o.mystery ? N + 10 : applyOp(N, o); }
 function passGate(g) {
   g.done = true; let side = null;
   if (g.kind === 'moving') { const s = g.sides[0]; if (Math.abs(G.x - s.x) < s.w / 2 + .3) side = s; }
@@ -1442,7 +1443,7 @@ function passGate(g) {
   if (o.op === 'stat') upgradeWeapon(o.stat, side.x, g.d);
   else if (o.op === 'atk') MP.attack('player', o.v);
   else if (o.op === 'steal') MP.steal('player', o.v);
-  else if (o.op === 'buy') Duel.buy('player', o.u);
+  else if (o.op === 'buy') Duel.buy('player', o.u, o.q);
   else if (o.op === 'lock') {
     if (G.N >= o.req) { const a = applyOp(G.N, o.reward); addTroops(a - G.N); floatText('🔓 ×2', G.x, 2.6, G.d + 2, 'good'); }
     else { good = false; const k = Math.max(5, Math.round(G.N * .35)); loseTroops(k); G.deathCause = 'lock'; floatText('🔒 Il en fallait ' + o.req, G.x, 2.6, G.d + 2, 'bad'); G.shake = .4; }
@@ -1614,7 +1615,7 @@ function updateGroups(dt) {
   while (G.clashT <= 0 && g.alive && G.N > 0) {
     G.clashT += CONFIG.clashTick;
     const t = Math.min(Math.max(1, Math.ceil(Math.min(G.N, g.count) / 22)), G.N, g.count);
-    loseTroops(t); if (G.N <= 0) Duel.absorb(); g.count -= t; onKill(t); g.lab.set(g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
+    loseTroops(t); g.count -= t; onKill(t); g.lab.set(g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
     burst(G.x + (Math.random() - .5) * G.R, .6, (G.d + G.R * .5 + g.d - g.r) / 2, Math.random() < .5 ? 0xe3262f : 0x2f7bff, 3, 3); SFX.die();
     if (g.count <= 0) groupDead(g);
   }
@@ -1766,8 +1767,8 @@ function bossDie() {
 /* ================= Fins de niveau (escalier, château, tour) ================= */
 function startBonus() {
   if (G.mode !== 'run') return;
-  if (G.run === 'mp') return MP.finish(true);
-  if (G.run === 'duel') return Duel.finish(true);
+  if (G.run === 'mp') { const o = MP.bots.find(b => b.alive); return o ? Duel.battle(o) : MP.finish(true); }
+  if (G.run === 'duel') return Duel.battle(Duel.bot);
   if (G.run === 'endless') return;
   G.mode = 'bonus'; G.bonus = { kind: G.end.kind, start: G.N, i: 0, mult: 1, done: false, wait: 0, t: 0 }; G.clash = null; G.bossHold = false; G.yT = 0; G.camLift = 0;
   for (const e of G.enemies) if (e.alive) { e.alive = false; if (e.lab) { e.lab.remove(); e.lab = null; } }
@@ -1880,7 +1881,7 @@ function updateRun(dt) {
       G.wearT = (G.wearT || 0) + dt; if (G.wearT >= 2) { G.wearT = 0; const k = Math.ceil(G.N * Math.min(.06, .02 + G.d / 40000)); loseTroops(k); G.deathCause = 'wear'; if (every('wear', 6000)) floatText('☠ Usure −' + k, G.x, 2.4, G.d + 2, 'bad'); }
     }
     if (G.P.recruit > 0) { G.recT += dt * G.P.recruit; while (G.recT >= 2) { G.recT -= 2; addTroops(1); } }
-    if (G.run === 'mp' || G.run === 'duel') MP.update(dt); if (G.run === 'duel') Duel.update(dt);
+    if (G.run === 'mp' || G.run === 'duel') { MP.update(dt); Duel.update(dt); if (G.mode === 'run' && G.d >= G.endD) startBonus(); }
     updateEnemies(dt); updateGroups(dt); updateRivals(dt); updateObstacles(dt); updateBoss(dt); updateBossFx(dt); updateEBullets(dt); updateStrikes(dt);
     if (G.N <= 0 && G.mode === 'run') { G.N = 0; finishLevel(false); }
   } else if (G.mode === 'bonus') { updateBoss(dt); updateBonus(dt); updateStrikes(dt); }
@@ -2113,7 +2114,7 @@ const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 
 function goMenu() {
   if (G.run === 'level' && G.mode === 'end' && G.result && !G.result.win) AN.ev('quit_after_fail');
   buildLevel(SAVE.level, 'level'); G.mode = 'menu'; checkUnlocks(); Missions.ensure();
-  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('emotes').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
+  $('hud').classList.add('hide'); $('bossbar').classList.add('hide'); $('mpBoard').classList.add('hide'); $('quiz').classList.add('hide'); renderMenu(); showScreen('menu');
 }
 function renderMenu() {
   const th = G.plan.theme;
@@ -2220,11 +2221,11 @@ function openPanel(f, sub) {
   } else if (f === 'labo') { laboPanel(body);
   } else if (f === 'duel') {
     const t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : sacrifie des soldats contre un ${UNITS.char.icon} Char (${UNITS.char.desc}) ou une ${UNITS.arti.icon} Artillerie (${UNITS.arti.desc}).<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
+    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : des soldats contre des unités plus fortes (chacune vaut 1,5 fois son prix) qui se contrent : 🛡 Char bat 🔫 Mitrailleur, 🔫 bat 🚀 Bazooka, 🚀 bat 🛡. Regarde l'armée du rival en haut à gauche : une armée bien composée gagne même avec un peu moins de soldats.<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer un duel'; b.onclick = () => startLevel(MP.lvl(), 'duel'); body.appendChild(b);
   } else if (f === 'mp') {
     const L = MP.league(), t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Battle royale à 4 sur le même parcours. 2 portiques d'élimination : à chacun, le dernier du classement sort. La finale se joue à 2, le plus gros effectif gagne.<br>⚔ frappe le rival juste devant toi, 🧲 lui vole des soldats. Les emotes en bas à droite : les rivaux répondent.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
+    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Battle royale à 4 sur le même parcours. 2 portiques d'élimination : à chacun, le dernier du classement sort. La finale est un combat entre les 2 derniers, comme en Duel : les unités échangées (🛡 bat 🔫, 🔫 bat 🚀, 🚀 bat 🛡) comptent.<br>⚔ frappe le rival juste devant toi, 🧲 lui vole des soldats.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer une partie'; b.onclick = () => startLevel(MP.lvl(), 'mp'); body.appendChild(b);
   } else if (f === 'barracks') {
     const a = Barracks.amount(), t = document.createElement('div'); t.className = 'stats';
@@ -2240,8 +2241,8 @@ function showEnd() {
   $('eNear').textContent = r.near || r.extra || '';
   const mult = win && G.bonus ? fmt(G.bonus.mult) : null;
   $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
-  if (mp) $('eStats').innerHTML = mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.txt || fmtN(x.N)}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
-  if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
+  if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum + '<br>' : '') + mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.txt || fmtN(x.N)}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
+  if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = (du.sum ? du.sum + '<br>' : '') + `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
   if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = ms.quiz ? `Bonnes réponses <b>${ms.quiz[0]} / ${ms.quiz[1]}</b><br>Soldats <b>${fmtN(G.N)}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : '') : `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
   $('eGoal').textContent = ms ? '' : nextGoal();
   const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv ? 'Niveau suivant : ' + nv : '';
@@ -2263,7 +2264,6 @@ $('bRestart').onclick = () => { SFX.click(); startLevel(G.run === 'level' ? G.L 
 $('bQuit').onclick = () => { SFX.click(); goMenu(); };
 $('btnPause').onclick = () => { SFX.click(); pauseGame(); };
 $('skill').onclick = e => { e.stopPropagation(); useSkill(); };
-for (const b of $('emotes').children) { b.onpointerdown = e => e.stopPropagation(); b.onclick = e => { e.stopPropagation(); MP.say(b.textContent); }; }
 $('bReroll').onclick = () => Platform.showRewarded(() => { dealPerks(); $('bReroll').classList.add('hide'); });
 $('bNext').onclick = () => {
   SFX.click(); const r = G.result;
@@ -2331,6 +2331,7 @@ function frame(t) { requestAnimationFrame(frame); let dt = Math.min(.05, Math.ma
 function stepFrame(dt) {
   if (G.slowT > 0) { G.slowT -= dt; dt *= .25; }
   if (G.mode === 'run' || G.mode === 'bonus') updateRun(dt);
+  else if (G.mode === 'battle') { G.time += dt; Duel.updateBattle(dt); }
   else if (G.mode === 'end') { G.time += dt; updateBullets(dt); updateStrikes(dt); }
   else if (G.mode === 'menu') G.time += dt;
   if (G.mode !== 'pause' && G.mode !== 'perk') updateParticles(dt);
@@ -2349,7 +2350,7 @@ const MP = {
   lvl() { const lg = LEAGUES.indexOf(this.league()); return Math.max(4, Math.min(SAVE.level, 6 + lg * 3)); },
   init() {
     const lg = LEAGUES.indexOf(this.league()), names = MP_NAMES.slice().sort(() => Math.random() - .5);
-    this.bots = [0xffb020, 0x22c08a, 0xd04dff].map((col, i) => ({ name: names[i], p: clamp(.62 + lg * .07 + (Math.random() - .5) * .16, .5, .97), N: G.N, alive: true, col, out: 0 }));
+    this.bots = [0xffb020, 0x22c08a, 0xd04dff].map((col, i) => ({ name: names[i], p: clamp(.5 + lg * .09 + (Math.random() - .5) * .16, .42, .97), N: G.N, alive: true, col, out: 0, char: 0, mit: 0, baz: 0 })); Duel.units();
     this.pi = 0; this.out = 0; this.meCp = 0; ENV.props.visible = false;
     this.side = [-10.5, 10.5].map(x => { const m = new THREE.Mesh(bx(7, .1, 300), mat(0x77808c)); m.position.set(x, -.04, 0); G.world.add(m); return m; });
     this.labs = this.bots.slice(0, 2).map(b => new Label('pill', b.name));
@@ -2361,11 +2362,11 @@ const MP = {
       addMesh(bx(13.4, .7, .3), red, 0, 4.4, 0, g); addMesh(bx(12.6, .06, 1.2), red, 0, .02, 0, g);
       this.cpo.push({ d, lab: new Label('pill red', '⚠ ÉLIMINATION') });
     }
-    Tips.on('elim'); if (!G.sim) { $('mpBoard').classList.remove('hide'); $('emotes').classList.remove('hide'); }
+    Tips.on('elim'); if (!G.sim) { $('mpBoard').classList.remove('hide'); }
   },
   racers() { // coureurs encore en course, du premier au dernier (à égalité, le joueur passe devant)
-    const r = this.bots.filter(b => b.alive); if (G.N > 0 && G.mode !== 'end') r.push({ me: true, name: 'Toi', N: G.N });
-    return r.sort((a, b) => b.N - a.N || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+    const r = this.bots.filter(b => b.alive); if (G.N > 0 && G.mode !== 'end') r.push(Duel.me());
+    return r.sort((a, b) => armyVal(b) - armyVal(a) || (b.me ? 1 : 0) - (a.me ? 1 : 0));
   },
   ahead(src) { // cible d'une porte ⚔ : le coureur juste devant, ou le 2e si on est 1er
     const r = this.racers(), i = r.findIndex(x => src === 'player' ? x.me : x === src);
@@ -2377,14 +2378,14 @@ const MP = {
       const last = r[r.length - 1];
       if (last.me) { floatText('Éliminé au point ' + this.ci + ' !', G.x, 2.8, G.d + 3, 'bad'); this.meCp = this.ci; return this.finish(false); }
       last.alive = false; last.N = 0; last.cp = this.ci; last.out = ++this.out;
-      if (!G.sim) { floatText(last.name + ' éliminé (dernier)', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); this.emote(last, Math.random() < .5 ? 'GG' : '😭'); for (const b of this.racers()) if (!b.me && Math.random() < .4) this.emote(b, '😎', .6); }
+      if (!G.sim) { floatText(last.name + ' éliminé (dernier)', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
       r = this.racers();
     }
   },
   others(who) { return [{ me: true, N: G.N }].concat(this.bots).filter(x => x !== who && (x.me ? G.N > 0 : x.alive)); },
   value(o, N, b) {
     if (o.op === 'atk' || o.op === 'steal') { const t = this.ahead(b); return N + (t ? t.N * o.v / 100 * (o.op === 'steal' ? 1.2 : .8) : 0); }
-    if (o.op === 'buy') return N - UNITS[o.u].cost + UNITS[o.u].pow * .5 + 10;
+    if (o.op === 'buy') return Duel.value(o, N, b);
     return Math.max(.1, sideValue(o, N));
   },
   apply(it) {
@@ -2400,8 +2401,8 @@ const MP = {
           else if (o.op === 'steal') this.steal(b, o.v);
           else if (o.op === 'lock') b.N = b.N >= o.req ? Math.min(capN(), b.N * 2) : Math.round(b.N * .65);
           else if (o.op === 'stat') b.N += 4;
-          else if (o.op === 'buy') Duel.buy(b, o.u);
-          else b.N = applyOp(b.N, o.mystery ? { op: '+', v: 10 } : o, capN());
+          else if (o.op === 'buy') Duel.buy(b, o.u, o.q);
+          else { const nb = applyOp(b.N, o.mystery ? { op: '+', v: 10 } : o, capN()); b.N = G.run === 'mp' && nb > b.N ? Math.round(b.N + (nb - b.N) * (.82 + .18 * b.p)) : nb; } // en Battle royale, les bots profitent un peu moins des bonnes portes
           break;
         }
         case 'group': b.N -= Math.round((it.count || 0) * (1.15 - b.p * .6)); break;
@@ -2410,30 +2411,23 @@ const MP = {
         case 'cbarrel': if (it.c.k === 'troops') b.N += Math.round(it.c.n * b.p); break;
         case 'saw': case 'bar': case 'wall': case 'pit': case 'roller': case 'hammer': case 'bridge': case 'slider': b.N -= Math.round(b.N * (1 - b.p) * .35); break;
       }
-      b.N = Math.min(capN(), b.N); if (b.N <= 0) { b.N = 0; b.alive = false; b.out = ++this.out; this.emote(b, '💀'); }
+      b.N = Math.min(capN(), b.N); if (b.N <= 0) { b.N = 0; b.alive = false; b.out = ++this.out; }
     }
   },
   steal(src, v) { // vole une part des soldats du rival juste devant
     const t = this.ahead(src); if (!t) return; const k = Math.max(1, Math.round(t.N * v / 100));
     if (t.me) {
-      if (protectedNow() || useShield()) { floatText(src.name + ' tente un vol, bouclier !', G.x, 2.8, G.d + 3, 'good'); this.emote(src, '😤'); return; }
-      loseTroops(k); src.N += k; G.deathCause = 'attack'; floatText('🧲 ' + src.name + ' te vole ' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad(); this.emote(src, '😈'); return;
+      if (protectedNow() || useShield()) { floatText(src.name + ' tente un vol, bouclier !', G.x, 2.8, G.d + 3, 'good'); return; }
+      loseTroops(k); src.N += k; G.deathCause = 'attack'; floatText('🧲 ' + src.name + ' te vole ' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad(); return;
     }
-    t.N -= k; if (src === 'player') { addTroops(k); floatText('🧲 +' + k + ' volés à ' + t.name, G.x, 2.8, G.d + 3, 'gold'); this.emote(t, Math.random() < .5 ? '😡' : '😭', .8); } else src.N += k;
-  },
-  emote(b, e, delay) { // bulles d'emote des bots (sur leur nom et dans le classement)
-    if (G.sim || !b || b === 'player') return; setTimeout(() => { b.emo = e; b.emoT = G.time + 2.2; }, (delay || 0) * 1000);
-  },
-  say(e) { // emote du joueur ; les bots répondent parfois
-    if (G.mode !== 'run' || !every('emo', 1500)) return; floatText(e, G.x, 3.4, G.d + 1.5, 'emo'); SFX.pick();
-    for (const b of this.bots) if (b.alive && Math.random() < .35) this.emote(b, { '👋': '👋', '😂': '😂', '😡': '😂', '👑': '😤' }[e] || '👍', .5 + Math.random());
+    t.N -= k; if (src === 'player') { addTroops(k); floatText('🧲 +' + k + ' volés à ' + t.name, G.x, 2.8, G.d + 3, 'gold'); } else src.N += k;
   },
   attack(src, v) {
     const t = this.ahead(src); if (!t) return;
-    if (!t.me) { t.N = Math.round(t.N * (1 - v / 100)); if (src === 'player') { floatText('⚔ ' + t.name + ' −' + v + ' %', G.x, 2.8, G.d + 3, 'gold'); SFX.boom(false); this.emote(t, '😡', .7); } return; }
+    if (!t.me) { t.N = Math.round(t.N * (1 - v / 100)); if (src === 'player') { floatText('⚔ ' + t.name + ' −' + v + ' %', G.x, 2.8, G.d + 3, 'gold'); SFX.boom(false); } return; }
     const k = Math.round(G.N * v / 100);
     if (protectedNow() || useShield()) { floatText(src.name + ' attaque, bouclier !', G.x, 2.8, G.d + 3, 'good'); return; }
-    this.emote(src, '😈'); loseTroops(k); G.deathCause = 'attack'; floatText('⚔ ' + src.name + ' t\u2019attaque : −' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad();
+    loseTroops(k); G.deathCause = 'attack'; floatText('⚔ ' + src.name + ' t\u2019attaque : −' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad();
   },
   update(dt) {
     const items = G.plan.items;
@@ -2446,30 +2440,30 @@ const MP = {
     this.bots.slice(0, 2).forEach((b, k) => {
       const x = k ? 10.5 : -10.5, d = G.d + 14, m = b.alive ? Math.min(b.N, 50) : 0, sp = .3; tmpC.setHex(b.col);
       for (let i = 0; i < m && n < 200; i++) { const r = sp * Math.sqrt(i + .4), a = i * 2.39996; setInst(mpIM, n, x + Math.cos(a) * r, Math.abs(Math.sin(G.time * 13 + i)) * .1, -(d + Math.sin(a) * r), 0, 1); mpIM.setColorAt(n++, tmpC); }
-      const em = b.emoT > G.time ? ' ' + b.emo : ''; this.labs[k].set((b.alive ? b.name + ' ' + fmtN(b.N) : b.name + ' ✖') + em); this.labs[k].place(x, 1.8, d, 1);
+      this.labs[k].set(b.alive ? b.name + ' ' + fmtN(armyVal(b)) : b.name + ' ✖'); this.labs[k].place(x, 1.8, d, 1);
     });
     mpIM.count = n; mpIM.instanceMatrix.needsUpdate = true; mpIM.instanceColor.needsUpdate = true;
     if (every('mpb', 200)) {
       const r = this.racers(), out = this.bots.filter(b => !b.alive), cp = this.cps && G.run === 'mp' ? this.cps[this.ci] : null;
       const head = G.run !== 'mp' ? '' : cp ? `<div class="warn">⚠ Élimination dans ${Math.max(0, Math.ceil(cp - G.d))} m</div>` : '<div class="warn">🏁 Finale à ' + r.length + '</div>';
-      $('mpBoard').innerHTML = head + r.map((x, i) => `<div class="${x.me ? 'me' : ''}${cp && i === r.length - 1 && r.length > 4 - this.ci - 1 ? ' last' : ''}">${i + 1}. ${x.name} <b>${fmtN(x.N)}</b>${x.emoT > G.time ? ' ' + x.emo : ''}</div>`).join('') + out.map(b => `<div class="out">${b.name} ✖${b.emoT > G.time ? ' ' + b.emo : ''}</div>`).join('');
+      $('mpBoard').innerHTML = head + r.map((x, i) => `<div class="${x.me ? 'me' : ''}${cp && i === r.length - 1 && r.length > 4 - this.ci - 1 ? ' last' : ''}">${i + 1}. ${x.name} <b>${fmtN(armyVal(x))}</b>${UCL.map(k => x[k] ? ' ' + UNITS[k].icon + x[k] : '').join('')}</div>`).join('') + out.map(b => `<div class="out">${b.name} ✖</div>`).join('');
       const t = this.ahead('player'); for (const g of G.gates) for (const s of g.sides) if (s.o.op === 'atk' && s.lab) s.lab.set(t ? '⚔ −' + s.o.v + ' %\nà ' + t.name : opText(s.o)); else if (s.o.op === 'steal' && s.lab) s.lab.set(t ? '🧲 Vole ' + Math.max(1, Math.round(t.N * s.o.v / 100)) + '\nà ' + t.name : opText(s.o));
     }
   },
-  finish(win) {
-    if (G.mode === 'end') return; G.mode = 'end';
-    const alive = this.bots.filter(b => b.alive).map(b => ({ name: b.name, N: b.N }));
-    if (win) alive.push({ me: true, name: 'Toi', N: G.N }); alive.sort((a, b) => b.N - a.N || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+  finish(win, opp) { // opp : rival de la finale (combat final), sinon classement à la valeur d'armée
+    if (G.mode === 'end') return; G.mode = 'end'; let alive;
+    if (opp) { const m = { me: true, name: 'Toi', N: win ? G.N : 0, txt: win ? null : '✖ finale' }, o = { name: opp.name, N: win ? 0 : opp.N, txt: win ? '✖ finale' : null }; alive = win ? [m, o] : [o, m]; }
+    else { alive = this.bots.filter(b => b.alive).map(b => ({ name: b.name, N: armyVal(b) })); if (win) alive.push({ me: true, name: 'Toi', N: armyVal(Duel.me()) }); alive.sort((a, b) => b.N - a.N || (b.me ? 1 : 0) - (a.me ? 1 : 0)); }
     const gone = this.bots.filter(b => !b.alive).map(b => ({ name: b.name, out: b.out, txt: b.cp ? '✖ point ' + b.cp : '✖' }));
-    if (!win) gone.push({ me: true, name: 'Toi', out: ++this.out, txt: this.meCp ? '✖ point ' + this.meCp : '✖' });
+    if (!win && !opp) gone.push({ me: true, name: 'Toi', out: ++this.out, txt: this.meCp ? '✖ point ' + this.meCp : '✖' });
     const rows = alive.concat(gone.sort((a, b) => b.out - a.out));
     const rank = rows.findIndex(r => r.me) + 1, lg = LEAGUES.indexOf(this.league()), delta = [30, 12, -6, -14][rank - 1];
     const coins = Math.round([220, 140, 80, 40][rank - 1] * (1 + lg * .25) * (1 + SAVE.up.income * .15)) + G.runCoins;
     SAVE.mp.tr = Math.max(0, SAVE.mp.tr + delta); SAVE.mp.played++; if (rank === 1) SAVE.mp.wins++;
     SAVE.coins += coins; Road.addXp(rank <= 2 ? 10 : 4); if (rank === 1) Missions.ev('win'); Store.save(SAVE);
     AN.ev('mp_end', { rank }); if (rank === 1) SFX.win(); else SFX.lose();
-    G.result = { win: rank === 1, coins, mp: { rank, rows, delta } };
-    if (!G.sim) { $('mpBoard').classList.add('hide'); $('emotes').classList.add('hide'); setTimeout(showEnd, 300); }
+    G.result = { win: rank === 1, coins, mp: { rank, rows, delta, sum: opp ? Duel.summary() : '' } };
+    if (!G.sim) { $('mpBoard').classList.add('hide'); setTimeout(showEnd, 300); }
   },
 };
 /* ================= Banque de culture générale : catégorie|difficulté|question|bonne réponse|faux 1|faux 2 ================= */
@@ -2996,7 +2990,7 @@ const TIPS = {
   roller: 'Évite le rouleau', hammer: 'Passe quand le marteau est loin', pit: 'Écarte-toi du trou', barrel: 'Tire sur le baril rouge : il explose sur les ennemis',
   e_bomber: 'Le Bombardier explose au contact : abats-le de loin', e_shield: 'Le Bouclier encaisse de face : les balles perçantes le traversent', e_shooter: 'Le Tireur tire de loin : esquive ses boules',
   e_flyer: 'Le Volant passe au-dessus des obstacles', e_flag: 'Abats le Porte-drapeau en premier : il renforce ses voisins', e_mini: 'Mini-boss : concentre ton tir',
-  atk: '⚔ Porte d\u2019attaque : le rival juste devant toi perd des soldats', gate3: 'Trois portes : compare-les toutes avant de choisir', wide: 'La route s\u2019élargit : 4 ou 5 portes, glisse loin sur les côtés', elim: 'Au portique rouge, le dernier du classement est éliminé', steal: '🧲 Porte de vol : tu prends des soldats au rival juste devant', buy: 'Échange : sacrifie des soldats contre une unité qui compte au combat final',
+  atk: '⚔ Porte d\u2019attaque : le rival juste devant toi perd des soldats', gate3: 'Trois portes : compare-les toutes avant de choisir', wide: 'La route s\u2019élargit : 4 ou 5 portes, glisse loin sur les côtés', elim: 'Au portique rouge, le dernier du classement est éliminé', steal: '🧲 Porte de vol : tu prends des soldats au rival juste devant', buy: 'Échange : des soldats contre une unité forte. 🛡 bat 🔫, 🔫 bat 🚀, 🚀 bat 🛡',
   wear: '☠ En mode infini, ta troupe s\u2019use : regagne des soldats sans arrêt',
   skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mgrid: 'Tu changes d\u2019une voie au plus par rangée. Vise une porte : ce qui grise juste après ne sera plus atteignable', mfog: 'Brouillard : tu ne vois que 3 rangées devant toi', mwall: 'Mur « au moins N » : arrive avec moins de N soldats et tu en perds la moitié', mquiz: 'Question : chaque porte est une réponse. Bonne ×2, mauvaise ÷2', mstreak: 'Série parfaite : la course accélère et rapporte plus de pièces',
 };
@@ -3023,46 +3017,89 @@ const Tips = {
 };
 
 /* ================= Duel : un rival court en parallèle, combat final contre lui ================= */
-const UNITS = { char: { icon: '🛡', name: 'Char', cost: 25, pow: 45, desc: 'encaisse 45 au combat final' }, arti: { icon: '💥', name: 'Artillerie', cost: 15, pow: 0, desc: 'détruit 15 % du rival au début du combat' } };
+// Classes (Duel et finale du Battle royale) : chacune vaut 1,5 fois son coût en soldats et écrase une autre classe
+const UNITS = {
+  char: { icon: '🛡', name: 'Char', pl: 'Chars', cost: 20, pow: 30, beats: 'mit' },
+  mit: { icon: '🔫', name: 'Mitrailleur', pl: 'Mitrailleurs', cost: 6, pow: 9, beats: 'baz' },
+  baz: { icon: '🚀', name: 'Bazooka', pl: 'Bazookas', cost: 8, pow: 12, beats: 'char' },
+};
+const UCL = ['char', 'mit', 'baz'];
+const counterOf = k => UCL.find(c => UNITS[c].beats === k);
+const armyVal = x => Math.max(0, x.N) + UCL.reduce((s, k) => s + (x[k] || 0) * UNITS[k].cost, 0); // valeur en soldats, sert au classement
+const armyTxt = x => '🪖' + fmtN(Math.max(0, x.N)) + UCL.map(k => x[k] ? ' ' + UNITS[k].icon + x[k] : '').join('');
+function armyPow(a, e) { // puissance au combat final, contres compris
+  const tot = x => Math.max(0, x.N) + UCL.reduce((s, k) => s + (x[k] || 0) * UNITS[k].pow, 0), eT = Math.max(1, tot(e)), share = k => (e[k] || 0) * UNITS[k].pow / eT;
+  let P = Math.max(0, a.N); const f = {};
+  for (const k of UCL) { if (!a[k]) continue; f[k] = (1 + 2 * share(UNITS[k].beats)) * (1 - .6 * share(counterOf(k))); P += a[k] * UNITS[k].pow * f[k]; }
+  return { P, f };
+}
 const Duel = {
-  bot: null, finalSet: false, meshes: [],
+  meshes: [], om: [], bt: null,
   init() {
     const lg = LEAGUES.indexOf(MP.league());
-    this.bot = { name: MP_NAMES[Math.floor(Math.random() * MP_NAMES.length)], p: clamp(.64 + lg * .07 + (Math.random() - .5) * .1, .5, .97), N: G.N, alive: true, col: 0xff5a1f, char: 0, arti: 0 };
-    MP.bots = [this.bot]; MP.pi = 0; MP.out = 0; ENV.props.visible = false;
+    this.bot = { name: MP_NAMES[Math.floor(Math.random() * MP_NAMES.length)], p: clamp(.52 + lg * .09 + (Math.random() - .5) * .1, .45, .97), N: G.N, alive: true, col: 0xff5a1f, char: 0, mit: 0, baz: 0 };
+    MP.bots = [this.bot]; MP.pi = 0; MP.out = 0; MP.cps = []; MP.cpo = []; ENV.props.visible = false; this.units();
     MP.side = [new THREE.Mesh(bx(7, .1, 300), mat(0x77808c))]; MP.side[0].position.set(-10.5, -.04, 0); G.world.add(MP.side[0]);
-    MP.labs = [new Label('pill red', this.bot.name)]; G.units_ = { char: 0, arti: 0 }; this.finalSet = false; this.meshes = []; if (!G.sim) $('mpBoard').classList.remove('hide');
+    MP.labs = [new Label('pill red', this.bot.name)]; if (!G.sim) $('mpBoard').classList.remove('hide');
   },
-  buy(src, u) {
-    const U = UNITS[u];
+  units() { G.units_ = { char: 0, mit: 0, baz: 0 }; this.bt = null; },
+  me() { return Object.assign({ me: true, name: 'Toi', N: G.N }, G.units_); },
+  value(o, N, b) { // intérêt d'une porte d'échange pour un bot ; les bons bots visent ce qui contre ton armée
+    const U = UNITS[o.u], can = Math.min(o.q || 1, Math.floor((N - 5) / U.cost)); if (can <= 0) return N - 1;
+    let m = 1.5; if (b && b.p > .72) { const me = this.me(), t = Math.max(1, armyVal(me)), c = counterOf(o.u); m += 2 * (me[U.beats] || 0) * UNITS[U.beats].cost / t - (me[c] || 0) * UNITS[c].cost / t; }
+    return N + can * U.cost * (m - 1);
+  },
+  buy(src, u, q) {
+    const U = UNITS[u]; q = q || 1;
     if (src === 'player') {
-      if (G.N <= U.cost + 2) { floatText('Pas assez de soldats', G.x, 2.6, G.d + 2, 'bad'); return; }
-      loseTroops(U.cost); G.units_[u]++; floatText(U.icon + ' ' + U.name + ' recruté', G.x, 2.8, G.d + 3, 'gold'); SFX.pick();
-      if (u === 'char' && !G.sim) { const m = new THREE.Mesh(geo('dtank', () => merge([{ g: Box(1.4, .6, 1.8, 0, .4, 0), c: 0x3f7f2c }, { g: Box(.8, .4, .8, 0, .9, 0), c: 0x2f5f20 }, { g: Box(.15, .15, 1.1, 0, .95, -.7), c: 0x222222 }])), vcPlain); scene.add(m); this.meshes.push(m); }
-    } else if (src.N > U.cost * 2.5 && Math.random() < src.p) { src.N -= U.cost; src[u]++; }
+      const can = Math.min(q, Math.floor((G.N - 3) / U.cost)); if (can <= 0) { floatText('Pas assez de soldats', G.x, 2.6, G.d + 2, 'bad'); return; }
+      loseTroops(can * U.cost); G.units_[u] += can; floatText(U.icon + ' +' + can + ' ' + (can > 1 ? U.pl : U.name), G.x, 2.8, G.d + 3, 'gold'); SFX.pick();
+      if (u === 'char' && !G.sim) for (let i = 0; i < can && this.meshes.length < 6; i++) { const m = this.tank(0x3f7f2c); this.meshes.push(m); }
+    } else { const can = Math.min(q, Math.floor((src.N - 5) / U.cost)); if (can > 0) { src.N -= can * U.cost; src[u] = (src[u] || 0) + can; } }
   },
-  update(dt) {
-    this.meshes.forEach((m, i) => m.position.set(G.x + (i % 2 ? 1 : -1) * (G.R + .9), G.y, -(G.d - G.R * .3 - (i >> 1) * 2)));
-    if (this.finalSet) return;
-    const fg = G.groups.find(g => g.final && g.alive);
-    if (fg && fg.d - G.d < 34) {
-      const b = this.bot; let n = Math.max(5, Math.round(b.N + b.char * UNITS.char.pow));
-      n = Math.round(n * Math.pow(.85, G.units_.arti)); fg.count = n; fg.lab.set(n); this.finalSet = true; MP.bots = []; MP.labs[0].hide();
-      floatText(b.name + ' t\u2019attend : ' + n, G.x, 3, G.d + 8, 'bad'); SFX.warn();
-      if (G.units_.arti) { for (let i = 0; i < G.units_.arti; i++) G.strikes.push({ x: fg.x + (Math.random() - .5) * 3, d: fg.d, t: .3 + i * .2, pow: 0, r: 2, fall: true }); floatText('💥 Artillerie : −' + Math.round((1 - Math.pow(.85, G.units_.arti)) * 100) + ' %', G.x, 2.4, G.d + 6, 'gold'); }
-    }
+  tank(c) { const m = new THREE.Mesh(geo('dtank' + c, () => merge([{ g: Box(1.4, .6, 1.8, 0, .4, 0), c }, { g: Box(.8, .4, .8, 0, .9, 0), c: 0x2f3a20 }, { g: Box(.15, .15, 1.1, 0, .95, -.7), c: 0x222222 }])), vcPlain); scene.add(m); return m; },
+  update(dt) { this.meshes.forEach((m, i) => m.position.set(G.x + (i % 2 ? 1 : -1) * (G.R + .9), G.y, -(G.d - G.R * .3 - (i >> 1) * 2))); },
+  // combat final : puissance avec contres, puis loi des carrés (le vainqueur garde √(P² − p²))
+  battle(opp) {
+    if (G.mode !== 'run') return;
+    const me = this.me(), en = { N: opp.N, char: opp.char || 0, mit: opp.mit || 0, baz: opp.baz || 0 }, A = armyPow(me, en), B = armyPow(en, me), win = A.P >= B.P;
+    const keep = Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(A.P, B.P) / Math.max(1, A.P, B.P), 2)));
+    this.bt = { opp, me, en, A, B, win, keep, t: 0, dur: G.sim ? 0 : 3.2, n0: G.N, e0: opp.N, last: 0 };
+    G.mode = 'battle'; G.clash = null; for (const e of G.enemies) e.alive = false;
+    if (G.sim) return this.endBattle();
+    this.om = []; for (let i = 0; i < Math.min(4, en.char); i++) { const m = this.tank(0x8a3a1a); m.rotation.y = Math.PI; m.position.set((i % 2 ? 1 : -1) * 2.6, 0, -(G.d + 10 + (i >> 1) * 2)); this.om.push(m); }
+    this.olab = new Label('pill red', opp.name + ' ' + fmtN(opp.N));
+    let k = 0; const say = (x, f, mine) => { for (const u in f) if (f[u] > 1.15 || f[u] < .85) floatText((mine ? '' : opp.name + ' : ') + UNITS[u].icon + ' ×' + fmt(f[u].toFixed(1)) + (f[u] > 1 ? ' contre ' + UNITS[UNITS[u].beats].icon : ''), G.x, 3.2 + .7 * k++, G.d + 5, mine === f[u] > 1 ? 'gold' : 'bad'); };
+    say(me, A.f, true); say(en, B.f, false);
+    $('mpBoard').innerHTML = `<div class="warn">⚔ Combat final</div><div class="me">Toi ${armyTxt(me)}</div><div>${opp.name} ${armyTxt(en)}</div>`;
+    floatText('⚔ Combat final !', G.x, 2.4, G.d + 8, 'big'); SFX.warn(); flash('#ffffff', .25);
   },
-  // pendant le combat final, un char encaisse à la place des soldats
-  absorb() { if (G.run !== 'duel' || !G.units_ || G.units_.char <= 0) return false; G.units_.char--; G.N += UNITS.char.pow; syncCrowd(false); const m = this.meshes.pop(); if (m) { burst(m.position.x, 1, -m.position.z, 0x3f7f2c, 16, 5); scene.remove(m); } floatText('🛡 Le char encaisse', G.x, 2.6, G.d + 2, 'gold'); return true; },
+  updateBattle(dt) {
+    const b = this.bt; if (!b || b.done) return; b.t += dt; const p = Math.min(1, b.t / b.dur), e = 1 - Math.pow(1 - p, 2);
+    const nMe = Math.round(lerp(b.n0, b.win ? Math.max(1, b.n0 * b.keep) : 0, e)), nEn = Math.round(lerp(b.e0, b.win ? 0 : Math.max(1, b.e0 * b.keep), e));
+    if (nMe !== G.N && every('btl', 90)) { G.N = nMe; syncCrowd(false); }
+    const show = Math.min(120, nEn), sp = .3; tmpC.setHex(b.opp.col || 0xff5a1f);
+    for (let i = 0; i < show; i++) { const r = sp * Math.sqrt(i + .4), a = i * 2.39996; setInst(mpIM, i, Math.cos(a) * r, Math.abs(Math.sin(G.time * 13 + i)) * .1, -(G.d + 10 + Math.sin(a) * r), 0, 1); mpIM.setColorAt(i, tmpC); }
+    mpIM.count = show; mpIM.instanceMatrix.needsUpdate = true; mpIM.instanceColor.needsUpdate = true;
+    this.olab.set(b.opp.name + ' ' + fmtN(nEn)); this.olab.place(0, 2.6, G.d + 10, 1);
+    if (b.t - b.last > .14 && p < 1) { b.last = b.t; burst((Math.random() - .5) * 3, 1, G.d + 8.5, 0xffd84a, 6, 4); burst(G.x + (Math.random() - .5) * 2, 1, G.d + 1, 0xff7a3a, 5, 3); if (Math.random() < .3) SFX.boom(false); }
+    if (b.t >= b.dur + .6) this.endBattle();
+  },
+  endBattle() {
+    const b = this.bt; b.done = true; if (G.sim) G.N = b.win ? Math.max(1, Math.round(b.n0 * b.keep)) : 0;
+    if (!G.sim) { mpIM.count = b.win ? 0 : mpIM.count; if (this.olab) this.olab.hide(); for (const m of this.om) { burst(m.position.x, 1, -m.position.z, 0x8a3a1a, 14, 5); if (b.win) scene.remove(m); } }
+    G.mode = 'run'; if (G.run === 'duel') this.finish(b.win); else MP.finish(b.win, b.opp);
+  },
+  summary() { const b = this.bt; if (!b) return ''; return `Toi ${armyTxt(b.me)} · puissance <b>${Math.round(b.A.P)}</b><br>${b.opp.name} ${armyTxt(b.en)} · puissance <b>${Math.round(b.B.P)}</b><br><small>🛡 bat 🔫 · 🔫 bat 🚀 · 🚀 bat 🛡</small>`; },
   finish(win) {
     if (G.mode === 'end') return; G.mode = 'end';
     const lg = LEAGUES.indexOf(MP.league()), coins = Math.round((win ? 200 : 50) * (1 + lg * .25) * (1 + SAVE.up.income * .15)) + G.runCoins;
     SAVE.mp.tr = Math.max(0, SAVE.mp.tr + (win ? 25 : -10)); SAVE.coins += coins; Road.addXp(win ? 10 : 3); if (win) Missions.ev('win'); Store.save(SAVE);
     AN.ev('duel_end', { win }); if (win) SFX.win(); else SFX.lose();
-    G.result = { win, coins, duel: { name: this.bot.name } };
+    G.result = { win, coins, duel: { name: this.bot.name, sum: this.summary() } };
     if (!G.sim) { $('mpBoard').classList.add('hide'); setTimeout(showEnd, 300); }
   },
-  cleanup() { for (const m of this.meshes) scene.remove(m); this.meshes = []; },
+  cleanup() { for (const m of this.meshes.concat(this.om)) scene.remove(m); this.meshes = []; this.om = []; if (this.olab) { this.olab.hide(); this.olab = null; } },
 };
 /* ================= Simulateur sans affichage (3 profils de joueur) ================= */
 const Sim = {
