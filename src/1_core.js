@@ -102,6 +102,7 @@ const FEATURES = {
   shop:    { lvl: 2,  icon: '🛒', name: 'Boutique' }, heroes: { lvl: 4, icon: '🎖', name: 'Héros' },
   quests:  { lvl: 5,  icon: '📅', name: 'Quêtes' },   album:  { lvl: 5, icon: '🎨', name: 'Album' },
   chests:  { lvl: 6,  icon: '🗝', name: 'Coffres' },  endless: { lvl: 8, icon: '♾', name: 'Infini' },
+  mp:      { lvl: 3,  icon: '⚔', name: 'Multi' },
   barracks:{ lvl: 9,  icon: '🏰', name: 'Caserne' },  road:   { lvl: 10, icon: '🏁', name: 'Route' },
 };
 const INTRO = { // niveau d'apparition des éléments de partie
@@ -134,7 +135,7 @@ const Store = (() => {
       skins: { owned: { bleu: 1, casque: 1, defaut: 1 }, color: 'bleu', helm: 'casque', trail: 'defaut' },
       muted: false, vib: true, daily: { last: null, streak: 0 }, missions: { date: null, list: [] },
       challenge: { date: null, done: false }, endless: { best: 0 }, road: { start: null, xp: 0, claimed: [] },
-      barracks: { last: Date.now() }, seen: {}, fails: { level: 0, count: 0 }, wins: 0, noAds: false, lastClock: 0, lastMid: 0,
+      barracks: { last: Date.now() }, seen: {}, fails: { level: 0, count: 0 }, wins: 0, noAds: false, lastClock: 0, lastMid: 0, mp: { tr: 0, played: 0, wins: 0 },
       an: { sessions: 0, days: {}, started: 0, failed: 0, done: 0, rewarded: 0, midgame: 0, time: 0, unlocks: {}, log: [] },
     };
   }

@@ -208,6 +208,7 @@ function bossDie() {
 /* ================= Fins de niveau (escalier, château, tour) ================= */
 function startBonus() {
   if (G.mode !== 'run') return;
+  if (G.run === 'mp') return MP.finish(true);
   if (G.run === 'endless') return;
   G.mode = 'bonus'; G.bonus = { kind: G.end.kind, start: G.N, i: 0, mult: 1, done: false, wait: 0, t: 0 }; G.clash = null; G.bossHold = false; G.yT = 0; G.camLift = 0;
   for (const e of G.enemies) if (e.alive) { e.alive = false; if (e.lab) { e.lab.remove(); e.lab = null; } }
@@ -256,6 +257,7 @@ function nearMissText() {
 }
 function finishLevel(win) {
   if (G.mode === 'end') return;
+  if (G.run === 'mp') return MP.finish(win);
   G.mode = 'end'; const inc = 1 + SAVE.up.income * .15; let coins, key = false, xp = 0, extra = '';
   if (G.run === 'endless') {
     const score = Math.floor(G.d) + G.kills; coins = Math.round(score / 8 * inc) + G.runCoins; G.score = score;
@@ -305,6 +307,7 @@ function updateRun(dt) {
     buildHittables(); updateGates(dt); updatePickups(dt);
     for (const p of G.perks) if (!p.done && G.d >= p.d) { p.done = true; p.lab.hide(); p.g.visible = false; openPerk(); return; }
     if (G.P.recruit > 0) { G.recT += dt * G.P.recruit; while (G.recT >= 2) { G.recT -= 2; addTroops(1); } }
+    if (G.run === 'mp') MP.update(dt);
     updateEnemies(dt); updateGroups(dt); updateRivals(dt); updateObstacles(dt); updateBoss(dt); updateBossFx(dt); updateEBullets(dt); updateStrikes(dt);
     if (G.N <= 0 && G.mode === 'run') { G.N = 0; finishLevel(false); }
   } else if (G.mode === 'bonus') { updateBoss(dt); updateBonus(dt); updateStrikes(dt); }

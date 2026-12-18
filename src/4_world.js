@@ -37,11 +37,13 @@ function buildLevel(L, run, opt) {
   let plan;
   if (G.run === 'endless') plan = endlessPlan();
   else if (G.run === 'challenge') { const c = challengeInfo(); plan = genLevel(c.L, { seed: c.seed, mod: c.mod.id }); plan.L = c.L; G.L = c.L; }
+  else if (G.run === 'mp') plan = genLevel(L, { seed: (Math.random() * 1e9) | 0, mod: 'mp' });
   else plan = genLevel(L);
   G.plan = plan; G.pi = 0; G.endD = plan.endD;
   buildEnv(plan.theme);
   newRunState();
   G.cnt = new Label('pill', G.N);
+  if (G.run === 'mp') MP.init();
   buildHeroMesh();
   G.camX = 0; G.camD = -12; G.camY = 10;
   spawnAhead();
@@ -81,9 +83,9 @@ function despawn() {
 }
 
 /* ================= Fabrication des éléments ================= */
-function gateLabelCls(o) { return o.op === 'stat' ? 'gate stat' : 'gate'; }
-function gateMat(o) { return o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
-const chargeMat = tmat(0xff8a1a, .5);
+function gateLabelCls(o) { return o.op === 'stat' || o.op === 'atk' ? 'gate stat' : 'gate'; }
+function gateMat(o) { return o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.op === 'atk' ? atkMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
+const chargeMat = tmat(0xff8a1a, .5), atkMat = tmat(0xd04dff, .5);
 function makeGate(it) {
   const g = { d: it.d, kind: it.kind, sides: [], done: false, amp: it.amp, spd: it.spd, ph: it.ph, per: it.per };
   it.sides.forEach((s, i) => {

@@ -176,6 +176,7 @@ function passGate(g) {
   if (o.mystery) { const r = Math.random(); o = r < .3 ? { op: 'x', v: 2 } : r < .55 ? { op: '+', v: 5 * Math.ceil(Math.random() * 6) } : r < .8 ? { op: '-', v: 5 * Math.ceil(Math.random() * 4) } : { op: '/', v: 2 }; }
   let good = true;
   if (o.op === 'stat') upgradeWeapon(o.stat, side.x, g.d);
+  else if (o.op === 'atk') MP.attack('player', o.v);
   else if (o.op === 'lock') {
     if (G.N >= o.req) { const a = applyOp(G.N, o.reward); addTroops(a - G.N); floatText('🔓 ×2', G.x, 2.6, G.d + 2, 'good'); }
     else { good = false; const k = Math.max(5, Math.round(G.N * .35)); loseTroops(k); G.deathCause = 'lock'; floatText('🔒 Il en fallait ' + o.req, G.x, 2.6, G.d + 2, 'bad'); G.shake = .4; }

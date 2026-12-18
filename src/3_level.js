@@ -13,12 +13,13 @@ function opText(o) {
   if (o.mystery || o.hidden) return '?';
   if (o.op === 'stat') return STATS[o.stat].t + '\n+' + o.v + STATS[o.stat].u;
   if (o.op === 'lock') return '🔒 ' + o.req;
+  if (o.op === 'atk') return '⚔ −' + o.v + ' %\naux rivaux';
   if (o.op === '+') return o.v < 0 ? '−' + (-o.v) : '+' + o.v;
   if (o.op === '-') return '−' + o.v;
   if (o.op === 'x') return '×' + o.v;
   return '÷' + o.v;
 }
-const opGood = o => !o.mystery && !o.hidden && (o.op === 'stat' || o.op === 'lock' || (o.op === '+' && o.v >= 0) || o.op === 'x');
+const opGood = o => !o.mystery && !o.hidden && (o.op === 'stat' || o.op === 'lock' || o.op === 'atk' || (o.op === '+' && o.v >= 0) || o.op === 'x');
 const BOSS_ORDER = ['brute', 'tank', 'helico', 'spider', 'golem'];
 
 function makeGen(o) {
@@ -43,6 +44,7 @@ function makeGen(o) {
     else if (r < .78) { a = plus(N); b = div(); }
     else { a = big ? plus(N) : mul(N); b = minus(N); }
     if (U('stat') && R() < .25) b = stat();
+    if (o.mod === 'mp' && R() < .25) b = { op: 'atk', v: pick([20, 25, 30]) };
     if (a.op === b.op && a.v === b.v) b = minus(N);
     return R() < .5 ? [a, b] : [b, a];
   }
@@ -56,7 +58,7 @@ function makeGen(o) {
       const g = R() < .5 ? mul(st.Nb) : plus(st.Nb);
       push({ t: 'gate', kind: 'moving', d: st.d, sides: [{ o: g }], amp: rr(2.6, 4), spd: rr(1.1, 1.8), ph: rr(0, 6) }); st.Nb = applyOp(st.Nb, g);
     } else if (U('charge') && r < .17) {
-      const start = -clamp(Math.round(st.Nb * 1.1 + 15), 15, 400), other = R() < .5 ? plus(st.Nb) : mul(st.Nb);
+      const start = -clamp(Math.round(st.Nm * 1.1 + 15), 15, 300), other = R() < .5 ? plus(st.Nb) : mul(st.Nb);
       const sides = [{ o: { op: '+', v: start, charge: true } }, { o: other }]; if (R() < .5) sides.reverse();
       push({ t: 'gate', kind: 'pair', d: st.d, sides }); st.Nb = applyOp(st.Nb, other); st.Nw = applyOp(st.Nw, { op: '+', v: start });
     } else if (U('cyclic') && r < .27) {
@@ -157,7 +159,7 @@ function makeGen(o) {
     },
     finish(L) {
       let endD, bossHp = 0, bossType = null;
-      if (U('boss') && o.mod !== 'noBoss') {
+      if (U('boss') && o.mod !== 'mp') {
         endD = st.d + 14; bossType = BOSS_ORDER[(L - 3) % BOSS_ORDER.length];
         bossHp = 2.6 * ne() * CONFIG.bossTime * hpS() * fm * (o.mod === 'bossOnly' ? 1.6 : 1);
         push({ t: 'boss', d: endD, hp: bossHp, refN: Math.max(10, st.Nb), type: bossType });
