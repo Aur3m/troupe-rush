@@ -3,13 +3,14 @@
    des opérations compte), score contre le chemin optimal avec retour à chaque rangée, série de choix parfaits qui accélère,
    visibilité limitée, murs-contraintes, portes de culture générale, puzzle du jour. Écarté : séparer la troupe en deux
    (casse la lecture en une seconde), classement en ligne et fantôme (nécessitent un serveur). */
-const MECHS = { fog: 'Visibilité limitée (3 rangées)', feedback: 'Retour « Parfait » / écart à l\u2019optimal', streak: 'Série parfaite qui accélère', walls: 'Murs-contraintes (« au moins N »)', quiz: 'Portes de culture générale', daily: 'Puzzle du jour (même pour tous)' };
-const LANES = [-4, 0, 4], ROWGAP = 20;
+const MECHS = { fog: 'Visibilité limitée (3 rangées)', feedback: 'Retour « Parfait » / écart à l\u2019optimal', streak: 'Série parfaite qui accélère', walls: 'Murs-contraintes (« au moins N »)', quiz: 'Portes de culture générale', quizmix: 'Culture générale combinée au calcul (la bonne réponse vaut +15, une fausse ×3)', daily: 'Puzzle du jour (même pour tous)' };
+const LANES = [-4, 0, 4], ROWGAP = 28;
 const Master = {
   opt: {}, rows: [], objs: [], ri: 0, lane: -1, streak: 0, maxStreak: 0, best: 0, qShown: null,
   mechsFor(L) { const m = { feedback: 1 }; if (L >= 2) m.streak = 1; if (L >= 3) m.fog = 1; if (L >= 4) m.walls = 1; if (L >= 5) m.quiz = 1; return m; },
   applyRow(row, l, N) {
     if (row.t === 'wall') return N >= row.req ? N : Math.ceil(N / 2);
+    if (row.t === 'quiz' && row.ops) return Math.min(999, applyOp(N, row.ops[l]));
     if (row.t === 'quiz') return l === row.right ? Math.min(999, N * 2) : Math.ceil(N / 2);
     return Math.min(999, applyOp(N, row.ops[l]));
   },
@@ -29,12 +30,14 @@ const Master = {
     const R = mulberry32(seed), rr = (a, b) => a + (b - a) * R(), pick = a => a[Math.floor(R() * a.length)], n = Math.min(11, 6 + L);
     const p5 = (a, b) => 5 * Math.round(rr(a, b) / 5);
     const op = () => { const r = R(); return r < .45 ? { op: '+', v: p5(5, 20) } : r < .63 ? { op: 'x', v: R() < .85 ? 2 : 3 } : r < .88 ? { op: '-', v: p5(5, 20) } : { op: '/', v: 2 }; };
-    const seen = SAVE.quizSeen || [], qs = QUIZ.filter(q => q.d <= Math.min(3, 1 + (L >> 2)));
+    const seen = SAVE.quizSeen || [], cats = !mechs.daily && SAVE.master && SAVE.master.cats, qs = QUIZ.filter(q => q.d <= Math.min(3, 1 + (L >> 2)) && (!cats || cats[q.c] !== false));
     let bestC = null;
     for (let tries = 0; tries < 80; tries++) {
       const rows = [];
       for (let i = 0; i < n; i++) {
-        if (mechs.quiz && i % 4 === 2) { const pool = mechs.daily ? qs : qs.filter(q => !seen.includes(q.id)); const q = pick(pool.length ? pool : qs), ans = [q.r, ...q.w].sort(() => R() - .5); rows.push({ t: 'quiz', q, ans, right: ans.indexOf(q.r) }); continue; }
+        if ((mechs.quiz || mechs.quizmix) && i % 4 === 2) { const pool = mechs.daily ? qs : qs.filter(q => !seen.includes(q.id)); const q = pick(pool.length ? pool : qs), ans = [q.r, ...q.w].sort(() => R() - .5), row = { t: 'quiz', q, ans, right: ans.indexOf(q.r) };
+          if (mechs.quizmix) { const wr = [{ op: 'x', v: 3 }, { op: '-', v: 10 }].sort(() => R() - .5); let k = 0; row.ops = ans.map((a, j) => j === row.right ? { op: '+', v: 15 } : wr[k++]); }
+          rows.push(row); continue; }
         let ops = [op(), op(), op()]; if (!ops.some(o => o.op === '+')) ops[Math.floor(R() * 3)] = { op: '+', v: p5(10, 40) }; if (!ops.some(o => o.op === 'x')) ops[Math.floor(R() * 3)] = { op: 'x', v: 2 };
         rows.push({ t: 'ops', ops });
         if (mechs.walls && i === n - 3) rows.push({ t: 'wall', req: 0 });
@@ -57,7 +60,12 @@ const Master = {
     const endD = 30 + g.rows.length * ROWGAP + 6;
     return { L, len: endD, items, endD, hpS: 1, theme: CONFIG.themes[(L + 2) % 5], bossType: null, endKind: null, master: true };
   },
-  start() { this.objs = []; this.ri = 0; this.lane = -1; this.streak = 0; this.maxStreak = 0; this.perfect = 0; G.N = 10; G.peakN = 10; syncCrowd(false); G.cnt.set(10); ENV.props.visible = true; },
+  pathKey() { return this.opt.daily ? 'daily' + today() : this.opt.labo ? null : 'M' + this.opt.L; },
+  start() {
+    this.path = []; const P = SAVE.master && SAVE.master.paths, k = this.pathKey(); this.ghostPath = P && k && P[k];
+    if (this.ghost) scene.remove(this.ghost); this.ghost = null;
+    if (this.ghostPath && !G.sim) { this.ghost = new THREE.Mesh(soldierGeo.pistol, new THREE.MeshBasicMaterial({ color: 0x7dd3ff, transparent: true, opacity: .55 })); this.ghost.scale.setScalar(2.2); scene.add(this.ghost); }
+    this.objs = []; this.ri = 0; this.lane = -1; this.streak = 0; this.maxStreak = 0; this.perfect = 0; G.N = 10; G.peakN = 10; syncCrowd(false); G.cnt.set(10); ENV.props.visible = true; },
   spawn(it) {
     const row = this.rows[it.i], o = { d: it.d, i: it.i, row, gates: [], labs: [] };
     if (row.t === 'wall') {
@@ -67,12 +75,13 @@ const Master = {
       const gr = grp(LANES[l], it.d), oo = row.t === 'quiz' ? { op: 'quiz' } : row.ops[l];
       const m = row.t === 'quiz' ? mysMat.clone() : gateMat(oo).clone(); m.userData.op = m.opacity;
       addMesh(bx(3.6, 2.6, .12), m, 0, 1.45, 0, gr); addMesh(bx(3.9, .2, .2), whiteMat, 0, 2.9, 0, gr);
-      o.gates.push({ g: gr, m }); o.labs.push(new Label(row.t === 'quiz' ? 'gate stat' : 'gate', row.t === 'quiz' ? row.ans[l] : opText(oo)));
+      o.gates.push({ g: gr, m }); o.labs.push(new Label(row.t === 'quiz' ? 'gate stat' : 'gate', row.t === 'quiz' ? row.ans[l] + (row.ops ? '\n' + opText(row.ops[l]) : '') : opText(oo)));
     }
     this.objs.push(o);
   },
   speedMul() { return this.mechs.streak ? 1 + .06 * Math.min(10, this.streak) : 1; },
   update(dt) {
+    if (this.ghost) { const gl = this.ghostPath[Math.min(this.ri, this.ghostPath.length - 1)]; this.gx = lerp(this.gx || 0, LANES[gl === undefined ? 1 : gl], Math.min(1, dt * 3)); this.ghost.position.set(this.gx, 0, -(G.d + G.R + 1.8)); }
     const reach = this.reach(this.lane), lo = LANES[reach[0]] - 1.6, hi = LANES[reach[reach.length - 1]] + 1.6;
     G.tx = clamp(G.tx, lo, hi); G.x = clamp(G.x, lo, hi);
     for (const o of this.objs) {
@@ -91,13 +100,14 @@ const Master = {
     const row = o.row, N = G.N;
     if (row.t === 'wall') {
       const after = this.applyRow(row, this.lane, N);
+      this.path.push(this.lane < 0 ? 1 : this.lane);
       if (after < N) { loseTroops(N - after); floatText('Mur : il en fallait ' + row.req, G.x, 2.6, G.d + 2, 'bad'); SFX.bad(); } else { floatText('Mur passé', G.x, 2.6, G.d + 2, 'good'); SFX.good(); }
       this.ri++; return;
     }
     const reach = this.reach(this.lane), l = reach.reduce((a, b) => Math.abs(LANES[b] - G.x) < Math.abs(LANES[a] - G.x) ? b : a, reach[0]);
     const vals = reach.map(k => this.bestFrom(this.rows, o.i + 1, k, this.applyRow(row, k, N))), best = Math.max(...vals), mine = vals[reach.indexOf(l)];
     const after = this.applyRow(row, l, N); if (after > N) addTroops(after - N); else loseTroops(N - after);
-    this.lane = l; this.ri = o.i + 1;
+    this.lane = l; this.ri = o.i + 1; this.path.push(l);
     if (row.t === 'quiz') {
       const ok = l === row.right; if (!G.sim) { const el = $('quiz'); el.textContent = (ok ? '✓ ' : '✗ ') + row.q.r; this.qAns = true; setTimeout(() => { el.classList.add('hide'); this.qAns = false; }, 1100); }
       if (!this.opt.daily) { SAVE.quizSeen = (SAVE.quizSeen || []).concat(row.q.id); const cat = QUIZ.filter(x => x.c === row.q.c); if (cat.every(x => SAVE.quizSeen.includes(x.id))) SAVE.quizSeen = SAVE.quizSeen.filter(id => QUIZ[id].c !== row.q.c); }
@@ -113,6 +123,8 @@ const Master = {
     const key = this.opt.daily ? 'daily' : this.opt.labo ? null : this.opt.L; let rec = false;
     if (key === 'daily') { const t = today(); if (!SAVE.master.daily[t] || pct > SAVE.master.daily[t]) { SAVE.master.daily = { [t]: pct }; rec = true; } }
     else if (key) { if (!SAVE.master.best[key] || pct > SAVE.master.best[key]) { SAVE.master.best[key] = pct; rec = true; } if (grade !== 'C' && key >= SAVE.master.lvl) SAVE.master.lvl = key + 1; }
+    if (rec && this.pathKey()) { SAVE.master.paths = SAVE.master.paths || {}; if (this.opt.daily) for (const k in SAVE.master.paths) if (k.startsWith('daily')) delete SAVE.master.paths[k]; SAVE.master.paths[this.pathKey()] = this.path; }
+    if (this.ghost) { scene.remove(this.ghost); this.ghost = null; }
     const coins = this.opt.labo ? 0 : Math.round(20 + 60 * pct * pct + 5 * this.maxStreak); SAVE.coins += coins; Store.save(SAVE);
     AN.ev('master_end', { L: this.opt.L, pct: Math.round(pct * 100), labo: !!this.opt.labo });
     G.result = { win: grade !== 'C', coins, master: { pct, grade, opt, greedy: this.opt.greedyN, rec } };
@@ -126,6 +138,9 @@ function masterPanel(body, card, cards) {
   SAVE.master = SAVE.master || { lvl: 1, best: {}, daily: {} };
   const t = document.createElement('div'); t.className = 'stats';
   t.innerHTML = 'Trois voies, une seule voie de décalage par rangée. Planifie ton chemin : (N+25)×3 bat N×3+25.<br>Score = ton effectif / le meilleur possible. S ≥ 99 %, A ≥ 95 %, B ≥ 85 %.'; body.appendChild(t);
+  const cw = document.createElement('div'); cw.className = 'row'; SAVE.master.cats = SAVE.master.cats || {};
+  for (const c in QCAT) { const b = document.createElement('button'); b.className = 'tab' + (SAVE.master.cats[c] !== false ? ' on' : ''); b.textContent = QCAT[c]; b.onclick = () => { SAVE.master.cats[c] = SAVE.master.cats[c] === false; if (Object.values(SAVE.master.cats).filter(v => v !== false).length === 0 && Object.keys(QCAT).every(k => SAVE.master.cats[k] === false)) SAVE.master.cats[c] = true; Store.save(SAVE); openPanel('master'); }; cw.appendChild(b); }
+  const ch = document.createElement('div'); ch.className = 'hint'; ch.textContent = 'Catégories de culture générale (le fantôme bleu rejoue ton meilleur chemin)'; body.appendChild(ch); body.appendChild(cw);
   const box = cards(), d = SAVE.master.daily[today()];
   box.appendChild(card('📅', 'Puzzle du jour', 'Le même pour tout le monde aujourd\u2019hui' + (d ? ' · ton record : ' + Math.round(d * 100) + ' %' : ''), 'Jouer', 'gold', () => startMaster({ L: 6, daily: 1, mechs: Object.assign(Master.mechsFor(6), { daily: 1 }) })));
   const teach = ['Apprendre la grille', 'Série parfaite', 'Brouillard', 'Murs-contraintes', 'Culture générale'];

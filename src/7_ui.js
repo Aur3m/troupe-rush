@@ -191,6 +191,7 @@ function openPanel(f, sub) {
   } else if (f === 'endless') {
     const t = document.createElement('div'); t.className = 'stats'; t.innerHTML = `Record : <b>${SAVE.endless.best}</b><br>Une course sans fin, de plus en plus rapide et dure.<br>Mini-boss tous les 300 m. Après 250 m, l\u2019usure grignote ta troupe : il faut sans cesse regagner des soldats.`; body.appendChild(t);
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer la course'; b.onclick = () => startLevel(Math.max(4, SAVE.level), 'endless'); body.appendChild(b);
+    const top = SAVE.endless.top || []; if (top.length) { const l = document.createElement('div'); l.className = 'stats'; l.style.fontSize = '14px'; l.innerHTML = '<b>Classement local</b><br>' + top.map((x, i) => `${i + 1}. ${x.s} pts · ${x.m} m · ${x.d.split('-').reverse().join('/')}`).join('<br>'); body.appendChild(l); }
   } else if (f === 'master') { masterPanel(body, card, cards);
   } else if (f === 'labo') { laboPanel(body);
   } else if (f === 'duel') {
@@ -209,6 +210,7 @@ function openPanel(f, sub) {
   showScreen('panel');
 }
 function showEnd() {
+  if (!G.result || G.mode !== 'end') return;
   const r = G.result, win = r.win, end = G.run === 'endless', mp = r.mp, ms = r.master, du = r.duel;
   $('eTitle').textContent = mp ? ['1er !', '2e', '3e', '4e'][mp.rank - 1] : end ? 'Fin de course' : win ? 'Victoire !' : 'Défaite';
   $('eNear').textContent = r.near || r.extra || '';

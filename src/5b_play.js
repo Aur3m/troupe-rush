@@ -264,7 +264,8 @@ function finishLevel(win) {
   G.mode = 'end'; const inc = 1 + SAVE.up.income * .15; let coins, key = false, xp = 0, extra = '';
   if (G.run === 'endless') {
     const score = Math.floor(G.d) + G.kills; coins = Math.round(score / 8 * inc) + G.runCoins; G.score = score;
-    if (score > SAVE.endless.best) { SAVE.endless.best = score; extra = 'Nouveau record !'; } xp = 8; AN.ev('endless_end', { score });
+    if (score > SAVE.endless.best) { SAVE.endless.best = score; extra = 'Nouveau record !'; }
+    SAVE.endless.top = (SAVE.endless.top || []).concat({ s: score, m: Math.floor(G.d), d: today() }).sort((a, b) => b.s - a.s).slice(0, 10); xp = 8; AN.ev('endless_end', { score });
   } else if (win) {
     coins = Math.round((10 + 5 * G.L + G.kills * .05 + G.bonus.start * .08) * G.bonus.mult * inc) + G.runCoins; xp = 10;
     if (G.run === 'level') {
