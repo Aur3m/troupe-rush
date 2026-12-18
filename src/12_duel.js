@@ -9,7 +9,7 @@ const TIPS = {
   roller: 'Évite le rouleau', hammer: 'Passe quand le marteau est loin', pit: 'Écarte-toi du trou', barrel: 'Tire sur le baril rouge : il explose sur les ennemis',
   e_bomber: 'Le Bombardier explose au contact : abats-le de loin', e_shield: 'Le Bouclier encaisse de face : les balles perçantes le traversent', e_shooter: 'Le Tireur tire de loin : esquive ses boules',
   e_flyer: 'Le Volant passe au-dessus des obstacles', e_flag: 'Abats le Porte-drapeau en premier : il renforce ses voisins', e_mini: 'Mini-boss : concentre ton tir',
-  atk: '⚔ Porte d\u2019attaque : le rival juste devant toi perd des soldats', elim: 'Au portique rouge, le dernier du classement est éliminé', steal: '🧲 Porte de vol : tu prends des soldats au rival juste devant', buy: 'Échange : sacrifie des soldats contre une unité qui compte au combat final',
+  atk: '⚔ Porte d\u2019attaque : le rival juste devant toi perd des soldats', gate3: 'Trois portes : compare-les toutes avant de choisir', wide: 'La route s\u2019élargit : 4 ou 5 portes, glisse loin sur les côtés', elim: 'Au portique rouge, le dernier du classement est éliminé', steal: '🧲 Porte de vol : tu prends des soldats au rival juste devant', buy: 'Échange : sacrifie des soldats contre une unité qui compte au combat final',
   wear: '☠ En mode infini, ta troupe s\u2019use : regagne des soldats sans arrêt',
   skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mgrid: 'Tu changes d\u2019une voie au plus par rangée. Vise une porte : ce qui grise juste après ne sera plus atteignable', mfog: 'Brouillard : tu ne vois que 3 rangées devant toi', mwall: 'Mur « au moins N » : arrive avec moins de N soldats et tu en perds la moitié', mquiz: 'Question : chaque porte est une réponse. Bonne ×2, mauvaise ÷2', mstreak: 'Série parfaite : la course accélère et rapporte plus de pièces',
 };
@@ -27,9 +27,10 @@ const Tips = {
     this.busy = 1; el.textContent = '💡 ' + s; el.classList.remove('hide'); this.t = setTimeout(() => this.next(), Math.min(6000, 2200 + 40 * s.length));
   },
   item(it) {
+    if (it.t === 'gate' && it.sides.length > 2) this.on(it.sides.length > 3 ? 'wide' : 'gate3');
     if (it.t === 'gate') { for (const s of it.sides) { const o = s.o; this.on(o.charge ? 'charge' : o.op === 'stat' ? 'stat' : o.op === 'lock' ? 'lock' : o.op === 'atk' ? 'atk' : o.op === 'steal' ? 'steal' : o.op === 'buy' ? 'buy' : it.kind === 'cyclic' ? 'cyclic' : ''); } return; }
     if (it.t === 'wave') { for (const e of it.enemies) if (e.type !== 'basic') this.on('e_' + e.type); this.on('wave'); return; }
-    if (it.t === 'mrow') { const r = Master.rows[it.i] || {}; if (it.i === 0) this.on('mgrid'); if (it.i === 1 && Master.mechs.fog) this.on('mfog'); if (r.t === 'wall') this.on('mwall'); if (r.t === 'quiz' && !r.ops) this.on('mquiz'); return; }
+    if (it.t === 'mrow') { const r = Master.rows[it.i] || {}; if (it.i === 0) this.on(Master.mechs.free ? 'mquiz' : 'mgrid'); if (it.i === 1 && Master.mechs.fog) this.on('mfog'); if (r.t === 'wall') this.on('mwall'); if (r.t === 'quiz' && !r.ops) this.on('mquiz'); return; }
     this.on(it.t);
   },
 };

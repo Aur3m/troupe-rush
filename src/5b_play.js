@@ -298,7 +298,9 @@ function updateRun(dt) {
   if (Tips.pend.length && G.mode === 'run') Tips.flush();
   G.time += dt; G.inv = Math.max(0, G.inv - dt); G.hero.rage = Math.max(0, G.hero.rage - dt);
   if (keys.l) G.tx -= CONFIG.steerSpeed * dt; if (keys.r) G.tx += CONFIG.steerSpeed * dt;
-  G.tx = clamp(G.tx, -HW + .8, HW - .8); G.x += (G.tx - G.x) * Math.min(1, dt * 14); G.x = clamp(G.x, -HW + .5, HW - .5);
+  let hT = HW; for (const g of G.gates) if (g.half > HW && g.d - G.d < 48 && G.d - g.d < 8) hT = Math.max(hT, g.half); // route élargie autour des rangées de 4-5 portes
+  G.half += (hT - G.half) * Math.min(1, dt * 2.5); const H = G.half;
+  G.tx = clamp(G.tx, -H + .8, H - .8); G.x += (G.tx - G.x) * Math.min(1, dt * 14); G.x = clamp(G.x, -H + .5, H - .5);
   if (G.mode === 'run' && G.run === 'master') {
     G.d += CONFIG.speed * .75 * Master.speedMul() * dt; spawnAhead(); Master.update(dt);
     if (G.N <= 0) finishLevel(false); else if (G.d > G.endD) Master.finish();

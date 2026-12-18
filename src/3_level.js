@@ -54,6 +54,15 @@ function makeGen(o) {
     if (a.op === b.op && a.v === b.v) b = minus(N);
     return R() < .5 ? [a, b] : [b, a];
   }
+  const doors = () => { const x = R(); return U('gate5') && x < .07 ? 5 : U('gate4') && x < .17 ? 4 : U('gate3') && x < .35 ? 3 : 2; };
+  function multi(n) { // n portes distinctes, au moins une bonne et une mauvaise
+    const N = st.Nb, out = [], seen = {}, add = o => { const k = o.op + o.v; if (!seen[k]) { seen[k] = 1; out.push(o); } };
+    add(plus(N)); add(N > 260 ? plus(N) : mul(N)); add(R() < .5 ? minus(N) : div());
+    for (let t = 0; out.length < n && t < 30; t++) add([plus, mul, minus, div][Math.floor(R() * 4)](N));
+    for (let v = 5; out.length < n; v += 5) add({ op: '+', v });
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+    return out;
+  }
   const best = ops => Math.max(...ops.map(x => x.op === 'stat' ? st.Nb : applyOp(st.Nb, x)));
   const worst = ops => Math.min(...ops.map(x => x.op === 'stat' ? st.Nw : applyOp(st.Nw, x)));
   // Nm : effectif attendu d'un joueur moyen (bon choix 72 % du temps), sert à dimensionner les ennemis
@@ -82,7 +91,9 @@ function makeGen(o) {
       const other = pair()[0], sides = [{ o: { op: '+', v: 0, mystery: true } }, { o: other }]; if (R() < .5) sides.reverse();
       push({ t: 'gate', kind: 'pair', d: st.d, sides }); st.Nb = Math.max(best([other]), st.Nb + 10); st.Nw = Math.min(worst([other]), Math.ceil(st.Nw / 2));
     } else {
-      const [a, b] = pair(); push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]);
+      const n = doors();
+      if (n > 2) { const ops = multi(n); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(o => ({ o })), half: n > 3 ? HW + (n - 3) * 2.2 : HW }); st.Nb = best(ops); st.Nw = worst(ops); }
+      else { const [a, b] = pair(); push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]); }
     }
   }
   const enemyHp = () => o.endless ? Math.max(2, .9 * threat()) : Math.max(2, CONFIG.enemyHp * ne() * hpS());

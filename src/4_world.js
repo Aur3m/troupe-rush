@@ -21,7 +21,7 @@ function addMesh(geom, m, x, y, d, parent) { const o = new THREE.Mesh(geom, m); 
 function grp(x, d) { const g = new THREE.Group(); g.position.set(x, 0, -d); G.world.add(g); return g; }
 
 function newRunState() {
-  Object.assign(G, { d: 0, x: 0, tx: 0, y: 0, yT: 0, time: 0, kills: 0, runCoins: 0, fireT: 0, spin: 0, clash: null, bossHold: false, inv: 0, recT: 0, sq: 1, slowT: 0,
+  Object.assign(G, { half: HW, d: 0, x: 0, tx: 0, y: 0, yT: 0, time: 0, kills: 0, runCoins: 0, fireT: 0, spin: 0, clash: null, bossHold: false, inv: 0, recT: 0, sq: 1, slowT: 0,
     bonus: null, result: null, combo: 0, revived: false, camLift: 0, clashLeft: 0, evo: false, Wc: null, pw: {}, deathCause: '', wup: { dmg: 0, rate: 0, proj: 0, range: 0 } });
   G.hero = { charge: 0, rage: 0, uses: 0 };
   G.weapon = SAVE.weapons[SAVE.equip] ? SAVE.equip : 'pistol';
@@ -93,8 +93,9 @@ function gateMat(o) { return o.op === 'buy' ? statMat : o.mystery || o.hidden ? 
 const chargeMat = tmat(0xff8a1a, .5), atkMat = tmat(0xd04dff, .5);
 function makeGate(it) {
   const g = { d: it.d, kind: it.kind, sides: [], done: false, amp: it.amp, spd: it.spd, ph: it.ph, per: it.per };
+  const n = it.sides.length, half = it.half || HW, dw = 2 * half / n; g.half = half; // 2 à 5 portes ; au-delà de 3, la route s'élargit
   it.sides.forEach((s, i) => {
-    const w = it.kind === 'moving' ? s.w || 3.6 : HW - .2, x = it.kind === 'moving' ? 0 : (i === 0 ? -HW / 2 : HW / 2);
+    const w = it.kind === 'moving' ? s.w || 3.6 : dw - .2, x = it.kind === 'moving' ? 0 : -half + (i + .5) * dw;
     const o = JSON.parse(JSON.stringify(s.o)), gr = grp(x, it.d);
     const panel = addMesh(bx(w - .35, 2.6, .12), gateMat(o), 0, 1.45, 0, gr);
     for (const sx of [-1, 1]) addMesh(cy(.13, .13, 3, 8), o.charge ? mat(0xff8a1a) : whiteMat, sx * (w / 2 - .1), 1.5, 0, gr);
@@ -108,7 +109,7 @@ function makeGate(it) {
     const lab = new Label(gateLabelCls(o), o.charge ? '🎯 ' + opText(o) : opText(o));
     g.sides.push({ x, w, o, g: gr, panel, ring, lab, pulse: 0 });
   });
-  if (it.kind !== 'moving') addMesh(bx(.35, 1.3, 3.4), mat(0xe8e8e8), 0, .65, it.d);
+  if (it.kind !== 'moving') for (let k = 1; k < n; k++) addMesh(bx(.35, 1.3, 3.4), mat(0xe8e8e8), -half + k * dw, .65, it.d);
   G.gates.push(g);
 }
 function makeCrate(it) {

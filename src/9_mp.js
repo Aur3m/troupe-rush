@@ -53,8 +53,8 @@ const MP = {
       if (!b.alive) continue;
       switch (it.t) {
         case 'gate': {
-          const v = it.sides.map(s => this.value(s.o, b.N, b)); let i = v.length > 1 && v[1] > v[0] ? 1 : 0;
-          if (v.length > 1) { const rel = Math.min(v[0], v[1]) / Math.max(v[0], v[1]); if (Math.random() < Math.min(.5, (1 - b.p) * rel * rel * 1.6)) i = 1 - i; }
+          const v = it.sides.map(s => this.value(s.o, b.N, b)), ord = v.map((_, k) => k).sort((x, y) => v[y] - v[x]); let i = ord[0];
+          if (v.length > 1) { const rel = Math.max(0, v[ord[1]]) / Math.max(.1, v[ord[0]]); if (Math.random() < Math.min(.5, (1 - b.p) * rel * rel * 1.6)) i = ord[1]; }
           else if (Math.random() > b.p) break;
           const o = it.sides[i].o;
           if (o.op === 'atk') this.attack(b, o.v);

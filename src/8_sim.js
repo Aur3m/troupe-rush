@@ -17,8 +17,8 @@ const Sim = {
     const g = G.gates.find(g => !g.done && ahead(g, 0, 24));
     if (g) {
       if (g.kind === 'moving') { G.tx = g.sides[0].x; return; }
-      if (g.botPick === undefined) { const v = g.sides.map(s => Math.max(.1, sideValue(s.o, G.N))), best = v[0] >= v[1] ? 0 : 1, rel = Math.min(v[0], v[1]) / Math.max(v[0], v[1]); g.botPick = Math.random() < Math.min(.5, (1 - pf.p) * rel * rel * 1.6) ? 1 - best : best; } // les erreurs humaines portent surtout sur les choix serrés
-      G.tx = g.botPick ? 3 : -3; return;
+      if (g.botPick === undefined) { const v = g.sides.map(s => Math.max(.1, sideValue(s.o, G.N))), ord = v.map((_, k) => k).sort((a, b) => v[b] - v[a]), rel = v[ord[1]] / v[ord[0]]; g.botPick = Math.random() < Math.min(.5, (1 - pf.p) * rel * rel * 1.6) ? ord[1] : ord[0]; }
+      G.tx = g.sides[g.botPick].x; return;
     }
     const tgt = [].concat(G.cages, G.crates, G.cbarrels).filter(c => c.alive && ahead(c, 0, 26)).sort((a, b) => a.d - b.d)[0];
     if (tgt) { G.tx = tgt.x; return; }

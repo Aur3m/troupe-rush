@@ -210,13 +210,14 @@ function buildEnv(theme) {
 }
 function updateEnv() {
   const z = -(G.d + 60); ENV.ground.position.z = z; ENV.road.position.z = z; for (const e of ENV.edges) e.position.z = z;
+  const hw = G.half || HW; ENV.road.scale.x = hw / HW; ENV.edges[0].position.x = -(hw + .1); ENV.edges[1].position.x = hw + .1;
   const base = Math.floor(G.d / 7) * 7 - 21;
   for (let i = 0; i < 30; i++) { D.position.set(0, .01, -(base + i * 7)); D.rotation.set(0, 0, 0); D.scale.set(1, 1, 1); D.updateMatrix(); ENV.dash.setMatrixAt(i, D.matrix); }
   ENV.dash.instanceMatrix.needsUpdate = true;
   if (Math.abs(G.d - ENV.lastD) < 1) return; ENV.lastD = G.d;
   ENV.pd.forEach((p, i) => {
     while (p.d < G.d - 30) p.d += ENV.span; while (p.d > G.d - 30 + ENV.span) p.d -= ENV.span;
-    D.position.set(p.x, 0, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.sc, p.sy, p.sc); D.updateMatrix(); ENV.props.setMatrixAt(i, D.matrix);
+    D.position.set(p.x + Math.sign(p.x) * (hw - HW), 0, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.sc, p.sy, p.sc); D.updateMatrix(); ENV.props.setMatrixAt(i, D.matrix);
   });
   ENV.props.instanceMatrix.needsUpdate = true;
 }

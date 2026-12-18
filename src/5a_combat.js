@@ -167,11 +167,11 @@ function sideValue(o, N) { if (o.op === 'atk' || o.op === 'steal') { const t = M
 function passGate(g) {
   g.done = true; let side = null;
   if (g.kind === 'moving') { const s = g.sides[0]; if (Math.abs(G.x - s.x) < s.w / 2 + .3) side = s; }
-  else side = G.x < 0 ? g.sides[0] : g.sides[1];
+  else side = g.sides.reduce((a, s) => Math.abs(G.x - s.x) < Math.abs(G.x - a.x) ? s : a);
   for (const s of g.sides) if (s !== side) { s.g.visible = false; s.lab.hide(); s.dead = true; }
   if (!side) { G.combo = 0; return; }
   const other = g.sides.find(s => s !== side);
-  const goodChoice = !other || sideValue(side.o, G.N) >= sideValue(other.o, G.N);
+  const goodChoice = g.sides.every(s => s === side || sideValue(side.o, G.N) >= sideValue(s.o, G.N));
   let o = side.o;
   if (o.mystery) { const r = Math.random(); o = r < .3 ? { op: 'x', v: 2 } : r < .55 ? { op: '+', v: 5 * Math.ceil(Math.random() * 6) } : r < .8 ? { op: '-', v: 5 * Math.ceil(Math.random() * 4) } : { op: '/', v: 2 }; }
   let good = true;

@@ -42,7 +42,7 @@ function renderEntities(dt) {
 }
 function updateCamera(dt) {
   G.Rs += (G.R - G.Rs) * Math.min(1, dt * 3);
-  const R = G.Rs, h = 7.6 + R * 1.15 + (G.camLift || 0), back = 10.5 + R * 1.35 + (G.boss && G.boss.active && !G.boss.dead ? 2 : 0);
+  const R = G.Rs, wd = (G.half || HW) - HW, h = 7.6 + R * 1.15 + (G.camLift || 0) + wd * 1.3, back = 10.5 + R * 1.35 + wd * .8 + (G.boss && G.boss.active && !G.boss.dead ? 2 : 0);
   G.camX += (G.x * .5 - G.camX) * Math.min(1, dt * 5);
   G.camY += (G.y + h - G.camY) * Math.min(1, dt * 4);
   let sx = 0, sy = 0;
@@ -72,7 +72,7 @@ const hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
 function updateHUD() {
   if (G.mode === 'menu' || !G.plan || G.sim) return;
-  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : G.run === 'mp' ? '👑 Battle royale' : G.run === 'duel' ? '🤺 Duel' : G.run === 'master' ? '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L) : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
+  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : G.run === 'mp' ? '👑 Battle royale' : G.run === 'duel' ? '🤺 Duel' : G.run === 'master' ? (Master.opt.cg ? (Master.opt.cg === 'pure' ? '📚 Culture G' : '🧮 Mixte') : '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L)) : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
   const p = G.run === 'endless' ? (G.d % 450) / 450 : clamp(G.d / G.endD, 0, 1); if (Math.abs((hudCache.prog || 0) - p) > .004) { hudCache.prog = p; $('prog').firstElementChild.style.width = (p * 100).toFixed(1) + '%'; }
   const sk = $('skill'), on = heroOn() && G.run !== 'master';
   sk.classList.toggle('hide', !on);
@@ -218,7 +218,7 @@ function showEnd() {
   $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
   if (mp) $('eStats').innerHTML = mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.txt || fmtN(x.N)}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
   if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
-  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
+  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = ms.quiz ? `Bonnes réponses <b>${ms.quiz[0]} / ${ms.quiz[1]}</b><br>Soldats <b>${fmtN(G.N)}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : '') : `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
   $('eGoal').textContent = ms ? '' : nextGoal();
   const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv ? 'Niveau suivant : ' + nv : '';
   $('bNext').textContent = du ? 'Rejouer' : ms ? (win && !Master.opt.labo && !Master.opt.daily ? 'Niveau suivant' : 'Rejouer') : end || mp ? 'Rejouer' : win ? (G.run === 'level' ? 'Niveau suivant' : 'Menu') : 'Réessayer';
@@ -243,7 +243,7 @@ for (const b of $('emotes').children) { b.onpointerdown = e => e.stopPropagation
 $('bReroll').onclick = () => Platform.showRewarded(() => { dealPerks(); $('bReroll').classList.add('hide'); });
 $('bNext').onclick = () => {
   SFX.click(); const r = G.result;
-  if (G.run === 'master') return startMaster(r && r.win && !Master.opt.labo && !Master.opt.daily ? { L: G.L + 1 } : Master.opt);
+  if (G.run === 'master') return startMaster(r && r.win && !Master.opt.labo && !Master.opt.daily && !Master.opt.cg ? { L: G.L + 1 } : Master.opt);
   if (G.run === 'endless' || G.run === 'mp' || G.run === 'duel') return startLevel(G.run === 'endless' ? G.L : MP.lvl(), G.run);
   if (r && r.win && G.run === 'level') return Platform.showMidgame(() => startLevel(SAVE.level));
   if (r && r.win) return goMenu();
@@ -262,7 +262,7 @@ wrap.addEventListener('pointerdown', e => {
   SFX.init(); drag = { x: e.clientX, tx: G.tx, id: e.pointerId };
   if (G.mode === 'run' && !G.dragged) { G.dragged = true; $('hand').classList.add('hide'); }
 });
-window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; G.tx = clamp(drag.tx + (e.clientX - drag.x) / VW * HW * 2.6, -HW + .8, HW - .8); });
+window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; G.tx = clamp(drag.tx + (e.clientX - drag.x) / VW * HW * 2.6, -G.half + .8, G.half - .8); });
 const endDrag = () => { drag = null; };
 window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
 window.addEventListener('keydown', e => {

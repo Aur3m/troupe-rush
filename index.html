@@ -316,6 +316,7 @@ const FEATURES = {
   barracks:{ lvl: 9,  icon: '🏰', name: 'Caserne' },  road:   { lvl: 10, icon: '🏁', name: 'Route' },
 };
 const INTRO = { // niveau d'apparition des éléments de partie
+  gate3: 7, gate4: 12, gate5: 18,
   crate: 2, xbarrel: 2, perk: 3, boss: 3, runner: 3, charge: 3, cage: 4, stat: 5, cbarrel: 5, saw: 5, mystery: 5,
   bomber: 6, cyclic: 6, bar: 6, power: 7, tank: 7, moving: 7, shield: 8, wall: 8, castle: 8, shooter: 9, lock: 9, pit: 9,
   rival: 10, flyer: 11, roller: 11, hammer: 11, tower: 12, flag: 13, bridge: 13, mini: 14, conv: 14, chain: 15, slider: 15,
@@ -679,13 +680,14 @@ function buildEnv(theme) {
 }
 function updateEnv() {
   const z = -(G.d + 60); ENV.ground.position.z = z; ENV.road.position.z = z; for (const e of ENV.edges) e.position.z = z;
+  const hw = G.half || HW; ENV.road.scale.x = hw / HW; ENV.edges[0].position.x = -(hw + .1); ENV.edges[1].position.x = hw + .1;
   const base = Math.floor(G.d / 7) * 7 - 21;
   for (let i = 0; i < 30; i++) { D.position.set(0, .01, -(base + i * 7)); D.rotation.set(0, 0, 0); D.scale.set(1, 1, 1); D.updateMatrix(); ENV.dash.setMatrixAt(i, D.matrix); }
   ENV.dash.instanceMatrix.needsUpdate = true;
   if (Math.abs(G.d - ENV.lastD) < 1) return; ENV.lastD = G.d;
   ENV.pd.forEach((p, i) => {
     while (p.d < G.d - 30) p.d += ENV.span; while (p.d > G.d - 30 + ENV.span) p.d -= ENV.span;
-    D.position.set(p.x, 0, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.sc, p.sy, p.sc); D.updateMatrix(); ENV.props.setMatrixAt(i, D.matrix);
+    D.position.set(p.x + Math.sign(p.x) * (hw - HW), 0, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.sc, p.sy, p.sc); D.updateMatrix(); ENV.props.setMatrixAt(i, D.matrix);
   });
   ENV.props.instanceMatrix.needsUpdate = true;
 }
@@ -747,6 +749,15 @@ function makeGen(o) {
     if (a.op === b.op && a.v === b.v) b = minus(N);
     return R() < .5 ? [a, b] : [b, a];
   }
+  const doors = () => { const x = R(); return U('gate5') && x < .07 ? 5 : U('gate4') && x < .17 ? 4 : U('gate3') && x < .35 ? 3 : 2; };
+  function multi(n) { // n portes distinctes, au moins une bonne et une mauvaise
+    const N = st.Nb, out = [], seen = {}, add = o => { const k = o.op + o.v; if (!seen[k]) { seen[k] = 1; out.push(o); } };
+    add(plus(N)); add(N > 260 ? plus(N) : mul(N)); add(R() < .5 ? minus(N) : div());
+    for (let t = 0; out.length < n && t < 30; t++) add([plus, mul, minus, div][Math.floor(R() * 4)](N));
+    for (let v = 5; out.length < n; v += 5) add({ op: '+', v });
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+    return out;
+  }
   const best = ops => Math.max(...ops.map(x => x.op === 'stat' ? st.Nb : applyOp(st.Nb, x)));
   const worst = ops => Math.min(...ops.map(x => x.op === 'stat' ? st.Nw : applyOp(st.Nw, x)));
   // Nm : effectif attendu d'un joueur moyen (bon choix 72 % du temps), sert à dimensionner les ennemis
@@ -775,7 +786,9 @@ function makeGen(o) {
       const other = pair()[0], sides = [{ o: { op: '+', v: 0, mystery: true } }, { o: other }]; if (R() < .5) sides.reverse();
       push({ t: 'gate', kind: 'pair', d: st.d, sides }); st.Nb = Math.max(best([other]), st.Nb + 10); st.Nw = Math.min(worst([other]), Math.ceil(st.Nw / 2));
     } else {
-      const [a, b] = pair(); push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]);
+      const n = doors();
+      if (n > 2) { const ops = multi(n); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(o => ({ o })), half: n > 3 ? HW + (n - 3) * 2.2 : HW }); st.Nb = best(ops); st.Nw = worst(ops); }
+      else { const [a, b] = pair(); push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]); }
     }
   }
   const enemyHp = () => o.endless ? Math.max(2, .9 * threat()) : Math.max(2, CONFIG.enemyHp * ne() * hpS());
@@ -932,7 +945,7 @@ function addMesh(geom, m, x, y, d, parent) { const o = new THREE.Mesh(geom, m); 
 function grp(x, d) { const g = new THREE.Group(); g.position.set(x, 0, -d); G.world.add(g); return g; }
 
 function newRunState() {
-  Object.assign(G, { d: 0, x: 0, tx: 0, y: 0, yT: 0, time: 0, kills: 0, runCoins: 0, fireT: 0, spin: 0, clash: null, bossHold: false, inv: 0, recT: 0, sq: 1, slowT: 0,
+  Object.assign(G, { half: HW, d: 0, x: 0, tx: 0, y: 0, yT: 0, time: 0, kills: 0, runCoins: 0, fireT: 0, spin: 0, clash: null, bossHold: false, inv: 0, recT: 0, sq: 1, slowT: 0,
     bonus: null, result: null, combo: 0, revived: false, camLift: 0, clashLeft: 0, evo: false, Wc: null, pw: {}, deathCause: '', wup: { dmg: 0, rate: 0, proj: 0, range: 0 } });
   G.hero = { charge: 0, rage: 0, uses: 0 };
   G.weapon = SAVE.weapons[SAVE.equip] ? SAVE.equip : 'pistol';
@@ -1004,8 +1017,9 @@ function gateMat(o) { return o.op === 'buy' ? statMat : o.mystery || o.hidden ? 
 const chargeMat = tmat(0xff8a1a, .5), atkMat = tmat(0xd04dff, .5);
 function makeGate(it) {
   const g = { d: it.d, kind: it.kind, sides: [], done: false, amp: it.amp, spd: it.spd, ph: it.ph, per: it.per };
+  const n = it.sides.length, half = it.half || HW, dw = 2 * half / n; g.half = half; // 2 à 5 portes ; au-delà de 3, la route s'élargit
   it.sides.forEach((s, i) => {
-    const w = it.kind === 'moving' ? s.w || 3.6 : HW - .2, x = it.kind === 'moving' ? 0 : (i === 0 ? -HW / 2 : HW / 2);
+    const w = it.kind === 'moving' ? s.w || 3.6 : dw - .2, x = it.kind === 'moving' ? 0 : -half + (i + .5) * dw;
     const o = JSON.parse(JSON.stringify(s.o)), gr = grp(x, it.d);
     const panel = addMesh(bx(w - .35, 2.6, .12), gateMat(o), 0, 1.45, 0, gr);
     for (const sx of [-1, 1]) addMesh(cy(.13, .13, 3, 8), o.charge ? mat(0xff8a1a) : whiteMat, sx * (w / 2 - .1), 1.5, 0, gr);
@@ -1019,7 +1033,7 @@ function makeGate(it) {
     const lab = new Label(gateLabelCls(o), o.charge ? '🎯 ' + opText(o) : opText(o));
     g.sides.push({ x, w, o, g: gr, panel, ring, lab, pulse: 0 });
   });
-  if (it.kind !== 'moving') addMesh(bx(.35, 1.3, 3.4), mat(0xe8e8e8), 0, .65, it.d);
+  if (it.kind !== 'moving') for (let k = 1; k < n; k++) addMesh(bx(.35, 1.3, 3.4), mat(0xe8e8e8), -half + k * dw, .65, it.d);
   G.gates.push(g);
 }
 function makeCrate(it) {
@@ -1417,11 +1431,11 @@ function sideValue(o, N) { if (o.op === 'atk' || o.op === 'steal') { const t = M
 function passGate(g) {
   g.done = true; let side = null;
   if (g.kind === 'moving') { const s = g.sides[0]; if (Math.abs(G.x - s.x) < s.w / 2 + .3) side = s; }
-  else side = G.x < 0 ? g.sides[0] : g.sides[1];
+  else side = g.sides.reduce((a, s) => Math.abs(G.x - s.x) < Math.abs(G.x - a.x) ? s : a);
   for (const s of g.sides) if (s !== side) { s.g.visible = false; s.lab.hide(); s.dead = true; }
   if (!side) { G.combo = 0; return; }
   const other = g.sides.find(s => s !== side);
-  const goodChoice = !other || sideValue(side.o, G.N) >= sideValue(other.o, G.N);
+  const goodChoice = g.sides.every(s => s === side || sideValue(side.o, G.N) >= sideValue(s.o, G.N));
   let o = side.o;
   if (o.mystery) { const r = Math.random(); o = r < .3 ? { op: 'x', v: 2 } : r < .55 ? { op: '+', v: 5 * Math.ceil(Math.random() * 6) } : r < .8 ? { op: '-', v: 5 * Math.ceil(Math.random() * 4) } : { op: '/', v: 2 }; }
   let good = true;
@@ -1842,7 +1856,9 @@ function updateRun(dt) {
   if (Tips.pend.length && G.mode === 'run') Tips.flush();
   G.time += dt; G.inv = Math.max(0, G.inv - dt); G.hero.rage = Math.max(0, G.hero.rage - dt);
   if (keys.l) G.tx -= CONFIG.steerSpeed * dt; if (keys.r) G.tx += CONFIG.steerSpeed * dt;
-  G.tx = clamp(G.tx, -HW + .8, HW - .8); G.x += (G.tx - G.x) * Math.min(1, dt * 14); G.x = clamp(G.x, -HW + .5, HW - .5);
+  let hT = HW; for (const g of G.gates) if (g.half > HW && g.d - G.d < 48 && G.d - g.d < 8) hT = Math.max(hT, g.half); // route élargie autour des rangées de 4-5 portes
+  G.half += (hT - G.half) * Math.min(1, dt * 2.5); const H = G.half;
+  G.tx = clamp(G.tx, -H + .8, H - .8); G.x += (G.tx - G.x) * Math.min(1, dt * 14); G.x = clamp(G.x, -H + .5, H - .5);
   if (G.mode === 'run' && G.run === 'master') {
     G.d += CONFIG.speed * .75 * Master.speedMul() * dt; spawnAhead(); Master.update(dt);
     if (G.N <= 0) finishLevel(false); else if (G.d > G.endD) Master.finish();
@@ -2050,7 +2066,7 @@ function renderEntities(dt) {
 }
 function updateCamera(dt) {
   G.Rs += (G.R - G.Rs) * Math.min(1, dt * 3);
-  const R = G.Rs, h = 7.6 + R * 1.15 + (G.camLift || 0), back = 10.5 + R * 1.35 + (G.boss && G.boss.active && !G.boss.dead ? 2 : 0);
+  const R = G.Rs, wd = (G.half || HW) - HW, h = 7.6 + R * 1.15 + (G.camLift || 0) + wd * 1.3, back = 10.5 + R * 1.35 + wd * .8 + (G.boss && G.boss.active && !G.boss.dead ? 2 : 0);
   G.camX += (G.x * .5 - G.camX) * Math.min(1, dt * 5);
   G.camY += (G.y + h - G.camY) * Math.min(1, dt * 4);
   let sx = 0, sy = 0;
@@ -2080,7 +2096,7 @@ const hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
 function updateHUD() {
   if (G.mode === 'menu' || !G.plan || G.sim) return;
-  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : G.run === 'mp' ? '👑 Battle royale' : G.run === 'duel' ? '🤺 Duel' : G.run === 'master' ? '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L) : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
+  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : G.run === 'mp' ? '👑 Battle royale' : G.run === 'duel' ? '🤺 Duel' : G.run === 'master' ? (Master.opt.cg ? (Master.opt.cg === 'pure' ? '📚 Culture G' : '🧮 Mixte') : '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L)) : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
   const p = G.run === 'endless' ? (G.d % 450) / 450 : clamp(G.d / G.endD, 0, 1); if (Math.abs((hudCache.prog || 0) - p) > .004) { hudCache.prog = p; $('prog').firstElementChild.style.width = (p * 100).toFixed(1) + '%'; }
   const sk = $('skill'), on = heroOn() && G.run !== 'master';
   sk.classList.toggle('hide', !on);
@@ -2226,7 +2242,7 @@ function showEnd() {
   $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
   if (mp) $('eStats').innerHTML = mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.txt || fmtN(x.N)}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
   if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
-  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
+  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = ms.quiz ? `Bonnes réponses <b>${ms.quiz[0]} / ${ms.quiz[1]}</b><br>Soldats <b>${fmtN(G.N)}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : '') : `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
   $('eGoal').textContent = ms ? '' : nextGoal();
   const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv ? 'Niveau suivant : ' + nv : '';
   $('bNext').textContent = du ? 'Rejouer' : ms ? (win && !Master.opt.labo && !Master.opt.daily ? 'Niveau suivant' : 'Rejouer') : end || mp ? 'Rejouer' : win ? (G.run === 'level' ? 'Niveau suivant' : 'Menu') : 'Réessayer';
@@ -2251,7 +2267,7 @@ for (const b of $('emotes').children) { b.onpointerdown = e => e.stopPropagation
 $('bReroll').onclick = () => Platform.showRewarded(() => { dealPerks(); $('bReroll').classList.add('hide'); });
 $('bNext').onclick = () => {
   SFX.click(); const r = G.result;
-  if (G.run === 'master') return startMaster(r && r.win && !Master.opt.labo && !Master.opt.daily ? { L: G.L + 1 } : Master.opt);
+  if (G.run === 'master') return startMaster(r && r.win && !Master.opt.labo && !Master.opt.daily && !Master.opt.cg ? { L: G.L + 1 } : Master.opt);
   if (G.run === 'endless' || G.run === 'mp' || G.run === 'duel') return startLevel(G.run === 'endless' ? G.L : MP.lvl(), G.run);
   if (r && r.win && G.run === 'level') return Platform.showMidgame(() => startLevel(SAVE.level));
   if (r && r.win) return goMenu();
@@ -2270,7 +2286,7 @@ wrap.addEventListener('pointerdown', e => {
   SFX.init(); drag = { x: e.clientX, tx: G.tx, id: e.pointerId };
   if (G.mode === 'run' && !G.dragged) { G.dragged = true; $('hand').classList.add('hide'); }
 });
-window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; G.tx = clamp(drag.tx + (e.clientX - drag.x) / VW * HW * 2.6, -HW + .8, HW - .8); });
+window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; G.tx = clamp(drag.tx + (e.clientX - drag.x) / VW * HW * 2.6, -G.half + .8, G.half - .8); });
 const endDrag = () => { drag = null; };
 window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
 window.addEventListener('keydown', e => {
@@ -2376,8 +2392,8 @@ const MP = {
       if (!b.alive) continue;
       switch (it.t) {
         case 'gate': {
-          const v = it.sides.map(s => this.value(s.o, b.N, b)); let i = v.length > 1 && v[1] > v[0] ? 1 : 0;
-          if (v.length > 1) { const rel = Math.min(v[0], v[1]) / Math.max(v[0], v[1]); if (Math.random() < Math.min(.5, (1 - b.p) * rel * rel * 1.6)) i = 1 - i; }
+          const v = it.sides.map(s => this.value(s.o, b.N, b)), ord = v.map((_, k) => k).sort((x, y) => v[y] - v[x]); let i = ord[0];
+          if (v.length > 1) { const rel = Math.max(0, v[ord[1]]) / Math.max(.1, v[ord[0]]); if (Math.random() < Math.min(.5, (1 - b.p) * rel * rel * 1.6)) i = ord[1]; }
           else if (Math.random() > b.p) break;
           const o = it.sides[i].o;
           if (o.op === 'atk') this.attack(b, o.v);
@@ -2779,7 +2795,7 @@ const Master = {
     if (row.t === 'quiz') return l === row.right ? Math.min(99999, N * 2) : Math.ceil(N / 2);
     return applyOp(N, row.ops[l], 99999);
   },
-  reach(lane) { return lane < 0 ? [0, 1, 2] : [lane - 1, lane, lane + 1].filter(l => l >= 0 && l < 3); },
+  reach(lane) { return lane < 0 || (this.mechs && this.mechs.free) ? [0, 1, 2] : [lane - 1, lane, lane + 1].filter(l => l >= 0 && l < 3); },
   memo: new WeakMap(),
   bestFrom(rows, i, lane, N) { // programmation dynamique sur (rangée, voie, effectif), effectif plafonné à 999
     if (i >= rows.length) return N;
@@ -2792,7 +2808,7 @@ const Master = {
   },
   greedy(rows, N0) { let N = N0, lane = -1; for (const r of rows) { if (r.t === 'wall') { N = this.applyRow(r, lane, N); continue; } let bl = -1, bv = -1; for (const l of this.reach(lane)) { const v = this.applyRow(r, l, N); if (v > bv) { bv = v; bl = l; } } N = bv; lane = bl; } return N; },
   genRows(seed, mechs, L, depth) {
-    const R = mulberry32(seed), rr = (a, b) => a + (b - a) * R(), pick = a => a[Math.floor(R() * a.length)], n = Math.min(11, 6 + L);
+    const R = mulberry32(seed), rr = (a, b) => a + (b - a) * R(), pick = a => a[Math.floor(R() * a.length)], n = mechs.quizOnly ? 10 : Math.min(11, 6 + L);
     const p5 = (a, b) => 5 * Math.round(rr(a, b) / 5);
     const op = () => { const r = R(); return r < .45 ? { op: '+', v: p5(5, 20) } : r < .63 ? { op: 'x', v: R() < .85 ? 2 : 3 } : r < .88 ? { op: '-', v: p5(5, 20) } : { op: '/', v: 2 }; };
     const seen = SAVE.quizSeen || [], cats = !mechs.daily && SAVE.master && SAVE.master.cats, qs = QUIZ.filter(q => q.d <= Math.min(3, 1 + (L >> 2)) && (!cats || cats[q.c] !== false));
@@ -2800,7 +2816,8 @@ const Master = {
     for (let tries = 0; tries < 80; tries++) {
       const rows = [];
       for (let i = 0; i < n; i++) {
-        if ((mechs.quiz || mechs.quizmix) && i % 4 === 2) { const pool = mechs.daily ? qs : qs.filter(q => !seen.includes(q.id)); const q = pick(pool.length ? pool : qs), ans = [q.r, ...q.w].sort(() => R() - .5), row = { t: 'quiz', q, ans, right: ans.indexOf(q.r) };
+        if (mechs.quizOnly || ((mechs.quiz || mechs.quizmix) && (mechs.mix ? i % 2 === 1 : i % 4 === 2))) { const dd = mechs.quizOnly ? (i < 4 ? 1 : i < 7 ? 2 : 3) : 0, used = rows.filter(r => r.q).map(r => r.q.id);
+          let pool = (mechs.daily ? qs : qs.filter(q => !seen.includes(q.id))).filter(q => (!dd || q.d === dd) && !used.includes(q.id)); if (!pool.length) pool = qs.filter(q => !used.includes(q.id)); const q = pick(pool.length ? pool : qs), ans = [q.r, ...q.w].sort(() => R() - .5), row = { t: 'quiz', q, ans, right: ans.indexOf(q.r) };
           if (mechs.quizmix) { const wr = [{ op: 'x', v: 3 }, { op: '-', v: 10 }].sort(() => R() - .5); let k = 0; row.ops = ans.map((a, j) => j === row.right ? { op: '+', v: 15 } : wr[k++]); }
           rows.push(row); continue; }
         let ops = [op(), op(), op()]; if (!ops.some(o => o.op === '+')) ops[Math.floor(R() * 3)] = { op: '+', v: p5(10, 40) }; if (!ops.some(o => o.op === 'x')) ops[Math.floor(R() * 3)] = { op: 'x', v: 2 };
@@ -2808,10 +2825,11 @@ const Master = {
         if (mechs.walls && i === n - 3) rows.push({ t: 'wall', req: 0 });
       }
       const N0 = 10;
+      if (mechs.quizOnly) { const o2 = N0 * Math.pow(2, rows.length); return { rows, opt: o2, greedy: o2, r: 1 }; } // pur savoir : pas de calcul à optimiser
       const w = rows.findIndex(r => r.t === 'wall'); if (w >= 0) { const pre = rows.slice(0, w), op_ = this.bestFrom(pre, 0, -1, N0), gp = this.greedy(pre, N0); rows[w].req = Math.max(5, 5 * Math.round((op_ > gp * 1.15 ? (gp + op_) / 2 : op_ * rr(.55, .8)) / 5)); } // le mur sanctionne le joueur qui ne planifie pas
       const g = this.greedy(rows, N0), opt2 = this.bestFrom(rows, 0, -1, N0);
       const c = { rows, opt: opt2, greedy: g, r: g / opt2 }, okN = opt2 >= 30 && opt2 <= 20000;
-      if (okN && (L <= 1 ? c.r >= .6 && c.r <= .95 : c.r <= .85)) return c;
+      if (okN && (L <= 1 ? c.r >= .6 && c.r <= .95 : c.r <= (mechs.mix ? .92 : .85))) return c;
       if (okN && (!bestC || c.r < bestC.r)) bestC = c;
     }
     if (bestC && (bestC.r <= .88 || depth >= 12)) return bestC;
@@ -2819,19 +2837,19 @@ const Master = {
   },
   plan(opt) {
     this.opt = opt; const L = opt.L, mechs = opt.mechs || this.mechsFor(L);
-    const seed = opt.daily ? hashStr('puzzle' + today()) : opt.labo ? (Math.random() * 1e9) | 0 : L * 104729 + 7;
-    const g = this.genRows(seed, mechs, L); this.mechs = mechs; this.rows = g.rows; this.opt.optN = g.opt; this.opt.greedyN = g.greedy;
+    const seed = opt.daily ? hashStr('puzzle' + today()) : opt.labo || opt.cg ? (Math.random() * 1e9) | 0 : L * 104729 + 7;
+    this.mechs = mechs; const g = this.genRows(seed, mechs, L); this.rows = g.rows; this.opt.optN = g.opt; this.opt.greedyN = g.greedy;
     const items = g.rows.map((r, i) => ({ t: 'mrow', d: 30 + i * ROWGAP, i }));
     const endD = 30 + g.rows.length * ROWGAP + 6;
     return { L, len: endD, items, endD, hpS: 1, theme: CONFIG.themes[(L + 2) % 5], bossType: null, endKind: null, master: true };
   },
-  pathKey() { return this.opt.daily ? 'daily' + today() : this.opt.labo ? null : 'M' + this.opt.L; },
+  pathKey() { return this.opt.daily ? 'daily' + today() : this.opt.labo || this.opt.cg ? null : 'M' + this.opt.L; },
   start() {
     this.path = []; const P = SAVE.master && SAVE.master.paths, k = this.pathKey(); this.ghostPath = P && k && P[k];
     if (this.ghost) scene.remove(this.ghost); this.ghost = null;
     if (this.ghostPath && !G.sim) { this.ghost = new THREE.Mesh(soldierGeo.pistol, new THREE.MeshBasicMaterial({ color: 0x7dd3ff, transparent: true, opacity: .55 })); this.ghost.scale.setScalar(2.2); scene.add(this.ghost); }
     if (!G.sim) { this.lines = [-2, 2].map(x => { const m = new THREE.Mesh(bx(.12, .03, 160), mat(0xffffff, { basic: 1, transparent: true, opacity: .55 })); m.position.set(x, .03, 0); G.world.add(m); return m; }); }
-    this.objs = []; this.ri = 0; this.lane = -1; this.streak = 0; this.maxStreak = 0; this.perfect = 0; G.N = 10; G.peakN = 10; syncCrowd(false); G.cnt.set(10); ENV.props.visible = true; },
+    this.objs = []; this.ri = 0; this.lane = -1; this.streak = 0; this.maxStreak = 0; this.perfect = 0; this.qRight = 0; this.qTot = 0; G.N = 10; G.peakN = 10; syncCrowd(false); G.cnt.set(10); ENV.props.visible = true; },
   spawn(it) {
     const row = this.rows[it.i], o = { d: it.d, i: it.i, row, gates: [], labs: [] };
     if (row.t === 'wall') {
@@ -2889,7 +2907,7 @@ const Master = {
     const after = this.applyRow(row, l, N); if (after > N) addTroops(after - N); else loseTroops(N - after);
     this.lane = l; this.ri = o.i + 1; this.path.push(l);
     if (row.t === 'quiz') {
-      const ok = l === row.right; if (!G.sim) { const el = $('quiz'), sp = el.querySelectorAll('.ans span'); this.qAns = true; sp.forEach((s, k) => { s.classList.remove('off'); s.className = k === row.right ? 'ok' : k === l ? 'ko' : 'off'; }); el.querySelector('.q').textContent = (ok ? '✓ Bonne réponse : ' : '✗ La réponse était : ') + row.q.r; clearTimeout(this.qT); this.qT = setTimeout(() => { el.classList.add('hide'); this.qAns = false; this.qShown = null; }, 1600); }
+      const ok = l === row.right; this.qTot++; if (ok) this.qRight++; if (!G.sim) { const el = $('quiz'), sp = el.querySelectorAll('.ans span'); this.qAns = true; sp.forEach((s, k) => { s.classList.remove('off'); s.className = k === row.right ? 'ok' : k === l ? 'ko' : 'off'; }); el.querySelector('.q').textContent = (ok ? '✓ Bonne réponse : ' : '✗ La réponse était : ') + row.q.r; clearTimeout(this.qT); this.qT = setTimeout(() => { el.classList.add('hide'); this.qAns = false; this.qShown = null; }, 1600); }
       if (!this.opt.daily) { SAVE.quizSeen = (SAVE.quizSeen || []).concat(row.q.id); const cat = QUIZ.filter(x => x.c === row.q.c); if (cat.every(x => SAVE.quizSeen.includes(x.id))) SAVE.quizSeen = SAVE.quizSeen.filter(id => QUIZ[id].c !== row.q.c); }
     }
     if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.streak && this.streak === 2) Tips.on('mstreak'); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
@@ -2898,16 +2916,16 @@ const Master = {
   },
   finish() {
     if (G.mode === 'end') return; G.mode = 'end';
-    const opt = this.opt.optN, pct = Math.min(1, G.N / opt), grade = pct >= .99 ? 'S' : pct >= .95 ? 'A' : pct >= .85 ? 'B' : 'C';
+    const pure = this.opt.cg === 'pure', opt = this.opt.optN, pct = pure ? this.qRight / Math.max(1, this.qTot) : Math.min(1, G.N / opt), grade = pct >= .99 ? 'S' : pct >= (pure ? .9 : .95) ? 'A' : pct >= (pure ? .7 : .85) ? 'B' : 'C';
     SAVE.master = SAVE.master || { lvl: 1, best: {}, daily: {} };
-    const key = this.opt.daily ? 'daily' : this.opt.labo ? null : this.opt.L; let rec = false;
+    const key = this.opt.daily ? 'daily' : this.opt.labo ? null : this.opt.cg ? 'cg' + this.opt.cg : this.opt.L; let rec = false;
     if (key === 'daily') { const t = today(); if (!SAVE.master.daily[t] || pct > SAVE.master.daily[t]) { SAVE.master.daily = { [t]: pct }; rec = true; } }
-    else if (key) { if (!SAVE.master.best[key] || pct > SAVE.master.best[key]) { SAVE.master.best[key] = pct; rec = true; } if (grade !== 'C' && key >= SAVE.master.lvl) SAVE.master.lvl = key + 1; }
+    else if (key) { if (!SAVE.master.best[key] || pct > SAVE.master.best[key]) { SAVE.master.best[key] = pct; rec = true; } if (typeof key === 'number' && grade !== 'C' && key >= SAVE.master.lvl) SAVE.master.lvl = key + 1; }
     if (rec && this.pathKey()) { SAVE.master.paths = SAVE.master.paths || {}; if (this.opt.daily) for (const k in SAVE.master.paths) if (k.startsWith('daily')) delete SAVE.master.paths[k]; SAVE.master.paths[this.pathKey()] = this.path; }
     if (this.ghost) { scene.remove(this.ghost); this.ghost = null; }
     const coins = this.opt.labo ? 0 : Math.round(20 + 60 * pct * pct + 5 * this.maxStreak); SAVE.coins += coins; Store.save(SAVE);
     AN.ev('master_end', { L: this.opt.L, pct: Math.round(pct * 100), labo: !!this.opt.labo });
-    G.result = { win: grade !== 'C', coins, master: { pct, grade, opt, greedy: this.opt.greedyN, rec } };
+    G.result = { win: grade !== 'C', coins, master: { pct, grade, opt, greedy: this.opt.greedyN, rec, quiz: pure ? [this.qRight, this.qTot] : null } };
     if (!G.sim) { $('quiz').classList.add('hide'); setTimeout(showEnd, 300); }
   },
 };
@@ -2928,6 +2946,9 @@ function masterPanel(body, card, cards) {
   const ch = document.createElement('div'); ch.className = 'hint'; ch.textContent = 'Catégories de culture générale (à partir de M5)'; body.appendChild(ch); body.appendChild(cw);
   const box = cards(), d = SAVE.master.daily[today()];
   box.appendChild(card('📅', 'Puzzle du jour', 'Le même pour tout le monde aujourd\u2019hui' + (d ? ' · ton record : ' + Math.round(d * 100) + ' %' : ''), 'Jouer', 'gold', () => startMaster({ L: 6, daily: 1, mechs: Object.assign(Master.mechsFor(6), { daily: 1 }) })));
+  const cgb = k => { const v = SAVE.master.best[k]; return v === undefined ? '' : ' · record ' + Math.round(v * 100) + ' %'; };
+  box.appendChild(card('📚', 'Culture générale', '10 questions de plus en plus dures. Voies libres. Bonne réponse ×2, mauvaise ÷2' + cgb('cgpure'), 'Jouer', 'gold', () => startMaster({ L: 8, cg: 'pure', mechs: { quizOnly: 1, free: 1, feedback: 1 } })));
+  box.appendChild(card('🧮', 'Mixte', 'Une rangée sur deux est une question, avec la règle des voies : calcul et savoir' + cgb('cgmix'), 'Jouer', 'gold', () => startMaster({ L: 7, cg: 'mix', mechs: { quiz: 1, mix: 1, feedback: 1, streak: 1 } })));
   const teach = ['Apprendre la grille', 'Série parfaite', 'Brouillard', 'Murs-contraintes', 'Culture générale'];
   for (let L = 1; L <= SAVE.master.lvl; L++) {
     const b = SAVE.master.best[L], gr = b === undefined ? '' : b >= .99 ? 'S' : b >= .95 ? 'A' : b >= .85 ? 'B' : 'C';
@@ -2975,7 +2996,7 @@ const TIPS = {
   roller: 'Évite le rouleau', hammer: 'Passe quand le marteau est loin', pit: 'Écarte-toi du trou', barrel: 'Tire sur le baril rouge : il explose sur les ennemis',
   e_bomber: 'Le Bombardier explose au contact : abats-le de loin', e_shield: 'Le Bouclier encaisse de face : les balles perçantes le traversent', e_shooter: 'Le Tireur tire de loin : esquive ses boules',
   e_flyer: 'Le Volant passe au-dessus des obstacles', e_flag: 'Abats le Porte-drapeau en premier : il renforce ses voisins', e_mini: 'Mini-boss : concentre ton tir',
-  atk: '⚔ Porte d\u2019attaque : le rival juste devant toi perd des soldats', elim: 'Au portique rouge, le dernier du classement est éliminé', steal: '🧲 Porte de vol : tu prends des soldats au rival juste devant', buy: 'Échange : sacrifie des soldats contre une unité qui compte au combat final',
+  atk: '⚔ Porte d\u2019attaque : le rival juste devant toi perd des soldats', gate3: 'Trois portes : compare-les toutes avant de choisir', wide: 'La route s\u2019élargit : 4 ou 5 portes, glisse loin sur les côtés', elim: 'Au portique rouge, le dernier du classement est éliminé', steal: '🧲 Porte de vol : tu prends des soldats au rival juste devant', buy: 'Échange : sacrifie des soldats contre une unité qui compte au combat final',
   wear: '☠ En mode infini, ta troupe s\u2019use : regagne des soldats sans arrêt',
   skill: 'Compétence du héros prête : bouton en bas à droite ou Espace', mgrid: 'Tu changes d\u2019une voie au plus par rangée. Vise une porte : ce qui grise juste après ne sera plus atteignable', mfog: 'Brouillard : tu ne vois que 3 rangées devant toi', mwall: 'Mur « au moins N » : arrive avec moins de N soldats et tu en perds la moitié', mquiz: 'Question : chaque porte est une réponse. Bonne ×2, mauvaise ÷2', mstreak: 'Série parfaite : la course accélère et rapporte plus de pièces',
 };
@@ -2993,9 +3014,10 @@ const Tips = {
     this.busy = 1; el.textContent = '💡 ' + s; el.classList.remove('hide'); this.t = setTimeout(() => this.next(), Math.min(6000, 2200 + 40 * s.length));
   },
   item(it) {
+    if (it.t === 'gate' && it.sides.length > 2) this.on(it.sides.length > 3 ? 'wide' : 'gate3');
     if (it.t === 'gate') { for (const s of it.sides) { const o = s.o; this.on(o.charge ? 'charge' : o.op === 'stat' ? 'stat' : o.op === 'lock' ? 'lock' : o.op === 'atk' ? 'atk' : o.op === 'steal' ? 'steal' : o.op === 'buy' ? 'buy' : it.kind === 'cyclic' ? 'cyclic' : ''); } return; }
     if (it.t === 'wave') { for (const e of it.enemies) if (e.type !== 'basic') this.on('e_' + e.type); this.on('wave'); return; }
-    if (it.t === 'mrow') { const r = Master.rows[it.i] || {}; if (it.i === 0) this.on('mgrid'); if (it.i === 1 && Master.mechs.fog) this.on('mfog'); if (r.t === 'wall') this.on('mwall'); if (r.t === 'quiz' && !r.ops) this.on('mquiz'); return; }
+    if (it.t === 'mrow') { const r = Master.rows[it.i] || {}; if (it.i === 0) this.on(Master.mechs.free ? 'mquiz' : 'mgrid'); if (it.i === 1 && Master.mechs.fog) this.on('mfog'); if (r.t === 'wall') this.on('mwall'); if (r.t === 'quiz' && !r.ops) this.on('mquiz'); return; }
     this.on(it.t);
   },
 };
@@ -3061,8 +3083,8 @@ const Sim = {
     const g = G.gates.find(g => !g.done && ahead(g, 0, 24));
     if (g) {
       if (g.kind === 'moving') { G.tx = g.sides[0].x; return; }
-      if (g.botPick === undefined) { const v = g.sides.map(s => Math.max(.1, sideValue(s.o, G.N))), best = v[0] >= v[1] ? 0 : 1, rel = Math.min(v[0], v[1]) / Math.max(v[0], v[1]); g.botPick = Math.random() < Math.min(.5, (1 - pf.p) * rel * rel * 1.6) ? 1 - best : best; } // les erreurs humaines portent surtout sur les choix serrés
-      G.tx = g.botPick ? 3 : -3; return;
+      if (g.botPick === undefined) { const v = g.sides.map(s => Math.max(.1, sideValue(s.o, G.N))), ord = v.map((_, k) => k).sort((a, b) => v[b] - v[a]), rel = v[ord[1]] / v[ord[0]]; g.botPick = Math.random() < Math.min(.5, (1 - pf.p) * rel * rel * 1.6) ? ord[1] : ord[0]; }
+      G.tx = g.sides[g.botPick].x; return;
     }
     const tgt = [].concat(G.cages, G.crates, G.cbarrels).filter(c => c.alive && ahead(c, 0, 26)).sort((a, b) => a.d - b.d)[0];
     if (tgt) { G.tx = tgt.x; return; }
