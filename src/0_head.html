@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Troupe Rush</title>
+<meta name="claude:search" content="Jeu de runner de foule en 3D jouable sur téléphone et PC. On dirige une troupe de soldats à gauche ou à droite pour passer les portes qui multiplient l'effectif, on libère des otages, on récupère et fait évoluer des armes, on utilise la compétence d'un héros contre des vagues d'ennemis et des boss, puis on prend un château ou on grimpe un escalier de multiplicateurs. Missions quotidiennes, coffres, skins et mode infini.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+#wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;background:#000}
+#wrap canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels,#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;font-weight:900;color:#fff;white-space:nowrap;transform-origin:0 0;will-change:transform;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 6px rgba(0,0,0,.35)}
+.lbl span{display:block;transform:translate(-50%,-100%);text-align:center}
+.lbl.gate span{font-size:38px;letter-spacing:-1px}
+.lbl.gate.stat span{font-size:27px;line-height:1.05;white-space:pre}
+.lbl.pill span{font-size:19px;padding:1px 11px;border-radius:14px;background:#1f6fff;border:2px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.lbl.red span{background:#e3262f}
+.lbl.crate span{font-size:15px;line-height:1.15;background:rgba(25,25,30,.85);border:2px solid #ffd54a;border-radius:10px;padding:3px 9px;white-space:pre}
+.lbl.small span{font-size:13px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.6)}
+.lbl.step span{font-size:26px;color:#fff6c0}
+.lbl.perk span{font-size:24px;color:#ffe88a}
+.lbl.icon span{font-size:30px}
+.ft{position:absolute;left:0;top:0;font-weight:900;font-size:28px;color:#fff;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.55);pointer-events:none;animation:ft .9s ease-out forwards}
+.ft.bad{color:#ff5a5a}.ft.good{color:#7dff8a}.ft.gold{color:#ffd84a}.ft.big{font-size:40px}
+.ft.dmg{font-size:15px;color:#ffe066;animation-duration:.55s}
+@keyframes ft{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-90%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-230%) scale(1)}}
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0}
+.hide{display:none!important}
+#hud{position:absolute;inset:0;pointer-events:none;color:#fff;z-index:3}
+#topbar{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px}
+#lvl{font-weight:900;font-size:16px;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:10px;white-space:nowrap}
+#prog{flex:1;height:12px;background:rgba(0,0,0,.45);border-radius:8px;overflow:hidden;border:2px solid rgba(255,255,255,.7)}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4fd86a,#b6ff6a)}
+.coinTag{font-weight:900;font-size:16px;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:10px;white-space:nowrap;display:inline-block}
+.coinTag:before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7b0,#f5b800 55%,#b97a00);margin-right:6px;vertical-align:-1px}
+.keyTag{font-weight:900;font-size:16px;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:10px;white-space:nowrap;display:inline-block}
+.ib{pointer-events:auto;width:40px;height:40px;border-radius:12px;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}
+#btnPause{position:absolute;right:10px;top:calc(52px + env(safe-area-inset-top))}
+#weapon{position:absolute;left:10px;bottom:calc(14px + env(safe-area-inset-bottom));font-weight:900;font-size:15px;background:rgba(0,0,0,.5);padding:6px 12px;border-radius:10px;border-left:5px solid #ffe14d;max-width:42%}
+#weapon.evo{background:linear-gradient(90deg,rgba(150,100,0,.85),rgba(0,0,0,.5));border-left-color:#ffd84a}
+#perkTags{position:absolute;left:10px;bottom:calc(52px + env(safe-area-inset-bottom));display:flex;gap:4px;flex-wrap:wrap;max-width:45%}
+#perkTags span{background:rgba(0,0,0,.5);border-radius:8px;padding:3px 7px;font-size:14px;font-weight:800}
+#powers{position:absolute;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top));display:flex;gap:6px}
+#powers span{background:rgba(0,0,0,.55);border-radius:10px;padding:3px 8px;font-size:15px;font-weight:900}
+#skill{pointer-events:auto;position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;border:3px solid #fff;font-size:32px;color:#fff;background:conic-gradient(#ffd84a var(--p,0%),rgba(0,0,0,.55) 0);box-shadow:0 4px 0 rgba(0,0,0,.35);cursor:pointer;font-family:inherit}
+#skill.ready{animation:glow .8s ease-in-out infinite;border-color:#ffd84a}
+#skill small{position:absolute;left:0;right:0;bottom:-18px;font-size:11px;font-weight:900;text-shadow:0 1px 0 #000}
+@keyframes glow{50%{transform:scale(1.08);box-shadow:0 0 18px #ffd84a}}
+#combo{position:absolute;left:0;right:0;top:28%;text-align:center;font-weight:900;font-size:30px;color:#ffd84a;text-shadow:0 3px 0 #000;opacity:0;transition:opacity .2s}
+#bossbar{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));width:62%;text-align:center;font-weight:900;font-size:14px;letter-spacing:2px;text-shadow:0 2px 0 #000}
+#bossbar div{height:14px;background:rgba(0,0,0,.55);border:2px solid #fff;border-radius:8px;overflow:hidden;margin-top:3px}
+#bossbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3030,#ff9a30);transition:width .1s}
+#hand{position:absolute;left:50%;bottom:24%;font-size:54px;pointer-events:none;animation:hand 1.6s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
+@keyframes hand{0%,100%{transform:translateX(-110%)}50%{transform:translateX(10%)}}
+#evo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:4;color:#fff;text-align:center}
+#evo b{font-size:20px;letter-spacing:4px;color:#ffd84a;text-shadow:0 2px 0 #000}
+#evo h3{font-size:40px;font-weight:900;text-shadow:0 4px 0 #000;animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+#toast{position:absolute;left:50%;top:calc(54px + env(safe-area-inset-top));font-size:14px;transform:translateX(-50%);background:rgba(20,30,50,.92);color:#fff;font-weight:800;padding:10px 16px;border-radius:14px;z-index:8;border:2px solid #ffd84a;text-align:center;max-width:86%;pointer-events:none}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;padding:20px;z-index:5;background:rgba(8,16,32,.6)}
+.screen.clear{background:linear-gradient(rgba(8,16,32,.1),rgba(8,16,32,.7))}
+.screen.top{justify-content:flex-start;padding-top:calc(16px + env(safe-area-inset-top));overflow-y:auto;touch-action:pan-y}
+h1{font-size:48px;font-weight:900;line-height:.95;letter-spacing:1px;text-shadow:0 5px 0 rgba(0,0,0,.45);color:#fff}
+h1 em{font-style:normal;color:#ffd84a}
+h2{font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.45)}
+.sub{font-size:16px;font-weight:700;opacity:.92}
+.btn{pointer-events:auto;position:relative;border:0;border-radius:16px;padding:14px 30px;font-size:22px;font-weight:900;color:#fff;background:linear-gradient(#3fa0ff,#1f62e0);box-shadow:0 5px 0 #123f99;cursor:pointer;min-width:190px;font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #123f99}
+.btn.g{background:linear-gradient(#4fd86a,#22a845);box-shadow:0 5px 0 #136b2a}
+.btn.o{background:linear-gradient(#ffb340,#f07a10);box-shadow:0 5px 0 #a04b00}
+.btn.r{background:linear-gradient(#ff6a6a,#d92b2b);box-shadow:0 5px 0 #8a1414}
+.btn.p{background:linear-gradient(#c070ff,#8a2be2);box-shadow:0 5px 0 #4b1580}
+.btn.s{font-size:16px;padding:10px 18px;min-width:140px}
+.btn[disabled]{filter:grayscale(1);opacity:.6}
+.btn .ad{font-size:12px;display:block;opacity:.9}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.cards{display:flex;flex-direction:column;gap:9px;width:100%;max-width:360px}
+.card{pointer-events:auto;display:flex;align-items:center;gap:12px;text-align:left;background:rgba(255,255,255,.96);color:#1a2030;border-radius:16px;padding:11px 13px;box-shadow:0 5px 0 rgba(0,0,0,.3);cursor:pointer;border:3px solid transparent;font-family:inherit;width:100%}
+.card:active{transform:translateY(2px)}
+.card.gold{border-color:#ffb800;background:#fff6d6}
+.card .ic{font-size:30px;width:44px;text-align:center;flex:none}
+.card b{display:block;font-size:17px}
+.card small{font-size:13px;opacity:.75}
+.card .lv{margin-left:auto;font-weight:900;font-size:13px;color:#506080;white-space:nowrap;text-align:right}
+.card .pr{display:block;margin-top:3px;font-size:15px;color:#c07a00}
+.card.no{opacity:.55}
+.card.done{opacity:.6;background:#e6f5e8}
+.stats{font-size:17px;font-weight:800;line-height:1.55;background:rgba(0,0,0,.35);padding:10px 18px;border-radius:14px}
+.stats b{color:#ffd84a}
+#mute{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top))}
+#menuTop{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:6px}
+.hint{font-size:14px;opacity:.8;font-weight:700}
+.hub{display:grid;grid-template-columns:repeat(4,64px);gap:9px;justify-content:center;margin-top:4px}
+.hb{pointer-events:auto;position:relative;width:64px;height:64px;border-radius:16px;border:0;background:rgba(255,255,255,.95);font-size:26px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:inherit;color:#1a2030}
+.hb small{position:absolute;left:0;right:0;bottom:3px;font-size:10px;font-weight:900}
+.badge{position:absolute;right:-6px;top:-6px;background:#ff3b30;color:#fff;font-size:10px;font-weight:900;border-radius:9px;padding:2px 5px;border:2px solid #fff}
+.tabs{display:flex;gap:6px}
+.tab{pointer-events:auto;border:0;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px;background:rgba(255,255,255,.25);color:#fff;cursor:pointer;font-family:inherit}
+.tab.on{background:#fff;color:#1a2030}
+.grid9{display:grid;grid-template-columns:repeat(3,86px);gap:10px}
+.chest{pointer-events:auto;height:86px;border-radius:16px;border:0;font-size:40px;background:linear-gradient(#a0662a,#6b3f12);box-shadow:0 5px 0 rgba(0,0,0,.35);cursor:pointer;color:#fff;font-weight:900;font-family:inherit}
+.chest.open{background:#f4f0e0;color:#1a2030;font-size:15px}
+.cal{display:grid;grid-template-columns:repeat(7,44px);gap:5px}
+.cal div{height:58px;border-radius:10px;background:rgba(255,255,255,.2);font-size:11px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.cal div.ok{background:#22a845}.cal div.now{background:#ffb340;color:#1a2030}
+.cal div span{font-size:18px}
+.road{display:flex;flex-direction:column;gap:6px;width:100%;max-width:360px}
+.road div{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.15);border-radius:12px;padding:8px 12px;font-weight:800;font-size:14px}
+.road div.ok{background:rgba(80,220,110,.35)}.road div.can{background:#ffd84a;color:#1a2030}
+.road div b{width:34px}
+.album{display:grid;grid-template-columns:repeat(4,76px);gap:8px}
+.album button{pointer-events:auto;height:76px;border-radius:14px;border:3px solid transparent;background:rgba(255,255,255,.92);font-size:11px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:inherit;color:#1a2030}
+.album button.cur{border-color:#22a845}.album button.lock{opacity:.35}
+.album i{display:block;width:30px;height:30px;border-radius:50%;border:2px solid #1a2030}
+#adov{position:absolute;inset:0;z-index:20;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:900;text-align:center;padding:20px}
+#adov b{font-size:46px}
+#debug{position:absolute;left:8px;right:8px;top:8px;bottom:8px;z-index:30;background:rgba(0,0,0,.92);color:#bfffbf;font:12px/1.4 ui-monospace,Menlo,monospace;padding:10px;overflow:auto;border-radius:10px;touch-action:pan-y;user-select:text}
+#debug button{pointer-events:auto;margin:3px;padding:5px 8px;font:12px ui-monospace,monospace;border-radius:6px;border:0;background:#2a6;color:#fff;cursor:pointer}
+#debug pre{white-space:pre-wrap}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:20px;z-index:9;background:#101820;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="labels"></div>
+  <div id="fx"></div>
+  <div id="flash"></div>
+  <div id="hud" class="hide">
+    <div id="topbar"><div id="lvl">Niveau 1</div><div id="prog"><i></i></div><div id="coins" class="coinTag">0</div></div>
+    <button id="btnPause" class="ib" aria-label="Pause">II</button>
+    <div id="bossbar" class="hide"><span id="bossName">BOSS</span><div><i></i></div></div>
+    <div id="powers"></div>
+    <div id="combo"></div>
+    <div id="perkTags"></div>
+    <div id="weapon">Pistolet</div>
+    <button id="skill" class="hide" aria-label="Compétence">🎖<small>0%</small></button>
+    <div id="hand" class="hide">👆</div>
+  </div>
+  <div id="evo" class="hide"><b>ÉVOLUTION</b><h3 id="evoName"></h3></div>
+  <div id="menu" class="screen clear hide">
+    <div id="menuTop"><div class="coinTag" id="mCoins">0</div><div class="keyTag" id="mKeys">🗝 0/3</div></div>
+    <button id="mute" class="ib" aria-label="Son">🔊</button>
+    <h1 id="title">TROUPE<br><em>RUSH</em></h1>
+    <div class="sub" id="mLvl">Niveau 1</div>
+    <button id="bPlay" class="btn g">JOUER</button>
+    <div class="hub" id="hub"></div>
+    <div class="hint" id="mHint"></div>
+  </div>
+  <div id="panel" class="screen top hide">
+    <h2 id="pTitle"></h2>
+    <div id="pBody" style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%"></div>
+    <button id="pClose" class="btn s">Retour</button>
+  </div>
+  <div id="perk" class="screen hide">
+    <h2>Choisis un bonus</h2>
+    <div class="sub">Valable jusqu'à la fin du niveau</div>
+    <div class="cards" id="perkCards"></div>
+    <button id="bReroll" class="btn p s">Relancer<span class="ad">▶ vidéo</span></button>
+  </div>
+  <div id="pause" class="screen hide">
+    <h2>Pause</h2>
+    <button id="bResume" class="btn g">Reprendre</button>
+    <button id="bRestart" class="btn s">Recommencer</button>
+    <button id="bQuit" class="btn r s">Menu</button>
+  </div>
+  <div id="end" class="screen hide">
+    <h2 id="eTitle">Victoire !</h2>
+    <div class="sub" id="eNear"></div>
+    <div class="stats" id="eStats"></div>
+    <div class="sub" id="eGoal"></div>
+    <button id="bNext" class="btn g">Niveau suivant</button>
+    <div class="row">
+      <button id="bRevive" class="btn p s">Revivre<span class="ad">▶ vidéo</span></button>
+      <button id="bTriple" class="btn p s">Pièces ×3<span class="ad">▶ vidéo</span></button>
+      <button id="bKey" class="btn p s">+1 clé<span class="ad">▶ vidéo</span></button>
+    </div>
+    <div class="sub" id="eNext"></div>
+    <div class="row"><button id="bEndMenu" class="btn s">Menu</button></div>
+  </div>
+  <div id="toast" class="hide"></div>
+  <div id="adov" class="hide"><div>Publicité (simulée)</div><b id="adCount">3</b><div class="hint">Le vrai réseau publicitaire sera branché sur CrazyGames ou Android</div></div>
+  <div id="debug" class="hide"></div>
+  <div id="loading">Chargement...</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+<script>if(!window.THREE)document.getElementById('loading').textContent='Impossible de charger le moteur 3D. Vérifie ta connexion puis recharge la page.';</script>
+<script>

@@ -1,0 +1,222 @@
+/* ================= État du jeu ================= */
+const G = {
+  mode: 'loading', run: 'level', sim: false, L: 1, d: 0, x: 0, tx: 0, y: 0, yT: 0, N: 10, peakN: 10, units: [], front: [], R: 1, Rs: 1, sq: 1,
+  weapon: 'pistol', wup: { dmg: 0, rate: 0, proj: 0, range: 0 }, evo: false, Wc: null, time: 0, slowT: 0, camD: -12, camX: 0, camY: 10, shake: 0,
+  kills: 0, runCoins: 0, P: null, fireT: 0, spin: 0, clash: null, clashT: 0, bossHold: false, inv: 0, recT: 0, plan: null, pi: 0, endD: 0,
+  gates: [], crates: [], cages: [], cbarrels: [], groups: [], enemies: [], barrels: [], obst: [], perks: [], powers: [], coins: [], rivals: [],
+  boss: null, bossFx: [], end: null, ebul: [], strikes: [], camLift: 0, pw: {}, combo: 0, hero: { charge: 0, rage: 0 }, revived: false, bonus: null, result: null, world: null, cnt: null, deathCause: '',
+};
+function clearLevel() {
+  if (G.world) scene.remove(G.world);
+  G.world = new THREE.Group(); scene.add(G.world);
+  labelsEl.innerHTML = ''; fxEl.innerHTML = '';
+  for (let i = 0; i < MAXB; i++) { BL[i].on = false; bulletIM.setMatrixAt(i, ZERO); }
+  for (let i = 0; i < MAXP; i++) { PS[i].on = false; partIM.setMatrixAt(i, ZERO); }
+  for (let i = 0; i < MAXEB; i++) ebIM.setMatrixAt(i, ZERO);
+  for (const k of ['gates', 'crates', 'cages', 'cbarrels', 'groups', 'enemies', 'barrels', 'obst', 'perks', 'powers', 'coins', 'rivals', 'bossFx', 'ebul', 'strikes']) G[k] = [];
+  G.boss = null; G.end = null;
+}
+function addMesh(geom, m, x, y, d, parent) { const o = new THREE.Mesh(geom, m); o.position.set(x, y, -d); (parent || G.world).add(o); return o; }
+function grp(x, d) { const g = new THREE.Group(); g.position.set(x, 0, -d); G.world.add(g); return g; }
+
+function newRunState() {
+  Object.assign(G, { d: 0, x: 0, tx: 0, y: 0, yT: 0, time: 0, kills: 0, runCoins: 0, fireT: 0, spin: 0, clash: null, bossHold: false, inv: 0, recT: 0, sq: 1, slowT: 0,
+    bonus: null, result: null, combo: 0, revived: false, camLift: 0, clashLeft: 0, evo: false, Wc: null, pw: {}, deathCause: '', wup: { dmg: 0, rate: 0, proj: 0, range: 0 } });
+  G.hero = { charge: 0, rage: 0, uses: 0 };
+  G.weapon = SAVE.weapons[SAVE.equip] ? SAVE.equip : 'pistol';
+  const hl = SAVE.heroes[SAVE.hero] || 0;
+  G.P = { dmg: (1 + SAVE.up.dmg * .1) * (1 + hl * .03) * (G.plan && G.plan.mod === 'noWeapons' ? 1.25 : 1), rate: 1 + SAVE.up.rate * .08, pierce: 0, recruit: 0, shield: 0, range: 1, list: [], ids: [] };
+  let n0 = CONFIG.startTroops + SAVE.up.start * 5;
+  if (G.run === 'level' && SAVE.fails.level === G.L) n0 = Math.round(n0 * (SAVE.fails.count >= 3 ? 1.3 : SAVE.fails.count >= 2 ? 1.15 : 1));
+  G.N = n0; G.peakN = n0; G.units = []; syncCrowd(false); for (const u of G.units) { u.x = u.tx; u.z = u.tz; }
+  soldierIM.geometry = soldierGeo[G.weapon]; G.Wc = null; bulletMat.color.setHex(bulletColor());
+}
+function buildLevel(L, run, opt) {
+  G.run = run || 'level'; G.L = L;
+  clearLevel();
+  let plan;
+  if (G.run === 'endless') plan = endlessPlan();
+  else if (G.run === 'challenge') { const c = challengeInfo(); plan = genLevel(c.L, { seed: c.seed, mod: c.mod.id }); plan.L = c.L; G.L = c.L; }
+  else plan = genLevel(L);
+  G.plan = plan; G.pi = 0; G.endD = plan.endD;
+  buildEnv(plan.theme);
+  newRunState();
+  G.cnt = new Label('pill', G.N);
+  buildHeroMesh();
+  G.camX = 0; G.camD = -12; G.camY = 10;
+  spawnAhead();
+}
+// Les éléments du niveau sont créés à l'approche et retirés une fois dépassés
+function spawnAhead() {
+  const P = G.plan;
+  if (P.endless && P.items.length - G.pi < 12) { P.gen.until(P.gen.st.d + 500); const rest = P.gen.st.items.slice(P.items.length).sort((a, b) => a.d - b.d); P.items.push(...rest); }
+  while (G.pi < P.items.length && P.items[G.pi].d < G.d + 140) spawnItem(P.items[G.pi++]);
+}
+function spawnItem(it) {
+  switch (it.t) {
+    case 'gate': return makeGate(it);
+    case 'crate': return makeCrate(it);
+    case 'cage': return makeCage(it);
+    case 'cbarrel': return makeCBarrel(it);
+    case 'barrel': return makeBarrel(it);
+    case 'power': return makePower(it);
+    case 'coins': return makeCoins(it);
+    case 'group': return G.groups.push({ d: it.d, x: it.x, count: it.count, unitHp: it.unitHp, acc: 0, final: it.final, rivalOf: it.rivalOf, alive: true, r: 1, lab: new Label('pill red', it.count) });
+    case 'wave': return makeWave(it);
+    case 'perk': return makePerk(it);
+    case 'boss': return makeBoss(it);
+    case 'end': return makeEnd(it);
+    case 'rival': return makeRival(it);
+    default: return makeObstacle(it);
+  }
+}
+function despawn() {
+  const lim = G.d - 30, drop = e => { if (e.g) G.world.remove(e.g); if (e.lab) e.lab.remove(); };
+  const f = (arr, test) => arr.filter(e => { if (test(e)) { drop(e); return false; } return true; });
+  G.gates = f(G.gates, e => e.d < lim); G.crates = f(G.crates, e => e.d < lim || !e.alive); G.cages = f(G.cages, e => e.d < lim || !e.alive);
+  G.cbarrels = f(G.cbarrels, e => e.d < lim || !e.alive); G.barrels = f(G.barrels, e => e.d < lim || !e.alive); G.powers = f(G.powers, e => e.d < lim || !e.alive);
+  G.coins = G.coins.filter(c => c.alive && c.d > lim); G.enemies = f(G.enemies, e => !e.alive);
+  G.groups = f(G.groups, e => !e.alive || (e.d < lim && !e.rivalOf)); G.perks = f(G.perks, e => e.d < lim);
+  G.obst = f(G.obst, e => e.d + (e.len || 0) < lim); G.rivals = f(G.rivals, e => e.dead);
+}
+
+/* ================= Fabrication des éléments ================= */
+function gateLabelCls(o) { return o.op === 'stat' ? 'gate stat' : 'gate'; }
+function gateMat(o) { return o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
+const chargeMat = tmat(0xff8a1a, .5);
+function makeGate(it) {
+  const g = { d: it.d, kind: it.kind, sides: [], done: false, amp: it.amp, spd: it.spd, ph: it.ph, per: it.per };
+  it.sides.forEach((s, i) => {
+    const w = it.kind === 'moving' ? s.w || 3.6 : HW - .2, x = it.kind === 'moving' ? 0 : (i === 0 ? -HW / 2 : HW / 2);
+    const o = JSON.parse(JSON.stringify(s.o)), gr = grp(x, it.d);
+    const panel = addMesh(bx(w - .35, 2.6, .12), gateMat(o), 0, 1.45, 0, gr);
+    for (const sx of [-1, 1]) addMesh(cy(.13, .13, 3, 8), o.charge ? mat(0xff8a1a) : whiteMat, sx * (w / 2 - .1), 1.5, 0, gr);
+    addMesh(bx(w, .22, .22), o.charge ? mat(0xff8a1a) : whiteMat, 0, 2.9, 0, gr);
+    let ring = null;
+    if (o.charge) { // cible bien visible : la porte se charge au tir
+      ring = new THREE.Group(); ring.position.set(0, 1.45, .1); gr.add(ring);
+      for (const [r, c] of [[1.05, 0xffffff], [.75, 0xff3b1a], [.45, 0xffffff], [.18, 0xff3b1a]]) { const m = new THREE.Mesh(geo('ring' + r, () => new THREE.RingGeometry(r - .14, r, 28)), mat(c, { basic: 1, side: THREE.DoubleSide })); ring.add(m); }
+    }
+    if (o.op === 'lock') { addMesh(bx(w - .4, 2.6, .25), mat(0x6b6f7a), 0, 1.45, -.15, gr).name = 'door'; }
+    const lab = new Label(gateLabelCls(o), o.charge ? '🎯 ' + opText(o) : opText(o));
+    g.sides.push({ x, w, o, g: gr, panel, ring, lab, pulse: 0 });
+  });
+  if (it.kind !== 'moving') addMesh(bx(.35, 1.3, 3.4), mat(0xe8e8e8), 0, .65, it.d);
+  G.gates.push(g);
+}
+function makeCrate(it) {
+  const g = grp(it.x, it.d), U = WUPS[it.u];
+  addMesh(bx(1.5, 1.5, 1.5), mat(0x3a6fb0), 0, .75, 0, g);
+  for (const y of [.35, 1.15]) addMesh(bx(1.56, .16, 1.56), mat(0xffd54a), 0, y, 0, g);
+  addMesh(bx(.5, .5, .05), mat(0xffffff), 0, .75, .78, g);
+  G.crates.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, u: it.u, g, lab: new Label('crate', ''), alive: true, pulse: 0, name: U.icon + ' ' + U.t + ' +' + U.v + U.u });
+}
+function makeCage(it) {
+  const g = grp(it.x, it.d);
+  addMesh(bx(2, .2, 2), mat(0x555b66), 0, .1, 0, g); addMesh(bx(2, .15, 2), mat(0x555b66), 0, 2.1, 0, g);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; addMesh(cy(.06, .06, 2, 5), mat(0x2a2d35), Math.cos(a) * .9, 1.1, Math.sin(a) * .9, g); }
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(soldierGeo.pistol, vcPlain); m.position.set(-.45 + i * .45, .2, (i % 2) * .3 - .1); m.rotation.y = Math.PI; g.add(m); }
+  G.cages.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, n: it.n, g, alive: true, pulse: 0, lab: new Label('crate', '') });
+}
+function makeCBarrel(it) {
+  const g = grp(it.x, it.d);
+  addMesh(cy(.5, .5, 1.1, 12), mat(0x1f8fd0), 0, .55, 0, g); addMesh(cy(.52, .52, .14, 12), mat(0xffffff), 0, .7, 0, g);
+  const c = it.c, txt = c.k === 'troops' ? '👥 +' + c.n : c.k === 'power' ? POWERS[c.p].icon + ' ' + POWERS[c.p].name : WUPS[c.u].icon + ' ' + WUPS[c.u].t;
+  G.cbarrels.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, c, g, alive: true, pulse: 0, txt, lab: new Label('crate', '') });
+}
+function makeBarrel(it) {
+  const g = grp(it.x, it.d);
+  addMesh(cy(.45, .45, 1.05, 12), mat(0xd8281e), 0, .53, 0, g); addMesh(cy(.47, .47, .16, 12), mat(0xffe14d), 0, .6, 0, g);
+  G.barrels.push({ d: it.d, x: it.x, g, alive: true });
+}
+function makePower(it) {
+  const g = grp(it.x, it.d); const m = addMesh(bx(.8, .8, .8), mat(0x22d3ee, { basic: 1, transparent: true, opacity: .75 }), 0, 1, 0, g);
+  G.powers.push({ d: it.d, x: it.x, p: it.p, g, m, alive: true, lab: new Label('icon', POWERS[it.p].icon) });
+}
+function makeCoins(it) {
+  for (let i = 0; i < it.n; i++) { const t = it.n > 1 ? i / (it.n - 1) : 0; G.coins.push({ x: lerp(it.x0, it.x1, t), d: it.d + i * 1.6, alive: true, fly: false, ph: i * .5 }); }
+}
+const ETYPES = {
+  basic:   { hp: 1,   spd: 3.2, sc: 1,   bite: 2, steer: .5, col: [1, 1, 1] },
+  runner:  { hp: .45, spd: 6.8, sc: .85, bite: 1, steer: 1.5, col: [1.1, 2.6, 1.2] },
+  tank:    { hp: 9,   spd: 1.6, sc: 1.9, bite: 8, steer: .3, col: [.55, .55, .65], label: true },
+  bomber:  { hp: .6,  spd: 5.4, sc: .95, bite: 0, steer: 1.1, col: [1.1, 1.9, .3], blast: 2.3 },
+  shield:  { hp: 1.2, spd: 2.6, sc: 1.05, bite: 2, steer: .4, col: [.7, .85, 1.6], shield: 3 },
+  shooter: { hp: 1.3, spd: 2.6, sc: 1,   bite: 2, steer: .3, col: [.9, .5, 1.6], stopAt: 15 },
+  flyer:   { hp: .8,  spd: 4,   sc: 1,   bite: 1, steer: 1.2, fly: true },
+  flag:    { hp: 2.5, spd: 1.3, sc: 1.1, bite: 2, steer: .2, col: [1.2, 1.2, 1.2], aura: 4.5 },
+  mini:    { hp: 25,  spd: 1.2, sc: 2.7, bite: 12, steer: .4, col: [.4, .35, .4], label: true },
+};
+function makeWave(it) {
+  for (const e of it.enemies) {
+    const T = ETYPES[e.type], hp = it.hp * T.hp;
+    const en = { x: e.x, d: it.d + e.dOff, hp, max: hp, type: e.type, T, moving: false, alive: true, flash: 0, ph: Math.random() * 6, shieldHp: T.shield ? hp * T.shield : 0, fireT: 1 + Math.random(), lab: T.label ? new Label('small', '') : null };
+    if (T.aura) { en.ring = addMesh(geo('aura', () => new THREE.RingGeometry(4.2, 4.5, 32).rotateX(-Math.PI / 2)), mat(0xff3b3b, { basic: 1, transparent: true, opacity: .45 }), e.x, .04, en.d); }
+    G.enemies.push(en);
+  }
+}
+function makePerk(it) {
+  const g = grp(0, it.d), gold = mat(0xffc83a);
+  for (const s of [-1, 1]) addMesh(bx(.5, 3.6, .5), gold, s * (HW - .1), 1.8, 0, g);
+  addMesh(bx(HW * 2 + .5, .5, .5), gold, 0, 3.6, 0, g);
+  const panel = addMesh(bx(HW * 2 - .5, 3.3, .08), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: .28, depthWrite: false }), 0, 1.7, 0, g);
+  G.perks.push({ d: it.d, g, panel, done: false, lab: new Label('perk', '✦ BONUS ✦') });
+}
+function makeRival(it) {
+  const g = grp(10.5, it.d), len = it.len + 8;
+  addMesh(bx(7, .1, len), mat(0x77808c), 0, -.04, -len / 2 + 2, g);
+  const gates = it.ops.map((op, i) => {
+    const d = it.d + 12 + i * 20, gg = grp(10.5, d);
+    addMesh(bx(6, 2.4, .12), op.op === 'x' || op.v >= 0 ? goodMat : badMat, 0, 1.3, 0, gg);
+    return { d, op, g: gg, done: false, lab: new Label('gate', opText(op)) };
+  });
+  G.rivals.push({ d0: it.d, len: it.len, count: it.count0, ops: it.ops, gates, rd: it.d, g, lab: new Label('pill red', it.count0), dead: false, merged: false });
+}
+function makeObstacle(it) {
+  const o = Object.assign({}, it, { cd: 0 }), d = it.d;
+  if (it.t === 'saw') {
+    addMesh(bx(HW * 2, .1, .3), mat(0x555b66), 0, .05, d);
+    const g = grp(0, d); g.position.y = .95; addMesh(geo('sawb', () => Cyl(.95, .95, .08, 16).rotateX(Math.PI / 2)), mat(0xd4dae2), 0, 0, 0, g);
+    addMesh(geo('sawh', () => Cyl(.3, .3, .14, 10).rotateX(Math.PI / 2)), mat(0xd8281e), 0, 0, 0, g);
+    for (let k = 0; k < 8; k++) { const t = addMesh(bx(.2, .2, .07), mat(0xa0a8b2), Math.cos(k * .785) * .98, Math.sin(k * .785) * .98, 0, g); t.rotation.z = k * .785 + .785; }
+    o.m = g; o.x = 0; o.g = g;
+  } else if (it.t === 'bar') {
+    addMesh(cy(.22, .3, 1.1, 10), mat(0x444a55), it.x, .55, d);
+    const g = grp(it.x, d); g.position.y = .75; for (let k = -2; k < 3; k++) addMesh(bx(1, .26, .26), mat(k % 2 ? 0xffffff : 0xe8221a), k, 0, 0, g);
+    o.m = g; o.a = 0;
+  } else if (it.t === 'wall' || it.t === 'slider') {
+    o.g = grp(0, d); o.parts = [];
+    const m = mat(it.t === 'slider' ? 0x5a6478 : 0xa4532e);
+    for (let k = 0; k < 2; k++) o.parts.push(addMesh(bx(1, 1.8, .6), m, 0, .9, 0, o.g));
+    o.posts = [0, 1].map(() => addMesh(bx(.25, 2.2, .7), mat(0xffd54a), 0, 1.1, 0, o.g));
+    if (it.t === 'wall') layoutWall(o, it.gx);
+  } else if (it.t === 'pit') {
+    addMesh(bx(it.w, .04, it.len), mat(0x0d0d10), it.side * (HW - it.w / 2), .015, d + it.len / 2);
+    addMesh(bx(.18, .06, it.len), mat(0xff8a1a), it.side * (HW - it.w), .03, d + it.len / 2);
+  } else if (it.t === 'roller') {
+    o.m = grp(0, d); o.m.position.y = .75; addMesh(geo('roll', () => Cyl(.75, .75, 3, 14).rotateX(Math.PI / 2)), mat(0x8b5a2b), 0, 0, 0, o.m);
+    for (let k = 0; k < 4; k++) { const s = addMesh(bx(.15, 1.6, .15), mat(0x333333), 0, 0, -1.2 + k * .8, o.m); s.rotation.z = k * .8; }
+    o.x = 0;
+  } else if (it.t === 'hammer') {
+    const f = grp(0, d), dark = mat(0x3a3f4a);
+    for (const s of [-1, 1]) addMesh(bx(.4, 5.6, .4), dark, s * (HW + .3), 2.8, 0, f);
+    addMesh(bx(HW * 2 + 1, .4, .4), dark, 0, 5.4, 0, f);
+    o.arm = new THREE.Group(); o.arm.position.set(0, 5.2, 0); f.add(o.arm);
+    addMesh(bx(.18, 4.4, .18), mat(0x888888), 0, -2.2, 0, o.arm); addMesh(bx(1.6, 1, 1), mat(0xc0272d), 0, -4.5, 0, o.arm);
+    o.hx = 0; o.hy = 5;
+  } else if (it.t === 'bridge') {
+    addMesh(bx(HW * 2, .05, it.len), mat(0x07070a), 0, .02, d + it.len / 2);
+    o.tiles = [0, 1, 2].map(k => { const t = addMesh(bx(3.9, .2, it.len), mat(k === it.safe ? 0x9a6b3a : 0x8a5b2a), -4 + k * 4, .1, d + it.len / 2); t.userData.y = .1; return t; });
+    o.fallen = [false, false, false];
+  } else if (it.t === 'conv') {
+    addMesh(bx(HW * 2, .03, it.len), mat(0x2a2d35), 0, .02, d + it.len / 2);
+    o.arrows = []; for (let k = 0; k < 6; k++) o.arrows.push(addMesh(bx(.9, .04, .35), mat(0xffd54a, { basic: 1 }), 0, .05, d + 2 + k * 2.6));
+  }
+  G.obst.push(o);
+}
+function layoutWall(o, gx) {
+  const l = gx - o.gw / 2, r = gx + o.gw / 2, wl = l + HW + .4, wr = HW + .4 - r;
+  o.parts[0].scale.x = Math.max(.01, wl); o.parts[0].position.x = -HW - .4 + wl / 2;
+  o.parts[1].scale.x = Math.max(.01, wr); o.parts[1].position.x = r + wr / 2;
+  o.posts[0].position.x = l; o.posts[1].position.x = r; o.gx = gx;
+}
