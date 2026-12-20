@@ -5,7 +5,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 wrap.insertBefore(renderer.domElement, wrap.firstChild);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 9 / 16, .1, 230);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x6b7a88, .82));
+const hemiL = new THREE.HemisphereLight(0xffffff, 0x6b7a88, .82); scene.add(hemiL);
 const sun = new THREE.DirectionalLight(0xffffff, .78); sun.position.set(-6, 14, 8); scene.add(sun);
 let VW = 360, VH = 640;
 function resize() {

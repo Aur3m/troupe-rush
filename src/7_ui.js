@@ -57,9 +57,10 @@ function updateCamera(dt) {
 }
 function updateLabels() {
   const fog = fogOn(); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if (fog && g.d - G.d > 26) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
-  for (const c of G.crates) if (c.alive) { c.lab.set(c.name + '\n' + Math.max(1, Math.ceil(c.hp))); c.lab.place(c.x, 2.3, c.d, 1); }
-  for (const c of G.cages) if (c.alive) { c.lab.set('Prisonniers +' + c.n + '\n' + Math.max(1, Math.ceil(c.hp))); c.lab.place(c.x, 2.9, c.d, 1); }
-  for (const c of G.cbarrels) if (c.alive) { c.lab.set(c.txt + '\n' + Math.max(1, Math.ceil(c.hp))); c.lab.place(c.x, 1.9, c.d, 1); }
+  const hpb = c => `<i class="hpb"><i style="width:${Math.max(4, Math.round(c.hp / c.max * 20) * 5)}%"></i></i>`; // une barre de vie plutôt qu'un nombre
+  for (const c of G.crates) if (c.alive) { c.lab.set(c.short + hpb(c)); c.lab.place(c.x, 2.3, c.d, 1); }
+  for (const c of G.cages) if (c.alive) { c.lab.set('<b>+' + c.n + '</b>' + hpb(c)); c.lab.place(c.x, 2.9, c.d, 1); }
+  for (const c of G.cbarrels) if (c.alive) { c.lab.set(c.txt.replace(/\n.*/, '') + hpb(c)); c.lab.place(c.x, 1.9, c.d, 1); }
   for (const p of G.powers) if (p.alive) p.lab.place(p.x, 2.2, p.d, 1);
   for (const g of G.groups) if (g.alive && g.count > 0) g.lab.place(g.x, 1.6 + g.r * .15, g.d, 1); else if (g.alive) g.lab.hide();
   for (const e of G.enemies) if (e.lab && e.alive) { e.lab.set(Math.ceil(e.hp)); e.lab.place(e.x, 1.3 + e.T.sc, e.d, 1); }
@@ -76,11 +77,11 @@ const hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
 function updateHUD() {
   if (G.mode === 'menu' || !G.plan || G.sim) return;
-  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅 Défi' : G.run === 'mp' ? '👑 Battle royale' : G.run === 'duel' ? '🤺 Duel' : G.run === 'master' ? (Master.opt.cg ? (Master.opt.cg === 'pure' ? '📚 Culture G' : '🧮 Mixte') : '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L)) : 'Niveau ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
+  setText('lvl', G.run === 'endless' ? '♾ ' + Math.floor(G.d) + ' m' : G.run === 'challenge' ? '📅' : G.run === 'mp' ? '👑' : G.run === 'duel' ? '🤺' : G.run === 'army' ? '⚔ ' + G.L : G.run === 'master' ? (Master.opt.cg ? (Master.opt.cg === 'pure' ? '📚 Culture G' : '🧮 Mixte') : '🧠 ' + (Master.opt.daily ? 'Puzzle du jour' : Master.opt.labo ? 'Labo' : 'M' + G.L)) : '🏁 ' + G.L); setText('coins', String(SAVE.coins + G.runCoins));
   const p = G.run === 'endless' ? (G.d % 450) / 450 : clamp(G.d / G.endD, 0, 1); if (Math.abs((hudCache.prog || 0) - p) > .004) { hudCache.prog = p; $('prog').firstElementChild.style.width = (p * 100).toFixed(1) + '%'; }
   const sk = $('skill'), on = heroOn() && G.run !== 'master';
   sk.classList.toggle('hide', !on);
-  if (on) { const pc = Math.floor(G.hero.charge * 100); if (pc >= 100) Tips.on('skill'); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); sk.firstChild.textContent = CONFIG.heroes[SAVE.hero].icon; sk.lastElementChild.textContent = pc >= 100 ? 'PRÊT' : pc + ' %'; } }
+  if (on) { const pc = Math.floor(G.hero.charge * 100); if (pc >= 100) Tips.on('skill'); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); sk.firstChild.textContent = CONFIG.heroes[SAVE.hero].icon; sk.lastElementChild.textContent = ''; } }
   const pw = Object.keys(G.pw).filter(k => G.pw[k] > 0).map(k => POWERS[k].icon + ' ' + Math.ceil(G.pw[k])).join('|') + (G.hero.rage > 0 ? '|🔥 ' + Math.ceil(G.hero.rage) : '');
   if (hudCache.pw !== pw) { hudCache.pw = pw; $('powers').innerHTML = pw ? pw.split('|').filter(Boolean).map(s => '<span>' + s + '</span>').join('') : ''; }
 }
@@ -193,22 +194,19 @@ function openPanel(f, sub) {
       }
     }
   } else if (f === 'endless') {
-    const t = document.createElement('div'); t.className = 'stats'; t.innerHTML = `Record : <b>${SAVE.endless.best}</b><br>Une course sans fin, de plus en plus rapide et dure.<br>Mini-boss tous les 300 m. Après 250 m, l\u2019usure grignote ta troupe : il faut sans cesse regagner des soldats.`; body.appendChild(t);
+    body.appendChild(brief(`Record ${fmtN(SAVE.endless.best)}`, [['infinity', 'Une course sans fin, de plus en plus rapide'], ['skull', 'Un mini-boss tous les 300 m'], ['flame', 'Ton armée s’use : regagne des soldats']]));
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer la course'; b.onclick = () => startLevel(Math.max(4, SAVE.level), 'endless'); body.appendChild(b);
     const top = SAVE.endless.top || []; if (top.length) { const l = document.createElement('div'); l.className = 'stats'; l.style.fontSize = '14px'; l.innerHTML = '<b>Classement local</b><br>' + top.map((x, i) => `${i + 1}. ${x.s} pts · ${x.m} m · ${x.d.split('-').reverse().join('/')}`).join('<br>'); body.appendChild(l); }
   } else if (f === 'master') { masterPanel(body, card, cards);
   } else if (f === 'labo') { laboPanel(body);
   } else if (f === 'duel') {
-    const t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Un rival fait le même parcours en parallèle, puis vous vous affrontez à l'arrivée.<br>Portes d'échange : 10 soldats contre une unité qui en vaut 15, et les classes se contrent : 🛡 Boucliers bat 🏹 Tirailleurs, 🏹 bat 🗡 Assaillants, 🗡 bat 🛡. Les jauges en haut à droite montrent ta composition et celle du rival : une armée bien composée gagne même avec un peu moins de soldats.<br>Ligue ${MP.league()[2]} ${MP.league()[1]} · ${SAVE.mp.tr} trophées`; body.appendChild(t);
+    body.appendChild(brief(`${MP.league()[1]} · ${SAVE.mp.tr} ${ic('trophy')}`, [['duel', 'Un rival fait le même parcours'], ['flag', 'À l’arrivée, vos armées s’affrontent'], ['swap', `${clsIc('sh')} › ${clsIc('sw')} › ${clsIc('ar')} › ${clsIc('sh')}`]]));
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer un duel'; b.onclick = () => startLevel(MP.lvl(), 'duel'); body.appendChild(b);
   } else if (f === 'mp') {
-    const L = MP.league(), t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Ligue <b>${L[2]} ${L[1]}</b> · ${SAVE.mp.tr} trophées<br>Battle royale à 4 sur le même parcours. 2 portiques d'élimination : à chacun, le dernier du classement sort. La finale est un combat entre les 2 derniers, comme en Duel : les unités échangées (🛡 bat 🏹, 🏹 bat 🗡, 🗡 bat 🛡) comptent. Jauges en haut à droite.<br>⚔ frappe le rival juste devant toi, 🧲 lui vole des soldats.<br>${SAVE.mp.played} courses, ${SAVE.mp.wins} victoires<br><small>Adversaires : bots pour l'instant</small>`; body.appendChild(t);
+    const L = MP.league(); body.appendChild(brief(`${L[1]} · ${SAVE.mp.tr} ${ic('trophy')}`, [['crown', '4 armées sur le même parcours'], ['skull', 'Au portique rouge, le dernier sort'], ['duel', 'Finale : un combat entre les 2 derniers']]));
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer une partie'; b.onclick = () => startLevel(MP.lvl(), 'mp'); body.appendChild(b);
   } else if (f === 'barracks') {
-    const a = Barracks.amount(), t = document.createElement('div'); t.className = 'stats';
-    t.innerHTML = `Production : <b>${Barracks.rate()}</b> pièces par heure, même quand tu ne joues pas.<br>Stock maximal : ${CONFIG.offlineCap} h.<br>En attente : <b>${a}</b> pièces`; body.appendChild(t);
+    const a = Barracks.amount(); body.appendChild(brief(`${ic('coin')} ${a}`, [['castle', `${Barracks.rate()} pièces par heure, même hors jeu`]]));
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Récupérer'; b.disabled = a <= 0; b.onclick = () => { Barracks.claim(); re(); }; body.appendChild(b);
   }
   showScreen('panel');

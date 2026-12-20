@@ -13,8 +13,8 @@ function applyOp(N, o, cap) {
 function opText(o) {
   if (o.mystery || o.hidden) return '?';
   if (o.op === 'stat') return STATS[o.stat].t + '\n+' + o.v + STATS[o.stat].u;
-  if (o.op === 'conv') return `${o.v} ${clsIc(o.from)} → ${clsIc(o.to)}\n${CL[o.to].name}`;
-  if (o.op === '+' && o.cls) return `+${o.v} ${clsIc(o.cls)}\n${CL[o.cls].name}`;
+  if (o.op === 'conv') return `${o.v} ${clsIc(o.from)}<span class="arr">›</span>${clsIc(o.to)}`;
+  if (o.op === '+' && o.cls) return `+${o.v} ${clsIc(o.cls)}`;
   if (o.op === 'atk') return '⚔ −' + o.v + ' %\naux rivaux';
   if (o.op === 'steal') return '🧲 Vole ' + o.v + ' %\nau rival';
   if (o.op === '+') return o.v < 0 ? '−' + (-o.v) : '+' + o.v;
@@ -219,7 +219,7 @@ function genLevel(L, opt) {
     gen.until(len, L >= 4 ? [.33, .68] : L >= 3 ? [.5] : [], len);
     const f = gen.finish(L);
     plan = { L, len, items: gen.st.items.sort((a, b) => a.d - b.d), endD: f.endD, hpS: gen.hpS(), bossType: f.bossType, endKind: f.kind, bestEnd: gen.st.Nb, worstEnd: gen.st.Nw, medEnd: gen.st.Nm, mod: opt.mod,
-      theme: CONFIG.themes[Math.floor(((opt.seed ? opt.seed % 25 + 1 : L) - 1) / 5) % CONFIG.themes.length] };
+      theme: CONFIG.themes[(opt.seed ? opt.seed % 5 : L - 1) % CONFIG.themes.length] }; // un décor différent à chaque niveau
     if (plan.bestEnd < 8) fm *= .88; else if (plan.worstEnd > 0) fm *= 1.12; else break;
   }
   return plan;

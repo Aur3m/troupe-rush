@@ -119,7 +119,7 @@ function makeCrate(it) {
   addMesh(bx(1.5, 1.5, 1.5), mat(0x3a6fb0), 0, .75, 0, g);
   for (const y of [.35, 1.15]) addMesh(bx(1.56, .16, 1.56), mat(0xffd54a), 0, y, 0, g);
   addMesh(bx(.5, .5, .05), mat(0xffffff), 0, .75, .78, g);
-  G.crates.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, u: it.u, g, lab: new Label('crate', ''), alive: true, pulse: 0, name: U.icon + ' ' + U.t + ' +' + U.v + U.u });
+  G.crates.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, u: it.u, g, lab: new Label('crate', ''), alive: true, pulse: 0, name: U.icon + ' ' + U.t + ' +' + U.v + U.u, short: U.icon + ' <b>+' + U.v + U.u + '</b>' });
 }
 function makeCage(it) {
   const g = grp(it.x, it.d);

@@ -41,8 +41,8 @@ const Duel = {
   init() {
     const lg = LEAGUES.indexOf(MP.league());
     this.bot = { name: MP_NAMES[Math.floor(Math.random() * MP_NAMES.length)], p: clamp(.52 + lg * .09 + (Math.random() - .5) * .1, .45, .97), N: G.N, alive: true, col: 0xc8372f, army: newArmy(G.N) };
-    MP.bots = [this.bot]; MP.pi = 0; MP.out = 0; MP.cps = []; MP.cpo = []; ENV.props.visible = false; this.units();
-    MP.side = [new THREE.Mesh(bx(7, .1, 300), mat(0x8a7a62))]; MP.side[0].position.set(-10.5, -.04, 0); G.world.add(MP.side[0]);
+    MP.bots = [this.bot]; MP.pi = 0; MP.out = 0; MP.cps = []; MP.cpo = []; this.units();
+    MP.side = [new THREE.Mesh(bx(7, .1, 300), mat(ENVX.theme ? ENVX.theme.road : 0x9a8f82))]; MP.side[0].position.set(-10.5, -.04, 0); G.world.add(MP.side[0]);
     MP.labs = [new Label('pill red', this.bot.name)]; if (!G.sim) $('mpBoard').classList.remove('hide');
   },
   units() { this.bt = null; this.arrows = []; if (!G.sim) $('army').classList.remove('hide'); },
@@ -57,7 +57,7 @@ const Duel = {
   },
   update(dt) { // jauges : ton armée et celle du rival à surveiller
     if (G.sim || !every('army', 250)) return; const r = G.run === 'duel' ? this.bot : G.run === 'army' ? G.foe : MP.racers().find(x => !x.me);
-    $('army').innerHTML = '<b>Ton armée</b>' + gauge(G.army) + (r ? '<b>' + r.name + '</b>' + gauge(r.army) : '') + `<small>${clsIc('sh')} bat ${clsIc('sw')} · ${clsIc('sw')} bat ${clsIc('ar')} · ${clsIc('ar')} bat ${clsIc('sh')}</small>`;
+    $('army').innerHTML = '<div class="gme">' + gauge(G.army) + '</div>' + (r ? '<div class="gop">' + gauge(r.army) + '</div>' : '');
   },
   battle(opp) {
     if (G.mode !== 'run') return;
@@ -69,9 +69,8 @@ const Duel = {
     if (G.sim) return this.endBattle();
     SAVE.seenBattle = 1; Store.save(SAVE);
     this.olab = new Label('pill red', opp.name + ' ' + fmtN(opp.N)); $('battle').classList.remove('hide');
-    $('mpBoard').innerHTML = `<div class="warn">Combat final</div><div class="me">Toi ${armyChips(A)}</div><div>${opp.name} ${armyChips(B)}</div>`;
-    $('army').innerHTML = '<b>Ton armée</b>' + gauge(A) + '<b>' + opp.name + '</b>' + gauge(B);
-    floatText('Combat final', G.x, 2.6, G.d + 8, 'big'); SFX.warn();
+    $('mpBoard').classList.add('hide'); $('army').innerHTML = '<div class="gme">' + gauge(A) + '</div><div class="gop">' + gauge(B) + '</div>';
+    SFX.warn();
   },
   frame(p) { // armées à l'instant p (0 → 1) de la chronologie
     const tl = this.bt.S.tl, f = p * (tl.length - 1), i = Math.floor(f), j = Math.min(tl.length - 1, i + 1), w = f - i;

@@ -48,6 +48,8 @@ const EN = {
   '+20 % de dégâts': '+20% damage', 'Tir double': 'Double shot', 'Aimant': 'Magnet', 'Vitesse': 'Speed', 'Sans faute : tous tes choix étaient les meilleurs': 'Flawless: every choice was the best one',
   'Toi ': 'You ', 'Supprimer les pubs imposées': 'Remove forced ads', 'Déjà acheté': 'Already bought', 'Pack de départ': 'Starter pack', 'Pack de skins': 'Skin pack', 'Achats simulés pour l’instant : aucun paiement réel.': 'Simulated purchases for now: no real payment.',
   'Questions de culture générale': 'Quiz questions',
+  'Une course sans fin, de plus en plus rapide': 'An endless run, faster and faster', 'Un mini-boss tous les 300 m': 'A mini-boss every 300 m', 'Ton armée s’use : regagne des soldats': 'Your army wears down: keep recruiting',
+  'Un rival fait le même parcours': 'A rival runs the same course', 'À l’arrivée, vos armées s’affrontent': 'At the finish, your armies clash', '4 armées sur le même parcours': '4 armies on the same course', 'Au portique rouge, le dernier sort': 'At each red gate, last place is out', 'Finale : un combat entre les 2 derniers': 'Final: a battle between the last 2', 'Bronze': 'Bronze', 'Argent': 'Silver', 'Or': 'Gold', 'Diamant': 'Diamond', 'Légende': 'Legend',
 };
 const EN_RE = [
   [/Niveau (\d+)/g, 'Level $1'], [/Niv\. (\d+)/g, 'Lv. $1'], [/Porte (\d+) : (.+?) donnait (.+?), tu as pris (.+?) \((.+?)\)/, 'Gate $1: $2 gave $3, you took $4 ($5)'],
@@ -56,7 +58,7 @@ const EN_RE = [
   [/Élimination dans (\d+) m/, 'Elimination in $1 m'], [/Finale à (\d+)/, 'Final of $1'], [/Récupérer le jour (\d+)/, 'Claim day $1'], [/ · record (\d+) %/, ' · best $1%'], [/Fait aujourd’hui : (\d+) %/, 'Done today: $1%'],
   [/Aucune épée à convertir/, 'No sword to convert'], [/ éliminé \(dernier\)/, ' is out (last)'], [/Éliminé au point (\d+) !/, 'Out at gate $1!'], [/^(\d+)e$/, '#$1'], [/^1er !$/, '1st!'], [/✖ point (\d+)/, '✖ gate $1'], [/✖ finale/, '✖ final'],
   [/ te vole (\d+)/, ' steals $1 from you'], [/ volés à /, ' stolen from '], [/ attaque, bouclier !/, ' attacks, shielded!'], [/^\+(\d+) épées$/, '+$1 swords'], [/^\+(\d+) archers$/, '+$1 archers'], [/^\+(\d+) boucliers$/, '+$1 shields'],
-  [/Amélioration disponible : /, 'Upgrade available: '], [/ est battu/, ' is beaten'], [/ t’a battu/, ' beat you'], [/Trophées/, 'Trophies'], [/\bPuissance\b/, 'Power'], [/\bDéfense\b/, 'Defense'], [/\bRecrues\b/, 'Recruits'], [/\bButin\b/, 'Loot'], [/^Combat final$/, 'Final battle'],
+  [/Amélioration disponible : /, 'Upgrade available: '], [/^Record (\S+)$/, 'Best $1'], [/ pièces par heure, même hors jeu/, ' coins per hour, even offline'], [/ est battu/, ' is beaten'], [/ t’a battu/, ' beat you'], [/Trophées/, 'Trophies'], [/\bPuissance\b/, 'Power'], [/\bDéfense\b/, 'Defense'], [/\bRecrues\b/, 'Recruits'], [/\bButin\b/, 'Loot'], [/^Combat final$/, 'Final battle'],
   [/Arc d'or/, 'Golden bow'], [/Arc des maîtres/, 'Master bow'], [/Arbalète à fléchettes/, 'Dart crossbow'], [/Baliste à éclats/, 'Shrapnel ballista'], [/Souffle de dragon/, 'Dragon breath'], [/Tempête de flèches/, 'Arrow storm'], [/Fait évoluer ton arme :/, 'Evolves your weapon:'], [/Nouveau héros : /, 'New hero: '], [/^Portée$/, 'Range'], [/^Projectile$/, 'Projectile'], [/Clés : /, 'Keys: '], [/ pièces/g, ' coins'], [/ Pièces/g, ' Coins'],
 ];
 function T(s) {

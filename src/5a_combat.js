@@ -11,7 +11,7 @@ const tier = () => 1 + G.wup.dmg + G.wup.rate + G.wup.proj + G.wup.range;
 function bulletColor() { const t = SKINS.find(s => s.id === SAVE.skins.trail); if (t && t.c) return t.c; return W().color; }
 function weaponName() { return (G.evo ? CONFIG.evos[G.weapon].name : CONFIG.weapons[G.weapon].name) + ' ' + ROMAN[Math.min(12, tier())]; }
 function refreshWeaponHud() {
-  if (G.sim) return; const el = $('weapon'); el.textContent = (G.evo ? '★ ' : CONFIG.weapons[G.weapon].icon + ' ') + weaponName();
+  if (G.sim) return; const el = $('weapon'); el.innerHTML = ic(G.evo ? 'star' : 'bow') + ' ' + ROMAN[Math.min(12, tier())];
   el.classList.toggle('evo', G.evo); el.style.borderLeftColor = '#' + W().color.toString(16).padStart(6, '0'); bulletMat.color.setHex(bulletColor());
 }
 function upgradeWeapon(u, x, d) {
