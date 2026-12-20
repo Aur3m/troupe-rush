@@ -74,18 +74,22 @@ const _updCamI = updateCamera;
 updateCamera = function (dt) { _updCamI(dt); if (G.rollT > 0 && !G.sim) { const k = Math.min(1, (4.2 - G.rollT) / .5, G.rollT / .6); camera.rotateZ(sm(k) * 1.45 * Math.sign(Math.sin(G.L + 1) || 1)); } };
 /* Pas de pause en battle royale : les autres joueurs continuent. Le bouton sert à abandonner (deux appuis). */
 const _pauseGameI = pauseGame;
-pauseGame = function () { if (G.run === 'mp' && (G.mode === 'run' || G.mode === 'bonus')) return; return _pauseGameI(); };
+const LIVE = () => G.run === 'mp' || G.run === 'duel'; // modes faits pour le jeu en ligne : on ne fige pas la partie
+pauseGame = function () { if (LIVE() && !G.camp && (G.mode === 'run' || G.mode === 'bonus')) return; return _pauseGameI(); };
 $('btnPause').onclick = () => {
-  SFX.click(); if (G.run !== 'mp') return pauseGame();
-  if (G.quitTap && performance.now() - G.quitTap < 2500) { G.quitTap = 0; MP.meCp = MP.ci; MP.finish(false); return; }
+  SFX.click(); if (!LIVE() || G.camp) return pauseGame();
+  if (G.quitTap && performance.now() - G.quitTap < 2500) { G.quitTap = 0; if (G.run === 'mp') { MP.meCp = MP.ci; MP.finish(false); } else Duel.finish(false); return; }
   G.quitTap = performance.now(); toast('Touche encore pour abandonner');
 };
 const _mpInitI = MP.init.bind(MP);
-MP.init = function () { _mpInitI(); itemsReset(); if (!G.sim) $('btnPause').innerHTML = ic('flag'); };
+const pauseIcon = () => { if (!G.sim) setTimeout(() => { $('btnPause').innerHTML = LIVE() && !G.camp ? ic('flag') : 'II'; }, 0); }; // drapeau = abandon, sauf dans la campagne
+MP.init = function () { _mpInitI(); itemsReset(); pauseIcon(); };
+const _duelInitI = Duel.init.bind(Duel);
+Duel.init = function () { const r = _duelInitI(); pauseIcon(); return r; };
 const _mpUpdateI = MP.update.bind(MP);
 MP.update = function (dt) { _mpUpdateI(dt); itemsUpdate(dt); };
 const _buildLevelI = buildLevel;
-buildLevel = function () { const r = _buildLevelI.apply(this, arguments); if (G.run !== 'mp') { itemsReset(); $('btnPause').innerHTML = 'II'; } return r; };
+buildLevel = function () { $('btnPause').innerHTML = 'II'; const r = _buildLevelI.apply(this, arguments); if (G.run !== 'mp') itemsReset(); return r; };
 
 /* ================= Jeu en ligne : base posée, modes encore fermés ================= */
 // Occasionnel et classé partageront le même parcours (même graine) entre 4 vrais joueurs.
@@ -94,11 +98,12 @@ buildLevel = function () { const r = _buildLevelI.apply(this, arguments); if (G.
 const RANKS = ['Bois', 'Fer', 'Bronze', 'Argent', 'Or', 'Diamant', 'Maître'];
 const NET = {
   online: false,
-  modes: [
+  modes: [ // mêmes trois modes pour le duel et la battle royale
     { id: 'bots', name: 'Contre des bots', ic: 'crown', desc: 'Hors ligne, trophées et ligues', open: true },
     { id: 'casual', name: 'Occasionnel', ic: 'globe', desc: 'En ligne, sans enjeu', open: false },
     { id: 'ranked', name: 'Classé', ic: 'trophy', desc: RANKS.slice(0, 4).join(' · ') + ' …', open: false },
   ],
+  cards(run) { return this.modes.map(m => m.open ? cardEl(run === 'duel' && m.id === 'bots' ? 'duel' : m.ic, m.name, m.desc, 'Jouer', 'g', () => startLevel(MP.lvl(), run)) : Object.assign(cardEl(m.ic, m.name, m.desc, ic('lock') + ' Bientôt', '', () => toast('Bientôt disponible')), { className: 'card locked' })); },
   rankOf(rp) { const i = Math.min(RANKS.length - 1, Math.floor((rp || 0) / 100)); return RANKS[i] + (i < RANKS.length - 1 ? ' ' + ['III', 'II', 'I'][Math.min(2, Math.floor(((rp || 0) % 100) / 34))] : ''); },
   queue(mode) { toast('Bientôt disponible'); return false; },
 };

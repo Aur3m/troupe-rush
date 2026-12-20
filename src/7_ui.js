@@ -201,10 +201,10 @@ function openPanel(f, sub) {
   } else if (f === 'labo') { laboPanel(body);
   } else if (f === 'duel') {
     body.appendChild(brief(`${MP.league()[1]} · ${SAVE.mp.tr} ${ic('trophy')}`, [['duel', 'Un rival fait le même parcours'], ['flag', 'À l’arrivée, vos armées s’affrontent'], ['swap', `${clsIc('sh')} › ${clsIc('sw')} › ${clsIc('ar')} › ${clsIc('sh')}`]]));
-    const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer un duel'; b.onclick = () => startLevel(MP.lvl(), 'duel'); body.appendChild(b);
+    NET.cards('duel').forEach(c => body.appendChild(c));
   } else if (f === 'mp') {
     const L = MP.league(); body.appendChild(brief(`${L[1]} · ${SAVE.mp.tr} ${ic('trophy')}`, [['crown', '4 armées sur le même parcours'], ['skull', 'Au portique rouge, le dernier sort'], ['mystery', 'Ramasse des objets et gêne tes rivaux']]));
-    for (const m of NET.modes) body.appendChild(m.open ? cardEl(m.ic, m.name, m.desc, 'Jouer', 'g', () => startLevel(MP.lvl(), 'mp')) : Object.assign(cardEl(m.ic, m.name, m.desc, ic('lock') + ' Bientôt', '', () => toast('Bientôt disponible')), { className: 'card locked' }));
+    NET.cards('mp').forEach(c => body.appendChild(c));
   } else if (f === 'barracks') {
     const a = Barracks.amount(); body.appendChild(brief(`${ic('coin')} ${a}`, [['castle', `${Barracks.rate()} pièces par heure, même hors jeu`]]));
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Récupérer'; b.disabled = a <= 0; b.onclick = () => { Barracks.claim(); re(); }; body.appendChild(b);
