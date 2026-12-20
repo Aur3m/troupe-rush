@@ -124,13 +124,14 @@ function updateEnv() {
   updateFx();
   if (ENVX.post) ghostGates();
   if (!G.sim && every('armyHud', 300)) armyHud();
-  if (G.run === 'endless' && !G.sim && G.mode === 'run') { const k = Math.floor(G.d / 600); if (k !== ENVX.zone) { if (ENVX.zone !== undefined) { const t = THEMES[(THEMES.indexOf(ENVX.theme) + 1) % THEMES.length]; flash('#ffffff', .35); buildEnv(t); } ENVX.zone = k; } } // la course infinie traverse les régions
+  if (G.run === 'endless' && !G.sim) { const T = THEMES[Math.floor(G.d / 600) % THEMES.length]; if (ENVX.theme !== T) { if (G.d > 5) flash('#ffffff', .35); buildEnv(T); } } // course infinie : toujours le même ordre de régions, en boucle
   if (Math.abs(G.d - ENV.lastD) < 1) return; ENV.lastD = G.d;
   const wrap = p => { while (p.d < G.d - 30) p.d += ENV.span; while (p.d > G.d - 30 + ENV.span) p.d -= ENV.span; };
-  ENVX.ims.forEach((im, j) => { ENVX.pd[j].forEach((p, i) => { wrap(p); D.position.set(p.x + Math.sign(p.x) * (hw - HW), 0, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.sc, p.sc, p.sc); D.updateMatrix(); im.setMatrixAt(i, D.matrix); }); im.instanceMatrix.needsUpdate = true; });
+  const spans = G.rivals.filter(r => !r.dead).map(r => [r.d0 - 6, r.d0 + r.len + 14]), clear = p => p.x > 0 && p.x < 17 && spans.some(s => p.d > s[0] && p.d < s[1]) ? 9 : 0; // le décor laisse la place aux pistes des rivaux
+  ENVX.ims.forEach((im, j) => { ENVX.pd[j].forEach((p, i) => { wrap(p); D.position.set(p.x + Math.sign(p.x) * (hw - HW) + clear(p), 0, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.sc, p.sc, p.sc); D.updateMatrix(); im.setMatrixAt(i, D.matrix); }); im.instanceMatrix.needsUpdate = true; });
   ENVX.patchD.forEach((p, i) => { wrap(p); D.position.set(p.x + Math.sign(p.x) * (hw - HW), -.025, -p.d); D.rotation.set(0, p.ry, 0); D.scale.set(p.r, 1, p.r * .7); D.updateMatrix(); ENVX.patch.setMatrixAt(i, D.matrix); }); ENVX.patch.instanceMatrix.needsUpdate = true;
   ENVX.fd.forEach((p, i) => { D.position.set(p.x, -1, -(G.d + p.o + (Math.floor((G.d) / 300) * 0))); D.rotation.set(0, p.r, 0); D.scale.setScalar(p.sc); D.updateMatrix(); ENVX.far.setMatrixAt(i, D.matrix); }); ENVX.far.instanceMatrix.needsUpdate = true;
-  if (ENVX.lava) { ENVX.ld.forEach((p, i) => { wrap(p); D.position.set(p.x, -.01, -p.d); D.rotation.set(0, p.ry, 0); D.scale.set(p.r * p.sx, 1, p.r); D.updateMatrix(); ENVX.lava.setMatrixAt(i, D.matrix); }); ENVX.lava.instanceMatrix.needsUpdate = true; }
+  if (ENVX.lava) { ENVX.ld.forEach((p, i) => { wrap(p); D.position.set(p.x + clear(p) * 1.5, -.01, -p.d); D.rotation.set(0, p.ry, 0); D.scale.set(p.r * p.sx, 1, p.r); D.updateMatrix(); ENVX.lava.setMatrixAt(i, D.matrix); }); ENVX.lava.instanceMatrix.needsUpdate = true; }
 }
 function updateFx() { // particules autour de la caméra, et lave qui pulse
   const p = ENVX.pts; if (!p) return; const a = p.geometry.attributes.position.array, n = a.length / 3, t = G.time, cz = -(G.d + 30), dt = Math.min(.05, G.dtAvg || .016);

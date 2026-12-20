@@ -34,7 +34,7 @@ function renderEntities(dt) {
     return sp * Math.sqrt(m + .4) + .3;
   };
   for (const g of G.groups) { if (!g.alive || g.count <= 0) continue; if (g.d - G.d < 85) crowd(g.final ? 0 : g.x, g.d, g.count, g.final ? 90 : 60, g.cls); }
-  for (const r of G.rivals) if (!r.dead) crowd(10.5, r.rd, r.count, 40);
+  for (const r of G.rivals) if (!r.dead) crowd(r.cx, r.rd, r.count, 40);
   enemyIM.count = 0; for (const c of CLS) { ENEMY_IM[c].count = Math.min(320, emc[c]); ENEMY_IM[c].instanceMatrix.needsUpdate = true; ENEMY_IM[c].instanceColor.needsUpdate = true; } droneIM.count = di; shieldIM.count = si; flagIM.count = fi;
   for (const im of [enemyIM, droneIM, shieldIM, flagIM]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   let ci = 0; for (const c of G.coins) { if (!c.alive || ci >= MAXC || c.d - G.d > 70) continue; setInst(coinIM, ci++, c.x, .7 + Math.sin(G.time * 4 + c.ph) * .1, -c.d, G.time * 4 + c.ph, 1); }
@@ -56,7 +56,7 @@ function updateCamera(dt) {
   camera.lookAt(G.camX * .7, G.y + .5 + (G.camLift || 0) * .6, -(G.d + 10));
 }
 function updateLabels() {
-  const fog = fogOn(); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if (fog && g.d - G.d > 26) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
+  const fog = fogOn(); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4)) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
   const hpb = c => `<i class="hpb"><i style="width:${Math.max(4, Math.round(c.hp / c.max * 20) * 5)}%"></i></i>`; // une barre de vie plutôt qu'un nombre
   for (const c of G.crates) if (c.alive) { c.lab.set(c.short + hpb(c)); c.lab.place(c.x, 2.3, c.d, 1); }
   for (const c of G.cages) if (c.alive) { c.lab.set('<b>+' + c.n + '</b>' + hpb(c)); c.lab.place(c.x, 2.9, c.d, 1); }
@@ -65,7 +65,7 @@ function updateLabels() {
   for (const g of G.groups) if (g.alive && g.count > 0) g.lab.place(g.x, 1.6 + g.r * .15, g.d, 1); else if (g.alive) g.lab.hide();
   for (const e of G.enemies) if (e.lab && e.alive) { e.lab.set(Math.ceil(e.hp)); e.lab.place(e.x, 1.3 + e.T.sc, e.d, 1); }
   for (const p of G.perks) if (!p.done) p.lab.place(0, 4.4, p.d, 1);
-  for (const r of G.rivals) if (!r.dead) { r.lab.place(10.5, 1.7, r.rd, 1); for (const gt of r.gates) if (!gt.done) gt.lab.place(10.5, 3.2, gt.d, .8); }
+  for (const r of G.rivals) if (!r.dead) { r.lab.place(r.cx, 1.7, r.rd, 1); for (const gt of r.gates) if (!gt.done && gt.pop > .7) gt.lab.place(RIVAL_X, 3.2, gt.d, .8); else gt.lab.hide(); }
   const E = G.end;
   if (E) {
     if (E.steps) for (const s of E.steps) { if (G.mode === 'bonus' || G.mode === 'end' || E.d - G.d < 30) { if (E.kind === 'tower') s.lab.place(3.4, s.h, E.d + 2, .9); else s.lab.place(0, s.h + .3, s.d + .2, 1); } else s.lab.hide(); }
@@ -203,8 +203,8 @@ function openPanel(f, sub) {
     body.appendChild(brief(`${MP.league()[1]} · ${SAVE.mp.tr} ${ic('trophy')}`, [['duel', 'Un rival fait le même parcours'], ['flag', 'À l’arrivée, vos armées s’affrontent'], ['swap', `${clsIc('sh')} › ${clsIc('sw')} › ${clsIc('ar')} › ${clsIc('sh')}`]]));
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer un duel'; b.onclick = () => startLevel(MP.lvl(), 'duel'); body.appendChild(b);
   } else if (f === 'mp') {
-    const L = MP.league(); body.appendChild(brief(`${L[1]} · ${SAVE.mp.tr} ${ic('trophy')}`, [['crown', '4 armées sur le même parcours'], ['skull', 'Au portique rouge, le dernier sort'], ['duel', 'Finale : un combat entre les 2 derniers']]));
-    const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Lancer une partie'; b.onclick = () => startLevel(MP.lvl(), 'mp'); body.appendChild(b);
+    const L = MP.league(); body.appendChild(brief(`${L[1]} · ${SAVE.mp.tr} ${ic('trophy')}`, [['crown', '4 armées sur le même parcours'], ['skull', 'Au portique rouge, le dernier sort'], ['mystery', 'Ramasse des objets et gêne tes rivaux']]));
+    for (const m of NET.modes) body.appendChild(m.open ? cardEl(m.ic, m.name, m.desc, 'Jouer', 'g', () => startLevel(MP.lvl(), 'mp')) : Object.assign(cardEl(m.ic, m.name, m.desc, ic('lock') + ' Bientôt', '', () => toast('Bientôt disponible')), { className: 'card locked' }));
   } else if (f === 'barracks') {
     const a = Barracks.amount(); body.appendChild(brief(`${ic('coin')} ${a}`, [['castle', `${Barracks.rate()} pièces par heure, même hors jeu`]]));
     const b = document.createElement('button'); b.className = 'btn g'; b.textContent = 'Récupérer'; b.disabled = a <= 0; b.onclick = () => { Barracks.claim(); re(); }; body.appendChild(b);

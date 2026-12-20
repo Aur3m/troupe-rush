@@ -43,7 +43,7 @@ function fireVolley() {
     const u = G.front[j]; if (!u) break;
     for (let p = 0; p < per0; p++) {
       const a = per0 > 1 ? (p / (per0 - 1) - .5) * 2 * sp + (Math.random() - .5) * .04 : (Math.random() - .5) * 2 * w.spread;
-      spawnBullet(u.wx + .15, .55 * US[u.k] + G.y, u.wd + .4, a, per, w, u.k > 0);
+      spawnBullet(u.wx + .15, (u.c === 'ar' ? .6 : 1.08) * US[u.k] + G.y, u.wd + .4, a, per, w, u.k > 0);
     }
   }
   SFX.shoot(G.weapon);

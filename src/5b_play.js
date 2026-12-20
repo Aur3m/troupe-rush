@@ -65,12 +65,21 @@ function updateGroups(dt) {
 function updateRivals(dt) {
   for (const r of G.rivals) {
     if (r.dead) continue;
-    r.rd = clamp(G.d + 14, r.d0, r.d0 + r.len);
+    if (G.d > r.d0 - 62 && r.u < 1) { // la piste se déroule, la poussière vole
+      r.u = Math.min(1, r.u + dt / 1.3); const tip = r.d0 - 3 + sm(r.u) * (r.len + 6);
+      if (!G.sim) { if (every('rivalDust', 50)) burst(RIVAL_X + (Math.random() - .5) * 6, .25, tip, 0xb8a080, 4, 2.5, 2); if (!r.snd) { r.snd = 1; if (SFX.thud) SFX.thud(); } }
+    }
+    if (!G.sim) { r.strip.scale.z = Math.max(.001, sm(r.u)); r.ramp.visible = r.u >= 1; }
+    const tip = r.d0 - 3 + sm(r.u) * (r.len + 6);
+    for (const gt of r.gates) { if (tip >= gt.d) gt.pop = Math.min(1, gt.pop + dt * 3.5); if (!G.sim) { const q = gt.pop, e = q < 1 ? 1 + 1.7 * Math.pow(q - 1, 3) + .7 * Math.pow(q - 1, 2) : 1; gt.g.scale.y = Math.max(.01, e); } }
+    if (!r.merging) { r.cx = lerp(24, RIVAL_X, sm((r.u - .25) / .75)); r.rd = clamp(G.d + 14, r.d0, r.d0 + r.len); }
     for (const gt of r.gates) if (!gt.done && r.rd >= gt.d) {
       gt.done = true; gt.g.visible = false; gt.lab.hide(); r.count = applyOp(r.count, gt.op); r.lab.set(r.count); r.lab.bump = 1;
-      burst(10.5, 1.5, gt.d, 0xe3262f, 12, 4);
+      burst(RIVAL_X, 1.5, gt.d, 0xe3262f, 12, 4);
     }
-    if (r.rd >= r.d0 + r.len && !r.merged) {
+    if (r.rd >= r.d0 + r.len && !r.merged) { // la foule emprunte la bretelle avant de rejoindre la route
+      r.merging = Math.min(1, (r.merging || 0) + dt / .9); const m = sm(r.merging); r.cx = lerp(RIVAL_X, 0, m); r.rd = lerp(r.d0 + r.len, r.d0 + 70, m);
+      if (r.merging < 1) continue;
       r.merged = true; r.dead = true; G.world.remove(r.g); r.lab.remove(); for (const gt of r.gates) { G.world.remove(gt.g); gt.lab.remove(); }
       const grp_ = G.groups.find(g => g.rivalOf && g.count === 0 && g.alive); if (grp_) { grp_.count = r.count; grp_.lab.set(r.count); grp_.lab.bump = 1; }
       floatText('⚔', G.x, 3, G.d + 6, 'bad'); SFX.warn();
@@ -300,7 +309,7 @@ function updateRun(dt) {
   if (keys.l) G.tx -= CONFIG.steerSpeed * dt; if (keys.r) G.tx += CONFIG.steerSpeed * dt;
   let hT = HW; for (const g of G.gates) if (g.half > HW && g.d - G.d < 48 && G.d - g.d < 8) hT = Math.max(hT, g.half); // route élargie autour des rangées de 4-5 portes
   G.half += (hT - G.half) * Math.min(1, dt * 2.5); const H = G.half;
-  G.tx = clamp(G.tx, -H + .8, H - .8); G.x += (G.tx - G.x) * Math.min(1, dt * 14); G.x = clamp(G.x, -H + .5, H - .5);
+  G.tx = clamp(G.tx, -H + .8, H - .8); G.x += ((G.invT > 0 ? -G.tx : G.tx) - G.x) * Math.min(1, dt * 14); // commandes inversées par l'objet Confusion G.x = clamp(G.x, -H + .5, H - .5);
   if (G.mode === 'run' && G.run === 'master') {
     G.d += CONFIG.speed * .75 * Master.speedMul() * dt; spawnAhead(); Master.update(dt);
     if (G.N <= 0) finishLevel(false); else if (G.d > G.endD) Master.finish();

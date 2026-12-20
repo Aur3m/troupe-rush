@@ -53,9 +53,9 @@ const MP = {
       if (!b.alive) continue;
       switch (it.t) {
         case 'gate': {
-          const v = it.sides.map(s => this.value(s.o, b.N, b)), ord = v.map((_, k) => k).sort((x, y) => v[y] - v[x]); let i = ord[0];
-          if (v.length > 1) { const rel = Math.max(0, v[ord[1]]) / Math.max(.1, v[ord[0]]); if (Math.random() < Math.min(.5, (1 - b.p) * rel * rel * 1.6)) i = ord[1]; }
-          else if (Math.random() > b.p) break;
+          const v = it.sides.map(s => this.value(s.o, b.N, b)), ord = v.map((_, k) => k).sort((x, y) => v[y] - v[x]); let i = ord[0], bp = b.dazeT > 0 ? Math.max(.05, b.p - .5) : b.p; // un rival gêné par un objet se trompe plus souvent
+          if (v.length > 1) { const rel = Math.max(0, v[ord[1]]) / Math.max(.1, v[ord[0]]); if (Math.random() < Math.min(b.dazeT > 0 ? .8 : .5, (1 - bp) * (b.dazeT > 0 ? 1 : rel * rel) * 1.6)) i = ord[Math.min(ord.length - 1, b.dazeT > 0 ? 1 + ((Math.random() * (ord.length - 1)) | 0) : 1)]; }
+          else if (Math.random() > bp) break;
           const o = it.sides[i].o;
           if (o.op === 'atk') this.attack(b, o.v);
           else if (o.op === 'steal') this.steal(b, o.v);
@@ -110,7 +110,7 @@ const MP = {
       const r = this.racers(), out = this.bots.filter(b => !b.alive), cp = this.cps && G.run === 'mp' ? this.cps[this.ci] : null;
       const head = G.run !== 'mp' ? '' : cp ? `<div class="warn">${ic('skull')} ${Math.max(0, Math.ceil(cp - G.d))} m</div>` : `<div class="warn">${ic('duel')}</div>`;
       $('mpBoard').innerHTML = head + r.map((x, i) => `<div class="${x.me ? 'me' : ''}${cp && i === r.length - 1 && r.length > 4 - this.ci - 1 ? ' last' : ''}">${i + 1}. ${x.name} <b>${fmtN(x.N)}</b></div>`).join('') + out.map(b => `<div class="out">${b.name} ✖</div>`).join('');
-      const t = this.ahead('player'); for (const g of G.gates) for (const s of g.sides) if (s.o.op === 'atk' && s.lab) s.lab.set(opText(s.o)); else if (s.o.op === 'steal' && s.lab) s.lab.set(t ? '🧲 Vole ' + Math.max(1, Math.round(t.N * s.o.v / 100)) + '\nà ' + t.name : opText(s.o));
+      const t = this.ahead('player'); for (const g of G.gates) for (const s of g.sides) if (s.o.op === 'atk' && s.lab) s.lab.set(opText(s.o)); else if (s.o.op === 'steal' && s.lab) s.lab.set(t ? '🧲 +' + Math.max(1, Math.round(t.N * s.o.v / 100)) : opText(s.o));
     }
   },
   finish(win, opp) { // opp : rival de la finale (combat final), sinon classement à la valeur d'armée

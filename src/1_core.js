@@ -207,6 +207,10 @@ const SFX = (() => {
     lose() { [440, 392, 349, 262].forEach((f, i) => tone(f, .28, 'triangle', .12, null, i * .15)); },
     click() { tone(660, .05, 'triangle', .06); tone(990, .04, 'sine', .03, null, .02); },
     warn() { if (!every('warn', 250)) return; tone(220, .22, 'square', .05, 170); },
+    horn() { tone(196, 1.1, 'sawtooth', .045, 185); tone(294, 1.1, 'sawtooth', .03, 282, .06); noise(.5, .04, 900, .05); },
+    volley() { if (!every('volley', 200)) return; noise(.4, .07, 3400); tone(700, .3, 'sine', .012, 300); },
+    clang() { if (!every('clang', 80)) return; tone(2300 + Math.random() * 900, .1, 'triangle', .022, 1500); noise(.04, .05, 5200); },
+    thud() { if (!every('thud', 90)) return; tone(95, .14, 'sine', .09, 45); noise(.07, .07, 700); },
     evo() { [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, .16, 'sawtooth', .07, null, i * .07)); },
   };
 })();
