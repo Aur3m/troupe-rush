@@ -30,12 +30,12 @@ const CONFIG = {
   },
   // Évolutions : arme + carte = arme évoluée
   evos: {
-    pistol:  { perk: 'dmg',     name: "Revolver d'or",       o: { dmg: 2.0, color: 0xffd700, pierceN: 1 } },
-    assault: { perk: 'recruit', name: "Escouade d'élite",    o: { interval: .12, dmg: .5, pellets: 2, spread: .06 } },
-    shotgun: { perk: 'pierce',  name: 'Canon à fléchettes',  o: { pellets: 8, range: 21, pierceN: 2, spread: .4 } },
-    rocket:  { perk: 'dmg',     name: 'Fragmentation',       o: { splash: 3.6, frag: true, dmg: 3.8 } },
-    laser:   { perk: 'rate',    name: 'Rayon continu',       o: { interval: .12, dmg: .45, color: 0x9ff8ff } },
-    minigun: { perk: 'range',   name: 'Gatling lourde',      o: { minInterval: .045, range: 34, dmg: .42 } },
+    pistol:  { perk: 'dmg',     name: "Arc d'or",       o: { dmg: 2.0, color: 0xffd700, pierceN: 1 } },
+    assault: { perk: 'recruit', name: "Arc des maîtres",    o: { interval: .12, dmg: .5, pellets: 2, spread: .06 } },
+    shotgun: { perk: 'pierce',  name: 'Arbalète à fléchettes',  o: { pellets: 8, range: 21, pierceN: 2, spread: .4 } },
+    rocket:  { perk: 'dmg',     name: 'Baliste à éclats',       o: { splash: 3.6, frag: true, dmg: 3.8 } },
+    laser:   { perk: 'rate',    name: 'Souffle de dragon',       o: { interval: .12, dmg: .45, color: 0x9ff8ff } },
+    minigun: { perk: 'range',   name: 'Tempête de flèches',      o: { minInterval: .045, range: 34, dmg: .42 } },
   },
   heroes: {
     sarge: { name: 'Sergent',    icon: '🎖', skill: 'Frappe aérienne',  unlock: 4,  color: 0x3f7f2c },
@@ -130,7 +130,8 @@ const Store = (() => {
   const K = 'troupeRush_v1'; let mem = null;
   function defaults() {
     return {
-      v: 2, level: 1, coins: 0, keys: 0, up: { start: 0, dmg: 0, rate: 0, income: 0 },
+      v: 2, level: 1, coins: 0, keys: 0, up: { start: 0, dmg: 0, rate: 0, income: 0, def: 0 },
+      played: 0, stars: {}, seenBattle: 0, tips: {}, lang: '', quality: 'auto', lastVer: '', errLog: [], master: { lvl: 1, best: {}, daily: {} },
       weapons: { pistol: 1, assault: 0, shotgun: 0, rocket: 0, laser: 0, minigun: 0 }, equip: 'pistol',
       heroes: { sarge: 0, grena: 0, garde: 0, furie: 0 }, hero: 'sarge',
       skins: { owned: { bleu: 1, casque: 1, defaut: 1 }, color: 'bleu', helm: 'casque', trail: 'defaut' },
@@ -148,8 +149,9 @@ const Store = (() => {
     return s;
   }
   function load() { let d = null; try { d = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { d = null; } return migrate(d || mem); }
-  function save(d) { if (typeof G !== 'undefined' && G.sim) return; mem = JSON.parse(JSON.stringify(d)); try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { } }
-  return { load, save, defaults };
+  function save(d) { if (typeof G !== 'undefined' && G.sim) return; mem = JSON.parse(JSON.stringify(d)); const j = JSON.stringify(d); try { localStorage.setItem(K, j); } catch (e) { } if (typeof NativeSave !== 'undefined') NativeSave.put(j); }
+  const key = K;
+  return { load, save, defaults, key };
 })();
 let SAVE = Store.load();
 // Horloge : ignore un retour en arrière de l'heure système

@@ -181,6 +181,7 @@ h2{font-size:30px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .lesson{background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 12px;font-size:14px;max-width:320px;text-align:center}
 .lesson b{color:var(--redd)}
 #tip{font-family:'Nunito',sans-serif;font-weight:900}
+body.noads #bRevive,body.noads #bTriple,body.noads #bKey,body.noads #bReroll{display:none!important}
 .ci{width:40px;height:40px;border-radius:12px;background:var(--ink);color:var(--gold);display:flex;align-items:center;justify-content:center;flex:none}.ci .ic{width:24px;height:24px}
 .tab.on{background:var(--gold);color:#3a2706}
 #mLvl{color:var(--gold);font-size:20px;text-shadow:0 2px 0 var(--ink)}
@@ -291,12 +292,12 @@ const CONFIG = {
   },
   // Évolutions : arme + carte = arme évoluée
   evos: {
-    pistol:  { perk: 'dmg',     name: "Revolver d'or",       o: { dmg: 2.0, color: 0xffd700, pierceN: 1 } },
-    assault: { perk: 'recruit', name: "Escouade d'élite",    o: { interval: .12, dmg: .5, pellets: 2, spread: .06 } },
-    shotgun: { perk: 'pierce',  name: 'Canon à fléchettes',  o: { pellets: 8, range: 21, pierceN: 2, spread: .4 } },
-    rocket:  { perk: 'dmg',     name: 'Fragmentation',       o: { splash: 3.6, frag: true, dmg: 3.8 } },
-    laser:   { perk: 'rate',    name: 'Rayon continu',       o: { interval: .12, dmg: .45, color: 0x9ff8ff } },
-    minigun: { perk: 'range',   name: 'Gatling lourde',      o: { minInterval: .045, range: 34, dmg: .42 } },
+    pistol:  { perk: 'dmg',     name: "Arc d'or",       o: { dmg: 2.0, color: 0xffd700, pierceN: 1 } },
+    assault: { perk: 'recruit', name: "Arc des maîtres",    o: { interval: .12, dmg: .5, pellets: 2, spread: .06 } },
+    shotgun: { perk: 'pierce',  name: 'Arbalète à fléchettes',  o: { pellets: 8, range: 21, pierceN: 2, spread: .4 } },
+    rocket:  { perk: 'dmg',     name: 'Baliste à éclats',       o: { splash: 3.6, frag: true, dmg: 3.8 } },
+    laser:   { perk: 'rate',    name: 'Souffle de dragon',       o: { interval: .12, dmg: .45, color: 0x9ff8ff } },
+    minigun: { perk: 'range',   name: 'Tempête de flèches',      o: { minInterval: .045, range: 34, dmg: .42 } },
   },
   heroes: {
     sarge: { name: 'Sergent',    icon: '🎖', skill: 'Frappe aérienne',  unlock: 4,  color: 0x3f7f2c },
@@ -391,7 +392,8 @@ const Store = (() => {
   const K = 'troupeRush_v1'; let mem = null;
   function defaults() {
     return {
-      v: 2, level: 1, coins: 0, keys: 0, up: { start: 0, dmg: 0, rate: 0, income: 0 },
+      v: 2, level: 1, coins: 0, keys: 0, up: { start: 0, dmg: 0, rate: 0, income: 0, def: 0 },
+      played: 0, stars: {}, seenBattle: 0, tips: {}, lang: '', quality: 'auto', lastVer: '', errLog: [], master: { lvl: 1, best: {}, daily: {} },
       weapons: { pistol: 1, assault: 0, shotgun: 0, rocket: 0, laser: 0, minigun: 0 }, equip: 'pistol',
       heroes: { sarge: 0, grena: 0, garde: 0, furie: 0 }, hero: 'sarge',
       skins: { owned: { bleu: 1, casque: 1, defaut: 1 }, color: 'bleu', helm: 'casque', trail: 'defaut' },
@@ -409,8 +411,9 @@ const Store = (() => {
     return s;
   }
   function load() { let d = null; try { d = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { d = null; } return migrate(d || mem); }
-  function save(d) { if (typeof G !== 'undefined' && G.sim) return; mem = JSON.parse(JSON.stringify(d)); try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { } }
-  return { load, save, defaults };
+  function save(d) { if (typeof G !== 'undefined' && G.sim) return; mem = JSON.parse(JSON.stringify(d)); const j = JSON.stringify(d); try { localStorage.setItem(K, j); } catch (e) { } if (typeof NativeSave !== 'undefined') NativeSave.put(j); }
+  const key = K;
+  return { load, save, defaults, key };
 })();
 let SAVE = Store.load();
 // Horloge : ignore un retour en arrière de l'heure système
@@ -3494,6 +3497,168 @@ function decorateEnd(r) {
   if ((G.run === 'duel' || G.run === 'mp') && !r.win && !r.camp) $('bNext').innerHTML = ic('refresh') + 'Revanche';
   if (r.camp || G.run === 'level' || G.run === 'army') { if (r.win) $('bNext').innerHTML = 'Continuer'; else $('bNext').innerHTML = ic('refresh') + 'Réessayer'; }
 }
+/* ================= Application Android (Capacitor) : retour, arrière-plan, vibrations, sauvegarde, qualité, erreurs ================= */
+const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+const plug = n => { try { return CAP && ((CAP.Plugins && CAP.Plugins[n]) || (CAP.registerPlugin && CAP.registerPlugin(n))); } catch (e) { return null; } };
+const PApp = NATIVE ? plug('App') : null, PHap = NATIVE ? plug('Haptics') : null, PPref = NATIVE ? plug('Preferences') : null;
+var NativeSave = { t: 0, put(j) { if (!PPref) return; clearTimeout(this.t); this.t = setTimeout(() => { try { PPref.set({ key: 'save', value: j }); } catch (e) { } }, 400); } };
+const CONTACT_EMAIL = ''; // à remplir : adresse qui reçoit les avis des testeurs (voir docs/BETA.md)
+const SITE = 'https://aur3m.github.io/troupe-rush/';
+const ADS_ON = !NATIVE; // bêta Android : aucune publicité, les boutons vidéo sont masqués
+if (!ADS_ON) document.body.classList.add('noads');
+const RELEASE_NOTES = ['Nouvel univers médiéval', 'Épées, archers et boucliers', 'Campagne notée en étoiles', 'Combos et « sans faute »', 'Combats finaux en Duel et Battle royale'];
+if (PPref) PPref.get({ key: 'save' }).then(r => { // si le stockage web a été vidé, la copie native reprend le relais
+  try { const v = r && r.value; if (v && !localStorage.getItem(Store.key)) { localStorage.setItem(Store.key, v); location.reload(); } } catch (e) { }
+}).catch(() => { });
+function buzz(ms) {
+  if (G.sim || SAVE.vib === false || !every('vib', 140)) return;
+  if (PHap) { try { PHap.impact({ style: ms > 100 ? 'HEAVY' : ms > 40 ? 'MEDIUM' : 'LIGHT' }); } catch (e) { } return; }
+  try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { }
+}
+if (PApp) {
+  PApp.addListener('backButton', () => { // bouton retour : panneau, puis pause, puis quitter
+    const vis = id => $(id) && !$(id).classList.contains('hide');
+    if (vis('panel')) return $('pClose').click();
+    if (G.mode === 'run' || G.mode === 'bonus') return pauseGame();
+    if (G.mode === 'pause') return $('bResume').click();
+    if (G.mode === 'end') return goMenu();
+    if (G.mode === 'menu' && confirm(T('Quitter le jeu ?'))) PApp.exitApp();
+  });
+  PApp.addListener('pause', () => { pauseGame(); SFX.setMuted(true); AN.flush(); });
+  PApp.addListener('resume', () => { SFX.setMuted(SAVE.muted); });
+}
+/* Qualité : réglée automatiquement sur les premières secondes de jeu, modifiable dans les réglages */
+const Quality = {
+  smp: [], decided: SAVE.quality !== 'auto',
+  apply() {
+    const q = this.level(); renderer.setPixelRatio(q === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, q === 'high' ? 2.5 : 1.75)); resize();
+  },
+  level() { return SAVE.quality === 'auto' ? (SAVE.qAuto || 'mid') : SAVE.quality; },
+  sample(dt) {
+    if (this.decided || G.mode !== 'run') return; this.smp.push(dt);
+    if (this.smp.length >= 150) { const s = this.smp.slice(30).sort((a, b) => a - b), med = s[s.length >> 1]; SAVE.qAuto = med > 1 / 40 ? 'low' : med < 1 / 55 ? 'high' : 'mid'; this.decided = true; Store.save(SAVE); this.apply(); }
+  },
+};
+Quality.apply();
+let lastFrameT = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (Quality.level() === 'low' && SAVE.eco && t - lastFrameT < 30) return; // mode économie : 30 images par seconde
+  let dt = Math.min(.05, Math.max(0, (t - lastT) / 1000)); lastT = t; lastFrameT = t; G.dtAvg = lerp(G.dtAvg || dt, dt, .05); Quality.sample(dt); stepFrame(dt);
+}
+/* Erreurs : enregistrées sur l'appareil ; si elles s'enchaînent, retour à l'accueil plutôt qu'un écran figé */
+const ERR = { n: 0, t: 0 };
+function logErr(m) {
+  try { SAVE.errLog = (SAVE.errLog || []).concat({ m: String(m && m.message || m).slice(0, 200), v: GAME_VERSION, d: Date.now(), mode: G.mode }).slice(-20); Store.save(SAVE); } catch (e) { }
+  const n = Date.now(); if (n - ERR.t > 5000) ERR.n = 0; ERR.t = n;
+  if (++ERR.n >= 3 && G.mode !== 'menu') { ERR.n = 0; try { goMenu(); toast(T('Un problème est survenu, retour à l\u2019accueil'), 2500); } catch (e) { } }
+}
+window.addEventListener('error', e => logErr(e.message || e)); window.addEventListener('unhandledrejection', e => logErr(e.reason));
+/* Nouveautés : une fois par version */
+function whatsNew() {
+  if (!SAVE.played || SAVE.lastVer === GAME_VERSION) { SAVE.lastVer = GAME_VERSION; Store.save(SAVE); return; }
+  SAVE.lastVer = GAME_VERSION; Store.save(SAVE);
+  const body = panelShell(T('Nouveautés'), 'star'), box = document.createElement('div'); box.className = 'cards';
+  for (const n of RELEASE_NOTES) { const c = document.createElement('div'); c.className = 'card'; c.innerHTML = `<div class="ci">${ic('check')}</div><b>${T(n)}</b>`; box.appendChild(c); }
+  body.appendChild(box);
+}
+function feedback() {
+  if (!CONTACT_EMAIL) return;
+  const b = `\n\n---\n${T('Version')} ${GAME_VERSION} · ${navigator.userAgent} · ${T('Niveau')} ${SAVE.level}`;
+  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('The game from the Ads ' + GAME_VERSION)}&body=${encodeURIComponent(b)}`;
+}
+/* Réglages complets */
+function settingsPanel() {
+  const body = panelShell(T('Réglages'), 'gear'), box = document.createElement('div'); box.className = 'cards';
+  const row = (icn, name, val, btn, cls, fn) => box.appendChild(cardEl(icn, T(name), val, T(btn), cls, () => { fn(); Store.save(SAVE); settingsPanel(); }));
+  row(SAVE.muted ? 'mute' : 'sound', 'Son', T(SAVE.muted ? 'Coupé' : 'Activé'), SAVE.muted ? 'Activer' : 'Couper', 'q', () => { SAVE.muted = !SAVE.muted; SFX.setMuted(SAVE.muted); setMuteIcon(); });
+  row('vibrate', 'Vibrations', T(SAVE.vib === false ? 'Coupées' : 'Activées'), SAVE.vib === false ? 'Activer' : 'Couper', 'q', () => { SAVE.vib = SAVE.vib === false; });
+  const QN = { auto: 'Automatique', high: 'Haute', mid: 'Moyenne', low: 'Économie' }, QO = ['auto', 'high', 'mid', 'low'];
+  row('eye', 'Qualité', T(QN[SAVE.quality] || 'Automatique'), 'Changer', 'q', () => { SAVE.quality = QO[(QO.indexOf(SAVE.quality) + 1) % QO.length]; SAVE.eco = SAVE.quality === 'low'; Quality.decided = SAVE.quality !== 'auto'; Quality.apply(); });
+  row('globe', 'Langue', LANG() === 'en' ? 'English' : 'Français', 'Changer', 'q', () => { SAVE.lang = LANG() === 'en' ? 'fr' : 'en'; Store.save(SAVE); location.reload(); });
+  if (CONTACT_EMAIL) row('mail', 'Donner mon avis', T('Un e-mail avec la version du jeu'), 'Écrire', '', feedback);
+  row('info', 'Confidentialité', T('Aucune donnée personnelle collectée'), 'Lire', 'q', () => window.open(SITE + 'privacy.html', '_blank'));
+  row('refresh', 'Recommencer', T('Efface toute la progression'), 'Effacer', 'r', () => { if (confirm(T('Effacer toute ta progression ?'))) { try { localStorage.clear(); if (PPref) PPref.clear(); } catch (e) { } setTimeout(() => location.reload(), 200); } });
+  body.appendChild(box);
+  const v = document.createElement('div'); v.className = 'hint'; v.textContent = 'The game from the Ads · ' + T('version') + ' ' + GAME_VERSION; body.appendChild(v);
+}
+/* ================= Langues : français et anglais ================= */
+// Le français est la langue du code ; en anglais, chaque texte affiché passe par cette table (exacte, puis motifs).
+function LANG() { return SAVE.lang || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); }
+const EN = {
+  'Jouer': 'Play', 'Retour': 'Back', 'Pause': 'Pause', 'Reprendre': 'Resume', 'Recommencer': 'Restart', 'Menu': 'Menu', 'Victoire !': 'Victory!', 'Défaite': 'Defeat',
+  'Niveau suivant': 'Next level', 'Revivre': 'Revive', 'Pièces ×3': 'Coins ×3', '+1 clé': '+1 key', 'vidéo': 'video', 'Continuer': 'Continue', 'Réessayer': 'Try again', 'Revanche': 'Rematch', 'Rejouer': 'Play again',
+  'Choisis un bonus': 'Pick a bonus', 'Valable jusqu\'à la fin du niveau': 'Lasts until the end of the level', 'Relancer': 'Reroll', 'Chargement...': 'Loading...',
+  'Publicité (simulée)': 'Ad (simulated)', 'Toi': 'You', 'Rival': 'Rival', 'Combat final': 'Final battle', 'Ton armée': 'Your army', 'Fin de course': 'Run over', 'Duel gagné !': 'Duel won!', 'Duel perdu': 'Duel lost',
+  'Infini': 'Endless', 'Duel': 'Duel', 'Battle royale': 'Battle royale', 'Culture G': 'Quiz', 'Quotidien': 'Daily', 'Armée': 'Army', 'Héros': 'Heroes', 'Plus': 'More',
+  'Quêtes': 'Quests', 'Album': 'Album', 'Coffres': 'Chests', 'Caserne': 'Barracks', 'Route': 'Road', 'Maîtrise': 'Mastery', 'Labo': 'Lab', 'Boutique': 'Shop',
+  'Grille': 'Grid', 'Bataille': 'Battle', 'Glisse le doigt pour choisir tes portes': 'Swipe to choose your gates', 'Souris ou flèches pour diriger · Espace : compétence': 'Mouse or arrows to steer · Space: skill',
+  'Réglages': 'Settings', 'Son': 'Sound', 'Vibrations': 'Vibration', 'Qualité': 'Quality', 'Langue': 'Language', 'Confidentialité': 'Privacy', 'Donner mon avis': 'Send feedback',
+  'Activé': 'On', 'Activées': 'On', 'Désactivé': 'Off', 'Coupé': 'Off', 'Coupées': 'Off', 'Couper': 'Turn off', 'Activer': 'Turn on', 'Changer': 'Change', 'Lire': 'Read', 'Écrire': 'Write', 'Effacer': 'Erase',
+  'Automatique': 'Automatic', 'Haute': 'High', 'Moyenne': 'Medium', 'Économie': 'Battery saver', 'Efface toute la progression': 'Erases all progress', 'Effacer toute ta progression ?': 'Erase all your progress?',
+  'Aucune donnée personnelle collectée': 'No personal data collected', 'Un e-mail avec la version du jeu': 'An e-mail with the game version', 'version': 'version', 'Version': 'Version', 'Niveau': 'Level',
+  'Quitter le jeu ?': 'Quit the game?', 'Un problème est survenu, retour à l’accueil': 'Something went wrong, back to home', 'Nouveautés': 'What\'s new',
+  'Nouvel univers médiéval': 'New medieval world', 'Épées, archers et boucliers': 'Swords, archers and shields', 'Campagne notée en étoiles': 'Campaign rated with stars', 'Combos et « sans faute »': 'Combos and flawless runs', 'Combats finaux en Duel et Battle royale': 'Final battles in Duel and Battle royale',
+  'Culture générale': 'Quiz', 'Questions': 'Questions', 'Mixte': 'Mixed', 'Catégories': 'Categories', 'Ouvrir': 'Open', 'Puzzle du jour': 'Daily puzzle', 'Le même pour tout le monde aujourd’hui': 'The same for everyone today',
+  'Missions du jour et récompenses': 'Daily missions and rewards', 'Ouvre tes coffres avec des clés': 'Open your chests with keys', 'Couleurs et casques de ton armée': 'Your army\'s colors and helmets', 'Route de la saison': 'Season road', 'Recrues produites hors ligne': 'Recruits produced offline',
+  'Améliorations': 'Upgrades', 'Armurerie': 'Armory', 'Premium': 'Premium', 'Puissance': 'Power', 'Cadence': 'Fire rate', 'Défense': 'Defense', 'Recrues': 'Recruits', 'Butin': 'Loot',
+  'Dégâts de tir, et tes épées frappent plus fort': 'Shot damage, and your swords hit harder', 'Tir plus rapide, et tes archers aussi': 'Faster shots, and stronger archers', 'Moins de pertes, et tes boucliers tiennent mieux': 'Fewer losses, and sturdier shields',
+  '+5 épées au départ': '+5 swords at start', '+15 % de pièces': '+15% coins', 'Niv. max': 'Max lv.',
+  'Arc court': 'Short bow', 'Arc long': 'Longbow', 'Arbalète à dispersion': 'Spread crossbow', 'Baliste': 'Ballista', 'Feu grégeois': 'Greek fire', 'Pluie de flèches': 'Arrow rain',
+  'Capitaine': 'Captain', 'Volée enflammée': 'Fire volley', 'Artificière': 'Firebomber', 'Pots de feu': 'Fire pots', 'Paladin': 'Paladin', 'Aura sacrée': 'Holy aura', 'Berserker': 'Berserker', 'Fureur': 'Fury',
+  'Prairie': 'Meadow', 'Dunes': 'Dunes', 'Neiges': 'Snowfields', 'Bourg': 'Village', 'Terres brûlées': 'Burnt lands',
+  'Épées': 'Swords', 'Archers': 'Archers', 'Boucliers': 'Shields', 'épée': 'sword', 'archer': 'archer', 'bouclier': 'shield',
+  'Tire sur la porte orange': 'Shoot the orange gate', 'Porte verte : arme améliorée': 'Green gate: better weapon', 'Cette porte change de valeur': 'This gate changes value', 'Tire sur la caisse': 'Shoot the crate',
+  'Libère les prisonniers en tirant': 'Shoot to free the prisoners', 'Tire sur le tonneau': 'Shoot the barrel', 'Ramasse le pouvoir': 'Grab the power-up', 'Plus nombreux, tu passes': 'Outnumber them to pass',
+  'Tire avant qu’ils arrivent': 'Shoot before they reach you', 'Choisis un bonus ': 'Pick a bonus', 'Vise le point faible': 'Aim for the weak spot', 'Une armée rivale arrive': 'A rival army is coming', 'Reste sur le pont': 'Stay on the bridge',
+  'Le tapis te déporte': 'The belt pushes you', 'Passe par l’ouverture': 'Go through the gap', 'Évite le bloc': 'Dodge the block', 'Évite la lame': 'Dodge the blade', 'Évite la poutre': 'Dodge the beam', 'Évite le rouleau': 'Dodge the roller',
+  'Passe entre deux coups': 'Pass between swings', 'Évite la fosse': 'Avoid the pit', 'Tire sur le baril': 'Shoot the barrel', 'Abats les artificiers de loin': 'Take bombers down from afar', 'Les squelettes ont un bouclier': 'Skeletons carry shields',
+  'Les gobelins tirent à distance': 'Goblins shoot from afar', 'Vise les chauves-souris': 'Aim at the bats', 'Abats le porte-étendard': 'Take down the standard-bearer', 'Un troll arrive': 'A troll is coming', 'Attaque le rival devant toi': 'Attack the rival ahead',
+  'Compare les trois portes': 'Compare all three gates', 'La route s’élargit': 'The road widens', 'Le dernier est éliminé': 'Last place is out', 'Vole des soldats au rival': 'Steal soldiers from the rival', 'Convertis avant de multiplier': 'Convert before you multiply',
+  'Ton armée s’use avec le temps': 'Your army wears down', 'Compétence prête : touche le bouton': 'Skill ready: tap the button', 'Une voie de décalage par rangée': 'One lane shift per row', 'Brouillard : trois rangées visibles': 'Fog: three rows visible',
+  'Bonne réponse ×2, mauvaise ÷2': 'Right answer ×2, wrong ÷2', 'Enchaîne les choix parfaits': 'Chain perfect choices', 'Les épées battent les archers': 'Swords beat archers', 'Les boucliers battent les épées': 'Shields beat swords',
+  'Les archers battent les boucliers': 'Archers beat shields', 'Choix parfait : le combo monte': 'Perfect choice: combo up', 'Prépare ton armée pour la bataille': 'Prepare your army for battle',
+  'Combo perdu': 'Combo lost', 'CHAMPION': 'CHAMPION', 'GRAND ARC': 'GREAT BOW', 'REMPART': 'RAMPART', 'COLOSSE': 'COLOSSUS', 'VÉTÉRAN': 'VETERAN', "L'OGRE": 'THE OGRE', 'LE BÉLIER': 'THE RAM', 'LE DRAGON': 'THE DRAGON', "L'ARAIGNÉE": 'THE SPIDER', 'LE GOLEM': 'THE GOLEM', 'PHASE 2': 'PHASE 2',
+  'Les orcs du Val Noir': 'The Blackvale orcs', 'La horde de Grisemoux': 'The Greymoor horde', 'Les squelettes de Morteaux': 'The Deadwater skeletons', 'Les gobelins des Ronces': 'The Bramble goblins', 'La garde du Roi Pâle': 'The Pale King\'s guard',
+  'Caisses et tonneaux': 'Crates and barrels', 'Premier boss : l’ogre': 'First boss: the ogre', 'Première grille : une voie par rangée': 'First grid: one lane per row', 'Portes vertes et prisonniers': 'Green gates and prisoners',
+  'Bataille : épées, archers, boucliers': 'Battle: swords, archers, shields', 'Trois portes': 'Three gates', 'Premier duel': 'First duel', 'Gobelins archers': 'Goblin archers', 'Armées rivales': 'Rival armies', 'Chauves-souris et marteaux': 'Bats and hammers',
+  'Battle royale et quatre portes': 'Battle royale and four gates', 'Porte-étendards et ponts': 'Standard-bearers and bridges', 'Trolls': 'Trolls', 'Brouillard': 'Fog', 'Cinq portes': 'Five gates', 'Nouveau boss': 'New boss',
+  'Niveau suivant :': 'Next level:', 'Ennemis éliminés': 'Enemies defeated', 'Pièces': 'Coins', 'Multiplicateur': 'Multiplier', 'Score': 'Score', 'record': 'best', 'Record : ': 'Best: ', 'Trophées': 'Trophies', 'Note': 'Grade',
+  'Nouveau record !': 'New record!', 'Défi du jour réussi !': 'Daily challenge done!', 'La foule rivale arrive !': 'The rival crowd is here!', 'Prisonniers +': 'Prisoners +', 'Nouveau héros :': 'New hero:', 'Mission terminée :': 'Mission complete:',
+  'Récupérée': 'Claimed', 'Récupérer': 'Claim', 'Défi du jour :': 'Daily challenge:', 'Réussi aujourd’hui, reviens demain': 'Done today, come back tomorrow', 'Ouvrir la salle': 'Open the vault', 'Terminer': 'Finish', 'Fermer': 'Close',
+  'Lancer la course': 'Start the run', 'Lancer un duel': 'Start a duel', 'Lancer une partie': 'Start a match', 'Couleurs': 'Colors', 'Couvre-chefs': 'Headgear', 'Traînées de balles': 'Arrow trails', 'Classement local': 'Local leaderboard',
+  'Bouclier': 'Shield', 'Absorbe le prochain contact': 'Absorbs the next hit', 'Renforts': 'Reinforcements', '+30 % de soldats tout de suite': '+30% soldiers right away', 'Longue portée': 'Long range', '+30 % de portée': '+30% range',
+  'Gâchette rapide': 'Quick trigger', '+25 % de cadence': '+25% fire rate', 'Balles perçantes': 'Piercing arrows', 'Chaque balle traverse une cible de plus': 'Each arrow pierces one more target', 'Recrutement': 'Recruiting', '+1 soldat toutes les 2 s': '+1 soldier every 2 s',
+  '+20 % de dégâts': '+20% damage', 'Tir double': 'Double shot', 'Aimant': 'Magnet', 'Vitesse': 'Speed', 'Sans faute : tous tes choix étaient les meilleurs': 'Flawless: every choice was the best one',
+  'Toi ': 'You ', 'Supprimer les pubs imposées': 'Remove forced ads', 'Déjà acheté': 'Already bought', 'Pack de départ': 'Starter pack', 'Pack de skins': 'Skin pack', 'Achats simulés pour l’instant : aucun paiement réel.': 'Simulated purchases for now: no real payment.',
+  'Questions de culture générale': 'Quiz questions',
+};
+const EN_RE = [
+  [/Niveau (\d+)/g, 'Level $1'], [/Niv\. (\d+)/g, 'Lv. $1'], [/Porte (\d+) : (.+?) donnait (.+?), tu as pris (.+?) \((.+?)\)/, 'Gate $1: $2 gave $3, you took $4 ($5)'],
+  [/Il te manquait (\d+) boucliers?/, 'You were $1 shields short'], [/Il te manquait (\d+) archers?/, 'You were $1 archers short'], [/Il te manquait (\d+) épées?/, 'You were $1 swords short'],
+  [/Combo (\d+) · \+/, 'Combo $1 · +'], [/Sans faute · \+/, 'Flawless · +'], [/Précision : (\d+) % de choix parfaits/, 'Accuracy: $1% perfect choices'], [/Bonnes réponses/, 'Correct answers'], [/Soldats/, 'Soldiers'],
+  [/Élimination dans (\d+) m/, 'Elimination in $1 m'], [/Finale à (\d+)/, 'Final of $1'], [/Récupérer le jour (\d+)/, 'Claim day $1'], [/ · record (\d+) %/, ' · best $1%'], [/Fait aujourd’hui : (\d+) %/, 'Done today: $1%'],
+  [/Aucune épée à convertir/, 'No sword to convert'], [/ éliminé \(dernier\)/, ' is out (last)'], [/Éliminé au point (\d+) !/, 'Out at gate $1!'], [/^(\d+)e$/, '#$1'], [/^1er !$/, '1st!'], [/✖ point (\d+)/, '✖ gate $1'], [/✖ finale/, '✖ final'],
+  [/ te vole (\d+)/, ' steals $1 from you'], [/ volés à /, ' stolen from '], [/ attaque, bouclier !/, ' attacks, shielded!'], [/^\+(\d+) épées$/, '+$1 swords'], [/^\+(\d+) archers$/, '+$1 archers'], [/^\+(\d+) boucliers$/, '+$1 shields'],
+  [/Amélioration disponible : /, 'Upgrade available: '], [/ est battu/, ' is beaten'], [/ t’a battu/, ' beat you'], [/Trophées/, 'Trophies'], [/\bPuissance\b/, 'Power'], [/\bDéfense\b/, 'Defense'], [/\bRecrues\b/, 'Recruits'], [/\bButin\b/, 'Loot'], [/^Combat final$/, 'Final battle'],
+  [/Arc d'or/, 'Golden bow'], [/Arc des maîtres/, 'Master bow'], [/Arbalète à fléchettes/, 'Dart crossbow'], [/Baliste à éclats/, 'Shrapnel ballista'], [/Souffle de dragon/, 'Dragon breath'], [/Tempête de flèches/, 'Arrow storm'], [/Fait évoluer ton arme :/, 'Evolves your weapon:'], [/Nouveau héros : /, 'New hero: '], [/^Portée$/, 'Range'], [/^Projectile$/, 'Projectile'], [/Clés : /, 'Keys: '], [/ pièces/g, ' coins'], [/ Pièces/g, ' Coins'],
+];
+function T(s) {
+  if (LANG() !== 'en') return s; const k = String(s); if (EN[k]) return EN[k]; const t = k.trim(); if (EN[t]) return k.replace(t, EN[t]);
+  let r = k; for (const [re, rep] of EN_RE) r = r.replace(re, rep); return r;
+}
+if (LANG() === 'en') {
+  document.documentElement.lang = 'en';
+  const i = TILES.findIndex(t => t[0] === 'culture'); if (i >= 0) TILES.splice(i, 1); // les questions n'existent qu'en français
+  const tr = root => {
+    if (!root || !root.nodeType) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; const list = [];
+    while ((n = w.nextNode())) if (/[A-Za-zÀ-ÿ]/.test(n.data)) list.push(n);
+    for (const t of list) { const v = T(t.data); if (v !== t.data) t.data = v; }
+  };
+  tr(document.body);
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') { const v = T(m.target.data); if (v !== m.target.data) m.target.data = v; } else for (const nd of m.addedNodes) { if (nd.nodeType === 3) { const v = T(nd.data); if (v !== nd.data) nd.data = v; } else if (nd.nodeType === 1) tr(nd); } } })
+    .observe(document.body, { subtree: true, childList: true, characterData: true });
+}
 /* ================= Simulateur sans affichage (3 profils de joueur) ================= */
 const Sim = {
   profiles: { bon: { p: .95, dodge: .95, skill: 1 }, moyen: { p: .72, dodge: .7, skill: .8 }, mauvais: { p: .4, dodge: .2, skill: .3 } },
@@ -3568,7 +3733,7 @@ const Sim = {
 
 /* ================= Démarrage ================= */
 try { Platform.init(); AN.session(); } catch (e) { }
-setMuteIcon(); $('loading').classList.add('hide'); if (!SAVE.played) playCampaign(1); else goMenu(); requestAnimationFrame(frame);
+setMuteIcon(); $('loading').classList.add('hide'); if (!SAVE.played) playCampaign(1); else { goMenu(); whatsNew(); } requestAnimationFrame(frame);
 </script>
 </body>
 </html>
