@@ -1,6 +1,6 @@
 {
   "name": "the-game-from-the-ads",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "The game from the Ads : runner de foule médiéval",
   "scripts": {

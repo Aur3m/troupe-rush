@@ -7,7 +7,7 @@ const MISSION_POOL = [
   { id: 'coin', ev: 'coin', t: n => `Ramasser ${n} pièces sur la route`, n: L => r5(60 + L * 5) },
   { id: 'skill', ev: 'skill', t: n => `Utiliser ${n} fois la compétence du héros`, n: () => 3, lvl: 4 },
   { id: 'crate', ev: 'crate', t: n => `Ouvrir ${n} caisses d'amélioration`, n: () => 5 },
-  { id: 'cage', ev: 'cage', t: n => `Libérer ${n} cages d'prisonniers`, n: () => 3, lvl: 4 },
+  { id: 'cage', ev: 'cage', t: n => `Libérer ${n} cages de prisonniers`, n: () => 3, lvl: 4 },
   { id: 'combo', ev: 'combo', t: n => `Atteindre un combo ×${n}`, n: () => 5, max: true },
   { id: 'boss', ev: 'boss', t: n => `Vaincre ${n} boss`, n: () => 2, lvl: 3 },
   { id: 'rocket', ev: 'winRocket', t: () => 'Gagner un niveau au lance-roquettes', n: () => 1, need: () => SAVE.weapons.rocket > 0 },

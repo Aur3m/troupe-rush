@@ -7,7 +7,7 @@ const CONTACT_EMAIL = ''; // à remplir : adresse qui reçoit les avis des teste
 const SITE = 'https://aur3m.github.io/troupe-rush/';
 const ADS_ON = !NATIVE; // bêta Android : aucune publicité, les boutons vidéo sont masqués
 if (!ADS_ON) document.body.classList.add('noads');
-const RELEASE_NOTES = ['Nouvel univers médiéval', 'Épées, archers et boucliers', 'Campagne notée en étoiles', 'Combos et « sans faute »', 'Combats finaux en Duel et Battle royale'];
+const RELEASE_NOTES = ['Soldats animés : épées en mêlée, coups de bouclier, archers en retrait', 'Combat final en lignes, avec charge et volées', 'Boss animés', 'Cinq régions et leurs décors', 'Objets en battle royale : fumée, tornade, confusion'];
 if (PPref) PPref.get({ key: 'save' }).then(r => { // si le stockage web a été vidé, la copie native reprend le relais
   try { const v = r && r.value; if (v && !localStorage.getItem(Store.key)) { localStorage.setItem(Store.key, v); location.reload(); } } catch (e) { }
 }).catch(() => { });
@@ -20,12 +20,13 @@ if (PApp) {
   PApp.addListener('backButton', () => { // bouton retour : panneau, puis pause, puis quitter
     const vis = id => $(id) && !$(id).classList.contains('hide');
     if (vis('panel')) return $('pClose').click();
+    if ((G.mode === 'run' || G.mode === 'bonus') && (G.run === 'mp' || G.run === 'duel') && !G.camp) return $('btnPause').onclick();
     if (G.mode === 'run' || G.mode === 'bonus') return pauseGame();
     if (G.mode === 'pause') return $('bResume').click();
     if (G.mode === 'end') return goMenu();
     if (G.mode === 'menu' && confirm(T('Quitter le jeu ?'))) PApp.exitApp();
   });
-  PApp.addListener('pause', () => { pauseGame(); SFX.setMuted(true); AN.flush(); });
+  PApp.addListener('pause', () => { pauseGame(true); SFX.setMuted(true); AN.flush(); });
   PApp.addListener('resume', () => { SFX.setMuted(SAVE.muted); });
 }
 /* Qualité : réglée automatiquement sur les premières secondes de jeu, modifiable dans les réglages */

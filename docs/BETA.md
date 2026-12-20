@@ -12,9 +12,16 @@ Ce guide va de la création de ta clé jusqu'au lancement du test fermé. Les r�
 - `store/` : textes de la fiche (FR et EN), icône 512 × 512, image de présentation 1024 × 500, captures 1080 × 1920.
 - `privacy.html` : la politique de confidentialité, en ligne sur https://aur3m.github.io/troupe-rush/privacy.html
 
+## 0 bis. Le compte Play Console (si tu ne l'as pas encore)
+
+- Inscription sur https://play.google.com/console avec ton compte Google : il faut avoir 18 ans, payer **25 $ US une seule fois** et choisir un compte **personnel**.
+- Google vérifie ton identité (pièce d'identité au nom du profil de paiement), ton e-mail et ton téléphone.
+- Il demande aussi de prouver que tu as un **vrai téléphone Android** (Android 10 ou plus, non rooté) : sur la page d'accueil de Play Console, tâche « Vérifier que vous avez accès à un appareil mobile Android », puis l'appli Play Console sur le téléphone.
+- Ces vérifications peuvent prendre quelques jours : fais-les en premier.
+
 ## 1. Une ligne à remplir : l'adresse qui reçoit les avis
 
-Dans `src/16_app.js`, remplace `const CONTACT_EMAIL = '';` par ton adresse, puis reconstruis `index.html`. Tant que c'est vide, le bouton « Donner mon avis » n'apparaît pas.
+Dans `src/16_app.js`, remplace `const CONTACT_EMAIL = '';` par ton adresse, puis reconstruis `index.html`. Tant que c'est vide, le bouton « Donner mon avis » n'apparaît pas. Les testeurs peuvent quand même t'écrire depuis la page du jeu sur le Play Store (avis privés réservés aux testeurs). Une adresse dédiée au jeu évite d'exposer ton adresse personnelle : elle apparaîtra aussi sur la fiche.
 
 ## 2. Créer ta clé d'envoi (une seule fois)
 
@@ -72,6 +79,10 @@ Contenu de l'application, réponses prêtes :
 - Captures téléphone : `store/screenshots/fr_*.png` pour la fiche française, `en_*.png` pour l'anglaise.
 - Catégorie : Jeux → Arcade. Adresse e-mail de contact : obligatoire.
 
+## 6 bis. Enregistrement de l'application
+
+Depuis 2026, Google demande que chaque application soit enregistrée au nom d'un développeur vérifié. Les apps créées dans Play Console le sont en général automatiquement. Regarde quand même la page d'accueil de Play Console : s'il y a une tâche d'enregistrement ou de vérification, fais-la.
+
 ## 7. Test interne d'abord (sans attente)
 
 Tests → Test interne → Créer une version, envoie `app-release.aab`, ajoute ton adresse comme testeur, installe via le lien. Vérifie :
@@ -79,7 +90,9 @@ Tests → Test interne → Créer une version, envoie `app-release.aab`, ajoute 
 - l'installation ;
 - le jeu hors ligne ;
 - le bouton retour ;
-- la mise en arrière-plan.
+- la mise en arrière-plan (en duel et battle royale, la partie se met en pause si tu quittes l'appli ; le bouton retour demande deux appuis pour abandonner) ;
+- le didacticiel : sur un téléphone neuf, le niveau 1 doit afficher la carte « Choisis ta porte » ;
+- la fluidité avec une grosse armée.
 
 ## 8. Test fermé (le chronomètre de 14 jours)
 

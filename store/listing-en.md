@@ -17,8 +17,8 @@ A campaign that teaches you everything
 Grids where each gate closes the next ones, battles against whole armies, your first duel, your first battle royale: the campaign brings in each mode at the right moment.
 
 Modes
-• Duel: a rival runs the same course, you fight at the finish line.
-• Battle royale: four armies, two eliminations, a final battle.
+• Duel: a computer-controlled rival runs the same course, you fight at the finish line.
+• Battle royale: four armies, two eliminations, items to slow your rivals down (smoke, tornado, confusion) and a final battle. Your opponents are controlled by the game.
 • Endless: how long can your army last?
 • Daily: a new puzzle and a new challenge every day.
 

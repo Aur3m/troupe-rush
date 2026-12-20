@@ -75,7 +75,7 @@ updateCamera = function (dt) { _updCamI(dt); if (G.rollT > 0 && !G.sim) { const 
 /* Pas de pause en battle royale : les autres joueurs continuent. Le bouton sert à abandonner (deux appuis). */
 const _pauseGameI = pauseGame;
 const LIVE = () => G.run === 'mp' || G.run === 'duel'; // modes faits pour le jeu en ligne : on ne fige pas la partie
-pauseGame = function () { if (LIVE() && !G.camp && (G.mode === 'run' || G.mode === 'bonus')) return; return _pauseGameI(); };
+pauseGame = function (bg) { if (LIVE() && !G.camp && (G.mode === 'run' || G.mode === 'bonus') && !(bg === true && !NET.online)) return; return _pauseGameI(); }; // arrière-plan : pause tant que les rivaux sont des bots
 $('btnPause').onclick = () => {
   SFX.click(); if (!LIVE() || G.camp) return pauseGame();
   if (G.quitTap && performance.now() - G.quitTap < 2500) { G.quitTap = 0; if (G.run === 'mp') { MP.meCp = MP.ci; MP.finish(false); } else Duel.finish(false); return; }

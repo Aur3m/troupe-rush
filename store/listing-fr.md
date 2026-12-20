@@ -17,8 +17,8 @@ Une campagne qui t'apprend tout
 Grilles où chaque porte ferme les suivantes, batailles contre des armées entières, premier duel, premier battle royale : la campagne présente chaque mode au bon moment.
 
 Les modes
-• Duel : un rival fait le même parcours, vous vous affrontez à l'arrivée.
-• Battle royale : quatre armées, deux éliminations, une finale en combat.
+• Duel : un rival mené par le jeu fait le même parcours, vous vous affrontez à l'arrivée.
+• Battle royale : quatre armées, deux éliminations, des objets pour gêner tes rivaux (fumée, tornade, confusion) et une finale en combat. Tes adversaires sont menés par le jeu.
 • Infini : jusqu'où ton armée tient-elle ?
 • Culture générale : chaque porte est une réponse.
 • Quotidien : un puzzle et un défi nouveaux chaque jour.

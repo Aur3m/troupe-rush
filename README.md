@@ -23,7 +23,7 @@ Ancienne version (avant la refonte) : https://aur3m.github.io/troupe-rush/v1/ et
 ## Fichiers
 
 - `index.html` : le jeu complet (un seul fichier, Three.js r128 depuis cdnjs).
-- `src/` : les sources, concaténées dans cet ordre : `0_head.html 1_core 2_render 3_level 4_world 4b_crowd 13_army 5a_combat 5b_play 6_meta 7_ui 9_mp 10_quiz 11_master 12_duel 14_camp 15_ui2 16_app 17_i18n 18_world 19_troops 20_battle 21_items 22_boss 8_sim`.
+- `src/` : les sources, concaténées dans cet ordre : `0_head.html 1_core 2_render 3_level 4_world 4b_crowd 13_army 5a_combat 5b_play 6_meta 7_ui 9_mp 10_quiz 11_master 12_duel 14_camp 15_ui2 16_app 17_i18n 18_world 19_troops 20_battle 21_items 22_boss 23_tuto 8_sim`.
 - `v1/` : l'ancienne version.
 - `android/`, `capacitor.config.json`, `package.json`, `scripts/build-www.js` : l'application Android (Capacitor 9, cible API 37, hors ligne).
 - `.github/workflows/android.yml` : compile l'APK de test à chaque push, et l'AAB signé si la clé est dans les secrets.

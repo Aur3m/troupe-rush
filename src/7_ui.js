@@ -279,7 +279,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'd' && e.shiftKey || k === 'f9') toggleDebug();
 });
 window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'arrowleft' || k === 'a' || k === 'q') keys.l = false; else if (k === 'arrowright' || k === 'd') keys.r = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { keys.l = keys.r = false; pauseGame(); AN.flush(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keys.l = keys.r = false; pauseGame(true); AN.flush(); } });
 window.addEventListener('blur', () => { keys.l = keys.r = false; });
 let titleTaps = 0; $('title').addEventListener('click', () => { if (++titleTaps >= 5) { titleTaps = 0; toggleDebug(); } });
 

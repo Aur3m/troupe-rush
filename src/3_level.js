@@ -115,6 +115,7 @@ function makeGen(o) {
       let type = pick(types); if (type === 'shooter' && en.filter(e => e.type === 'shooter').length >= 3) type = 'basic';
       en.push({ type, x: rr(-HW + 1, HW - 1), dOff: Math.floor(i / 5) * 2.2 + rr(0, 1.2) });
     }
+    if (!o.endless && st.d < 110) en.length = Math.min(en.length, Math.max(6, Math.round(Math.min(st.Nm * .9, Math.max(1, st.Nw) * 1.5)))); // début de niveau : une vague ne balaie pas une petite armée en quelques secondes (tirages inchangés pour la suite)
     if (U('tank')) { const nt = 1 + (Lx() >= 12 ? 1 : 0); for (let i = 0; i < nt; i++) en.push({ type: 'tank', x: rr(-3, 3), dOff: rr(4, 9) }); }
     if (U('flag') && R() < .6) { en.push({ type: 'flag', x: rr(-3, 3), dOff: rr(3, 6) }); flag = true; }
     push({ t: 'wave', d: st.d + 8, hp: enemyHp(), enemies: en });
