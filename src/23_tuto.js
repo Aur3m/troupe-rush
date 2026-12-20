@@ -136,7 +136,7 @@ const Tuto = {
     this.scan();
     if (this.cur) {
       this.t += rdt; const bar = this.el.querySelector('.tbar i'); if (bar) bar.style.width = Math.min(100, this.t / this.DUR * 100) + '%';
-      if (G.mode === 'run' || G.mode === 'bonus') G.slowT = Math.max(G.slowT || 0, .05); // ralenti pendant la lecture
+      if ((G.mode === 'run' || G.mode === 'bonus') && G.run !== 'mp' && G.run !== 'duel') G.slowT = Math.max(G.slowT || 0, .05); // ralenti pendant la lecture, jamais face à d'autres joueurs
       if (this.t >= this.DUR) this.hide();
     } else if (this.gap > 0) this.gap -= rdt;
     else if (this.queue.length) this.show(this.queue.shift());

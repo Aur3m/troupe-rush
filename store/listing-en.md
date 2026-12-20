@@ -11,7 +11,7 @@ You know those ads where a tiny crowd of soldiers runs through ×2 and +20 gates
 Swipe to choose your gates. Your army grows, shrinks, grows again. Easy to pick up, but every level compares your result to the best possible one: three stars only if every choice was the right one.
 
 Swords, archers, shields
-Swords beat archers, shields beat swords, archers beat shields. Convert your troops at the right time: converting before a ×3 means three times more archers. At 1000 soldiers of one class, they merge into a super troop.
+Each class has a job: archers shoot from afar, swords strike up close, shields take the hits. In the final battle, swords beat archers, archers beat shields and shields beat swords. Convert your troops at the right time: converting before a ×3 means three times more archers. At 1000 soldiers of one class, they merge into a super troop.
 
 A campaign that teaches you everything
 Grids where each gate closes the next ones, battles against whole armies, your first duel, your first battle royale: the campaign brings in each mode at the right moment.

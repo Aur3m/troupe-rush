@@ -35,14 +35,19 @@ function makeGen(o) {
   const hpS = () => Math.pow(CONFIG.hpGrowth, Lx() - 1);
   const ne = () => Math.max(8, .4 * st.Nb);
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
-  const plus = N => ({ op: '+', v: clamp(r5(rr(.45, 1.1) * Math.max(N, 10)), 5, 50) });
-  const minus = N => ({ op: '-', v: clamp(r5(rr(.25, .55) * Math.max(N, 10)), 5, 40) });
-  const mul = N => ({ op: 'x', v: (N < 60 && R() < .25) ? 3 : 2 });
+  // Élastique : une taille d'armée visée qui monte le long du niveau. Sous la cible, gros gains et ×2 fréquents ; au-dessus, petits gains et pertes plus lourdes.
+  const Tpk = () => o.endless ? Math.min(900, 150 + st.d * .35) : clamp(160 + 16 * o.L, 180, 650);
+  const tgt = () => o.endless ? Tpk() : 12 + (Tpk() - 12) * clamp(st.d / ((o.len || 500) * .7), 0, 1);
+  const q = () => st.Nb / Math.max(10, tgt()); // un bon joueur suit le meilleur chemin : c'est lui qu'on garde dans la bande
+  const plus = N => { const Q = q(), [lo, hi] = Q < .7 ? [.6, 1] : Q < 1.15 ? [.3, .55] : [.1, .25]; return { op: '+', v: clamp(r5(rr(lo, hi) * Math.max(N, 10)), 5, 400) }; };
+  const minus = N => { const Q = q(); return { op: '-', v: clamp(r5((Q > 1.2 ? rr(.3, .5) : rr(.2, .4)) * Math.max(N, 10)), 5, 400) }; };
+  const noMul = () => R() < (q() < .85 ? 0 : q() < 1.25 ? .65 : .95); // les ×2 se raréfient quand l'armée dépasse la cible
+  const mul = N => ({ op: 'x', v: (N < 80 && q() < .5 && R() < .35) ? 3 : 2 });
   const div = () => ({ op: '/', v: R() < .75 ? 2 : 3 });
   const stat = () => { const k = pick(Object.keys(STATS)); return { op: 'stat', stat: k, v: STATS[k].v }; };
   const push = it => { if (o.mod === 'hidden' && it.t === 'gate') it.sides.forEach(s => s.o.hidden = true); st.items.push(it); return it; };
   function pair() {
-    const N = st.Nb, r = R(), big = N > 260; let a, b;
+    const N = st.Nb, r = R(), big = noMul(); let a, b;
     if (r < .28) { a = plus(N); b = minus(N); }
     else if (r < .48) { a = big ? plus(N) : mul(N); b = plus(N); }
     else if (r < .62) { a = big ? plus(N) : mul(N); b = div(); }
@@ -59,8 +64,8 @@ function makeGen(o) {
   const doors = () => { const x = R(); return U('gate5') && x < .07 ? 5 : U('gate4') && x < .17 ? 4 : U('gate3') && x < .35 ? 3 : 2; };
   function multi(n) { // n portes distinctes, au moins une bonne et une mauvaise
     const N = st.Nb, out = [], seen = {}, add = o => { const k = o.op + o.v; if (!seen[k]) { seen[k] = 1; out.push(o); } };
-    add(plus(N)); add(N > 260 ? plus(N) : mul(N)); add(R() < .5 ? minus(N) : div());
-    for (let t = 0; out.length < n && t < 30; t++) add([plus, mul, minus, div][Math.floor(R() * 4)](N));
+    add(plus(N)); add(noMul() ? plus(N) : mul(N)); add(R() < .5 ? minus(N) : div());
+    for (let t = 0; out.length < n && t < 30; t++) add([plus, q() < .85 ? mul : plus, minus, div][Math.floor(R() * 4)](N));
     for (let v = 5; out.length < n; v += 5) add({ op: '+', v });
     for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
     return out;
@@ -102,13 +107,13 @@ function makeGen(o) {
   const enemyHp = () => o.endless ? Math.max(2, .9 * threat()) : Math.max(2, CONFIG.enemyHp * ne() * hpS());
   function group(final) {
     const f = Math.min(CONFIG.groupFracMax, CONFIG.groupFrac + CONFIG.groupFracPerLvl * (Lx() - 1)) * rr(.85, 1.15) * fm * ramp();
-    const M = Math.max(4, Math.round(Math.min(final ? .85 : o.endless ? 1.1 : .75, f * (final ? 1.25 : 1)) * Math.min(st.Nb, st.Nm * 1.15)));
+    const M = Math.max(4, Math.round(Math.min(final ? .85 : o.endless ? 1.1 : .75, f * (final ? 1.25 : 1)) * Math.min(st.Nb, Math.max(st.Nm * 1.15, st.Nb * .45)))); // les foules ennemies suivent l'armée
     const Mx = o.endless ? Math.round(threat() * rr(.75, 1.2)) : M;
     push({ t: 'group', d: st.d + 6, x: final ? 0 : rr(-2, 2), count: Mx, unitHp: enemyHp() * .8, final: !!final, cls: classes() ? pick(CLS) : undefined });
     st.Nb -= M; st.Nw -= M; st.Nm = Math.max(1, st.Nm - M);
   }
   function wave() {
-    const E = Math.round(Math.min(CONFIG.waveMax, CONFIG.waveBase + CONFIG.wavePerLvl * (Lx() - 1)) * rr(.85, 1.15) * Math.min(1.3, fm) * ramp());
+    const E = Math.round(Math.min(CONFIG.waveMax, (CONFIG.waveBase + CONFIG.wavePerLvl * (Lx() - 1)) * (o.endless ? 1 : 1 + clamp(st.Nb / 300, 0, .9))) * rr(.85, 1.15) * Math.min(1.3, fm) * ramp()); // plus l'armée est grosse, plus la vague est fournie
     const types = ['basic', 'basic'].concat(U('runner') ? ['runner'] : [], U('bomber') ? ['bomber'] : [], U('shield') ? ['shield'] : [], U('shooter') ? ['shooter'] : [], U('flyer') ? ['flyer'] : []);
     const en = []; let flag = false;
     for (let i = 0; i < E; i++) {
@@ -216,7 +221,7 @@ function genLevel(L, opt) {
   const len = opt.mod === 'bossOnly' ? 160 : Math.min(CONFIG.levelMaxLen, CONFIG.levelBaseLen + L * CONFIG.levelLenPerLvl);
   let fm = 1, plan = null;
   for (let a = 0; a < 16; a++) {
-    const gen = makeGen({ L, seed, fm, mod: opt.mod, N0: opt.N0 });
+    const gen = makeGen({ L, seed, fm, mod: opt.mod, N0: opt.N0, len });
     gen.until(len, L >= 4 ? [.33, .68] : L >= 3 ? [.5] : [], len);
     const f = gen.finish(L);
     plan = { L, len, items: gen.st.items.sort((a, b) => a.d - b.d), endD: f.endD, hpS: gen.hpS(), bossType: f.bossType, endKind: f.kind, bestEnd: gen.st.Nb, worstEnd: gen.st.Nw, medEnd: gen.st.Nm, mod: opt.mod,

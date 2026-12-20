@@ -87,7 +87,7 @@ function makeIM(geom, m, n, colors, parent) {
   if (colors) { const c = new THREE.Color(1, 1, 1); for (let i = 0; i < n; i++) im.setColorAt(i, c); im.instanceColor.setUsage(THREE.DynamicDrawUsage); }
   im.count = 0; (parent || scene).add(im); return im;
 }
-const MAXU = 260, MAXE = 460, MAXB = 900, MAXP = 700, MAXEB = 60, MAXC = 260;
+const MAXU = 420, MAXE = 460, MAXB = 900, MAXP = 700, MAXEB = 60, MAXC = 260;
 const soldierIM = makeIM(soldierGeo.pistol, vcMat, MAXU, true);
 IM_READY = true;
 const enemyIM = makeIM(humanGeo({ enemy: 1, body: 0xe0302a, legs: 0x6a1a1a, helmC: 0x7a1010, skin: 0xf0b8a0 }), vcMat, MAXE, true);

@@ -39,7 +39,7 @@ function renderEntities(dt) {
   for (const im of [enemyIM, droneIM, shieldIM, flagIM]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   let ci = 0; for (const c of G.coins) { if (!c.alive || ci >= MAXC || c.d - G.d > 70) continue; setInst(coinIM, ci++, c.x, .7 + Math.sin(G.time * 4 + c.ph) * .1, -c.d, G.time * 4 + c.ph, 1); }
   coinIM.count = ci; coinIM.instanceMatrix.needsUpdate = true;
-  for (const arr of [G.crates, G.cages, G.cbarrels]) for (const c of arr) if (c.alive) { c.pulse *= .8; c.g.scale.setScalar(1 + c.pulse * .07); }
+  for (const arr of [G.crates, G.cages, G.cbarrels]) for (const c of arr) if (c.alive) { c.pulse *= .8; c.g.scale.setScalar(1 + c.pulse * .07); c.g.rotation.z = Math.sin(G.time * 38) * c.pulse * .14; if (c.cr) { const f = c.hp / c.max; c.cr[0].visible = f < .7; c.cr[1].visible = f < .45; c.cr[2].visible = f < .25; } } // le baril tremble et se fissure
   for (const g of G.gates) for (const s of g.sides) if (s.pulse > .01) { s.pulse *= .8; s.panel.scale.set(1, 1 + s.pulse * .08, 1); }
   for (const p of G.perks) if (!p.done) p.panel.material.opacity = .22 + .1 * Math.sin(G.time * 4);
   if (SAVE.skins.trail === 'arcenciel') { tmpC.setHSL((G.time * .5) % 1, .9, .6); bulletMat.color.copy(tmpC); }
@@ -58,9 +58,9 @@ function updateCamera(dt) {
 function updateLabels() {
   const fog = fogOn(); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4)) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
   const hpb = c => `<i class="hpb"><i style="width:${Math.max(4, Math.round(c.hp / c.max * 20) * 5)}%"></i></i>`; // une barre de vie plutôt qu'un nombre
-  for (const c of G.crates) if (c.alive) { c.lab.set(c.short + hpb(c)); c.lab.place(c.x, 2.3, c.d, 1); }
+  for (const c of G.crates) if (c.alive) { c.lab.set(kegLab(c)); c.lab.place(c.x, 2.4, c.d, 1); }
   for (const c of G.cages) if (c.alive) { c.lab.set('<b>+' + c.n + '</b>' + hpb(c)); c.lab.place(c.x, 2.9, c.d, 1); }
-  for (const c of G.cbarrels) if (c.alive) { c.lab.set(c.txt.replace(/\n.*/, '') + hpb(c)); c.lab.place(c.x, 1.9, c.d, 1); }
+  for (const c of G.cbarrels) if (c.alive) { c.lab.set(kegLab(c)); c.lab.place(c.x, 2.4, c.d, 1); }
   for (const p of G.powers) if (p.alive) p.lab.place(p.x, 2.2, p.d, 1);
   for (const g of G.groups) if (g.alive && g.count > 0) g.lab.place(g.x, 1.6 + g.r * .15, g.d, 1); else if (g.alive) g.lab.hide();
   for (const e of G.enemies) if (e.lab && e.alive) { e.lab.set(Math.ceil(e.hp)); e.lab.place(e.x, 1.3 + e.T.sc, e.d, 1); }

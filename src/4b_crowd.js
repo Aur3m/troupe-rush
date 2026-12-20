@@ -20,7 +20,8 @@ function syncCrowd(pop) {
   for (const c of CLS) for (let k = 3; k >= 0; k--) {
     while (have[c][k] > want[c][k]) { let i = -1; for (let j = G.units.length - 1; j >= 0; j--) if (G.units[j].k === k && G.units[j].c === c) { i = j; break; } G.units.splice(i, 1); have[c][k]--; }
     if (have[c][k] < want[c][k] && k > 0 && pop && !G.sim) { if (k === 3) superFx(c); else { burst(G.x, 1, G.d, 0xffd84a, 14, 5); } }
-    while (have[c][k] < want[c][k]) { G.units.push({ c, k, x: (Math.random() - .5) * .3, z: (Math.random() - .5) * .3, tx: 0, tz: 0, s: pop ? 0 : 1, ph: Math.random() * 6.28, wx: G.x, wd: G.d }); have[c][k]++; }
+    const par = pop && !G.sim && have[c][k] < want[c][k] ? G.units.filter(u => u.c === c && u.s > .6) : null; // les nouveaux sortent d'un soldat existant : on voit l'armée se dédoubler
+    while (have[c][k] < want[c][k]) { const p = par && par.length ? par[(Math.random() * par.length) | 0] : null; G.units.push({ c, k, x: p ? p.x : (Math.random() - .5) * .3, z: p ? p.z : (Math.random() - .5) * .3, tx: 0, tz: 0, s: pop ? (p ? .6 : 0) : 1, ph: Math.random() * 6.28, wx: p ? p.wx : G.x, wd: p ? p.wd : G.d, hopT: p ? G.time + Math.random() * .12 : -9 }); have[c][k]++; }
   }
   G.units.sort((a, b) => b.k - a.k);
   const sp = CONFIG.spacing; let cum = 0;

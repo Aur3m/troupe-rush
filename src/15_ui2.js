@@ -24,7 +24,7 @@ FEATURES.shop.name = 'Armée';
 Object.assign(TIPS, {
   charge: 'Tire sur la porte orange', stat: 'Porte verte : arme améliorée', cyclic: 'Cette porte change de valeur', crate: 'Tire sur la caisse',
   cage: 'Libère les prisonniers en tirant', cbarrel: 'Tire sur le tonneau', power: 'Ramasse le pouvoir', group: 'Plus nombreux, tu passes',
-  wave: 'Tire avant qu\u2019ils arrivent', perk: 'Choisis un bonus', boss: 'Vise le point faible', rival: 'Une armée rivale arrive',
+  wave: 'Tes archers tirent avant qu\u2019ils arrivent', perk: 'Choisis un bonus', boss: 'Vise le point faible', rival: 'Une armée rivale arrive',
   bridge: 'Reste sur le pont', conv: 'Le tapis te déporte', wall: 'Passe par l\u2019ouverture', slider: 'Évite le bloc', saw: 'Évite la lame',
   bar: 'Évite la poutre', roller: 'Évite le rouleau', hammer: 'Passe entre deux coups', pit: 'Évite la fosse', barrel: 'Tire sur le baril',
   e_bomber: 'Abats les artificiers de loin', e_shield: 'Les squelettes ont un bouclier', e_shooter: 'Les gobelins tirent à distance',

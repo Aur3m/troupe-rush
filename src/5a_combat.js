@@ -34,16 +34,16 @@ function spawnBullet(x, y, d, ang, dmg, w, big) {
   }
 }
 function fireVolley() {
-  const w = W(), n = G.units.length; if (!n) return;
+  const w = W(), A = G.army, sh = A ? A.ar / Math.max(1, armyN(A)) : 1, shooters = (G.front || G.units).filter(u => u.c === 'ar'), n = shooters.length; if (!n || sh <= 0) return; // pas d'archers : personne ne tire
   const per0 = w.pellets * (1 + w.extra);
   const k = Math.min(n, CONFIG.shooterCap, Math.max(4, Math.round(8 + Math.sqrt(G.N) * 1.2)), Math.max(2, Math.floor(70 / per0)));
-  const total = effN() * w.dmg * G.P.dmg * (1 + .3 * w.extra) * (G.hero.rage > 0 ? 1.5 : 1), per = total / (k * per0);
+  const total = effN() * sh * CONFIG.archerPow * w.dmg * G.P.dmg * (1 + .3 * w.extra) * (G.hero.rage > 0 ? 1.5 : 1), per = total / (k * per0);
   const sp = Math.max(w.spread, per0 > 1 ? .035 * per0 : 0);
   for (let j = 0; j < k; j++) {
-    const u = G.front[j]; if (!u) break;
+    const u = shooters[j]; if (!u) break;
     for (let p = 0; p < per0; p++) {
       const a = per0 > 1 ? (p / (per0 - 1) - .5) * 2 * sp + (Math.random() - .5) * .04 : (Math.random() - .5) * 2 * w.spread;
-      spawnBullet(u.wx + .15, (u.c === 'ar' ? .6 : 1.08) * US[u.k] + G.y, u.wd + .4, a, per, w, u.k > 0);
+      spawnBullet(u.wx + .15, .6 * US[u.k] + G.y, u.wd + .4, a, per, w, u.k > 0);
     }
   }
   SFX.shoot(G.weapon);
@@ -140,14 +140,14 @@ function explodeBarrel(b) {
 }
 function openCrate(c) {
   if (!c.alive) return; c.alive = false; c.g.visible = false; c.lab.hide();
-  burst(c.x, 1, c.d, 0x3a6fb0, 14, 6); upgradeWeapon(c.u, c.x, c.d); flash('#ffd84a', .2); Missions.ev('crate');
+  barrelBoom(c, WUPS[c.u].icon); upgradeWeapon(c.u, c.x, c.d); Missions.ev('crate');
 }
 function openCage(c) {
   if (!c.alive) return; c.alive = false; c.g.visible = false; c.lab.hide();
   burst(c.x, 1, c.d, 0x2f7bff, 20, 6); addTroops(c.n); floatText('+' + c.n, G.x, 2.6, G.d + 2, 'good'); SFX.good(); Missions.ev('cage');
 }
 function openCBarrel(c) {
-  if (!c.alive) return; c.alive = false; c.g.visible = false; c.lab.hide(); burst(c.x, 1, c.d, 0x1f8fd0, 14, 6);
+  if (!c.alive) return; c.alive = false; c.g.visible = false; c.lab.hide(); barrelBoom(c, c.c.k === 'troops' ? '👥' : c.c.k === 'power' ? POWERS[c.c.p].icon : WUPS[c.c.u].icon);
   if (c.c.k === 'troops') { addTroops(c.c.n); floatText('+' + c.c.n, G.x, 2.6, G.d + 2, 'good'); SFX.good(); }
   else if (c.c.k === 'power') activatePower(c.c.p);
   else upgradeWeapon(c.c.u, c.x, c.d);
@@ -192,6 +192,7 @@ function passGate(g) {
     G.armyScale = 0; G.addCls = null;
     floatText(opText(Object.assign({}, o, { hidden: false })), G.x, 2.6, G.d + 2, good ? 'good' : 'bad');
     if (o.op === 'x' && good) Missions.ev('mult');
+    if (after > before) growFx(after / Math.max(1, before), o);
   }
   flash(good ? '#2b8cff' : '#ff3344', .25); if (good) SFX.good(); else { SFX.bad(); buzz(60); }
   burst(side.x, 1.5, g.d, good ? 0x2b8cff : 0xff3344, 24, 6); side.g.visible = false; side.lab.hide(); side.dead = true;

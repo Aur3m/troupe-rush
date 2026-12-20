@@ -4,13 +4,13 @@ const PLATFORM = 'web';      // 'web' | 'crazygames' | 'android'
 const TEST_ADS = true;       // simule les vidéos tant qu'aucun réseau n'est branché
 const CONFIG = {
   roadHalf: 6, speed: 7.5, steerSpeed: 12,
-  startTroops: 10, maxTroops: 999,
+  startTroops: 10, maxTroops: 2500, archerPow: 2.1, meleePow: 1.1, trapPct: .1,
   spacing: 0.235,
   fuse: { base: 120, vet: 25, col: 125, vetBonus: .1, colBonus: .25 }, // fusion Vétérans / Colosses
   levelBaseLen: 410, levelLenPerLvl: 10, levelMaxLen: 540,
   hpGrowth: 1.10,
   groupFrac: 0.40, groupFracPerLvl: 0.02, groupFracMax: 0.68,
-  waveBase: 6, wavePerLvl: 1.4, waveMax: 32,
+  waveBase: 6, wavePerLvl: 1.4, waveMax: 44,
   enemyHp: 0.75, crateHp: 4.0, bossTime: 10, clashTick: 0.04, shooterCap: 30,
   stairs: [1.2, 1.4, 1.6, 1.8, 2, 2.5, 3, 3.5, 4, 5],
   keyChance: .4, offlineCap: 8, midgameGap: 180,
@@ -195,6 +195,7 @@ const SFX = (() => {
       const c = shot[w]; noise(c[1] * .8, c[2] * .55, c[0] * 1.6 + Math.random() * 300); tone(900 + Math.random() * 120, .05, 'sine', .02, 500); if (w === 'rocket') tone(120, .3, 'triangle', .06, 60); // corde d'arc et sifflement
     },
     good() { const d = 1 + (Math.random() - .5) * .04; [523, 659, 784].forEach((f, i) => tone(f * d, .16, 'triangle', .08, null, i * .05)); tone(1046 * d, .22, 'sine', .05, null, .15); },
+    mult(n) { const b = 392; for (let i = 0; i < 3 + n; i++) tone(b * Math.pow(2, i * 4 / 12), .12, 'triangle', .06, null, i * .045); tone(b * 4, .3, 'sine', .045, null, (3 + n) * .045); },
     combo(n) { const f = 440 * Math.pow(2, Math.min(n, 14) / 12); tone(f, .14, 'triangle', .07); tone(f * 1.5, .12, 'triangle', .04, null, .06); },
     bad() { [330, 262, 196].forEach((f, i) => tone(f, .18, 'triangle', .08, null, i * .07)); noise(.12, .05, 500); },
     boom(big) { if (!every('boom', 70)) return; noise(big ? .9 : .35, big ? .55 : .3, big ? 350 : 700); tone(big ? 70 : 110, big ? .7 : .3, 'sine', .3, 30); },

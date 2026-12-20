@@ -88,7 +88,7 @@ function drawMine() {
   const shot = t - (G.shotT || -9) < .22, bt = G.mode === 'battle' && window.BT && BT.on ? BT : null, cheer = bt && bt.cheer && bt.win;
   if (fight && every('clashFx', 110)) { burst(G.x + (Math.random() - .5) * G.R * 1.6, .8, G.d + G.R * .9, Math.random() < .5 ? 0xffe08a : 0xffffff, 3, 3); if (Math.random() < .4) SFX.die(); }
   for (const u of G.units) {
-    const s = u.s * US[u.k], c = u.c; let arm = REST[c], walk = 0, lunge = 0, y = G.y || 0;
+    const s = u.s * US[u.k], c = u.c, hp = t - (u.hopT || -9); let arm = REST[c], walk = 0, lunge = 0, y = (G.y || 0) + (hp > 0 && hp < .42 ? Math.sin(hp / .42 * Math.PI) * .6 : 0); // petit saut à la naissance
     if (moving || (bt && bt.march)) { const w = t * 13 + u.ph; walk = Math.sin(w) * .6; y += Math.abs(Math.sin(w)) * .05; arm += c === 'sw' ? Math.sin(w + 1.6) * .22 : 0; }
     if (cheer) { arm = 2.9; y += Math.abs(Math.sin(t * 9 + u.ph)) * .25; }
     else if ((fight && u.z > -G.R * .45 && c !== 'ar') || (bt && bt.melee && u.front)) { const p = attackPose(c, t, u.ph); arm = p[0]; lunge = p[1]; walk = .15; }
@@ -120,6 +120,5 @@ syncCrowd = function (pop) {
 const _fireVolleyT = fireVolley;
 fireVolley = function () {
   G.shotT = G.time; const f = G.front;
-  const ar = G.units.filter(u => u.c === 'ar').sort((a, b) => b.z - a.z), rest = G.units.filter(u => u.c !== 'ar').sort((a, b) => a.z - b.z);
-  G.front = ar.concat(rest); try { return _fireVolleyT(); } finally { G.front = f; }
+  G.front = G.units.filter(u => u.c === 'ar').sort((a, b) => b.z - a.z); try { return _fireVolleyT(); } finally { G.front = f; }
 };

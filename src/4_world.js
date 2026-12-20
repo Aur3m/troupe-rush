@@ -114,12 +114,17 @@ function makeGate(it) {
   if (it.kind !== 'moving') for (let k = 1; k < n; k++) addMesh(bx(.35, 1.3, 3.4), mat(0xe8e8e8), -half + k * dw, .65, it.d);
   G.gates.push(g);
 }
+function makeKeg(g, wood, hoop, badge) { // baril rond : corps bombé, cercles de métal, médaillon face à la caméra, fissures qui apparaissent sous les coups
+  addMesh(cy(.6, .6, 1.5, 14), mat(wood), 0, .75, 0, g); addMesh(cy(.7, .7, .8, 14), mat(wood), 0, .75, 0, g);
+  for (const y of [.18, .55, .95, 1.32]) addMesh(cy(y === .55 || y === .95 ? .73 : .64, y === .55 || y === .95 ? .73 : .64, .1, 14), mat(hoop), 0, y, 0, g);
+  addMesh(cy(.56, .56, .06, 14), mat(0x7a4a1e), 0, 1.5, 0, g);
+  const m = addMesh(cy(.36, .36, .06, 16), mat(badge), 0, .75, .7, g); m.rotation.x = Math.PI / 2;
+  const cr = []; for (const [x, y, r] of [[-.22, .95, .5], [.18, .5, -.6], [.3, 1.05, .9]]) { const k = addMesh(bx(.05, .42, .03), mat(0x2a1a0c), x, y, .73, g); k.rotation.z = r; k.visible = false; cr.push(k); }
+  return cr;
+}
 function makeCrate(it) {
-  const g = grp(it.x, it.d), U = WUPS[it.u];
-  addMesh(bx(1.5, 1.5, 1.5), mat(0x3a6fb0), 0, .75, 0, g);
-  for (const y of [.35, 1.15]) addMesh(bx(1.56, .16, 1.56), mat(0xffd54a), 0, y, 0, g);
-  addMesh(bx(.5, .5, .05), mat(0xffffff), 0, .75, .78, g);
-  G.crates.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, u: it.u, g, lab: new Label('crate', ''), alive: true, pulse: 0, name: U.icon + ' ' + U.t + ' +' + U.v + U.u, short: U.icon + ' <b>+' + U.v + U.u + '</b>' });
+  const g = grp(it.x, it.d), U = WUPS[it.u], cr = makeKeg(g, 0xb0702e, 0xffd54a, 0xffd84a); // baril d'armurerie : bois, cerclage doré
+  G.crates.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, u: it.u, g, cr, lab: new Label('crate', ''), alive: true, pulse: 0, name: U.icon + ' ' + U.t + ' +' + U.v + U.u, icon: U.icon, val: '+' + U.v + U.u });
 }
 function makeCage(it) {
   const g = grp(it.x, it.d);
@@ -129,10 +134,9 @@ function makeCage(it) {
   G.cages.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, n: it.n, g, alive: true, pulse: 0, lab: new Label('crate', '') });
 }
 function makeCBarrel(it) {
-  const g = grp(it.x, it.d);
-  addMesh(cy(.5, .5, 1.1, 12), mat(0x1f8fd0), 0, .55, 0, g); addMesh(cy(.52, .52, .14, 12), mat(0xffffff), 0, .7, 0, g);
-  const c = it.c, txt = c.k === 'troops' ? '👥 +' + c.n : c.k === 'power' ? POWERS[c.p].icon + ' ' + POWERS[c.p].name : WUPS[c.u].icon + ' ' + WUPS[c.u].t;
-  G.cbarrels.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, c, g, alive: true, pulse: 0, txt, lab: new Label('crate', '') });
+  const g = grp(it.x, it.d), c = it.c, cr = makeKeg(g, c.k === 'troops' ? 0x2f78c4 : c.k === 'power' ? 0x1aa3b8 : 0xb0702e, 0xf2f2f2, 0xffffff); // baril de renforts (bleu) ou de pouvoir (turquoise)
+  const icon = c.k === 'troops' ? '👥' : c.k === 'power' ? POWERS[c.p].icon : WUPS[c.u].icon, val = c.k === 'troops' ? '+' + c.n : c.k === 'power' ? POWERS[c.p].name : WUPS[c.u].t;
+  G.cbarrels.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, c, g, cr, alive: true, pulse: 0, icon, val, txt: icon + ' ' + val, lab: new Label('crate', '') });
 }
 function makeBarrel(it) {
   const g = grp(it.x, it.d);

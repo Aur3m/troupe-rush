@@ -10,7 +10,7 @@ const CL = {
 const BEAT_X = 2, WEAK_X = .5; // face à face : dégâts ×2 contre la classe battue, ×0,5 contre celle qui bat
 const mClass = (c, d) => CL[c].beats === d ? BEAT_X : CL[d].beats === c ? WEAK_X : 1;
 const armyN = a => a.sw + a.ar + a.sh;
-const newArmy = n => ({ sw: Math.max(0, n), ar: 0, sh: 0 });
+const newArmy = n => { n = Math.max(0, Math.round(n)); const ar = Math.round(n * .4); return { sw: n - ar, ar, sh: 0 }; }; // départ mixte : les archers tirent, les épées frappent
 const ic = (n, cls) => `<svg class="ic${cls ? ' ' + cls : ''}"><use href="#i-${n}"/></svg>`;
 const clsIc = c => `<span class="cl cl-${c}">${ic(CL[c].ic)}</span>`;
 function scaleArmy(a, N) { // multiplication : chaque classe garde sa proportion
@@ -28,7 +28,7 @@ function reconcileArmy() { // à chaque changement d'effectif, G.army suit G.N
   const A = G.army; if (!A) return; const N = Math.max(0, Math.round(G.N)), s = armyN(A);
   if (s === N) return;
   if (G.armyScale) { scaleArmy(A, N); return; }
-  if (N > s) { A[G.addCls || 'sw'] += N - s; return; }
+  if (N > s) { if (G.addCls || s <= 0) A[G.addCls || 'sw'] += N - s; else scaleArmy(A, N); return; } // renforts : la composition est conservée
   loseArmy(A, s - N);
 }
 function classLossMul(c, a) { // monstres de classe c contre l'armée a : effet modéré (environ 25 %)

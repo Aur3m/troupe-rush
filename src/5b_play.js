@@ -20,7 +20,7 @@ function updateEnemies(dt) {
       e.alive = false; burst(e.x, .7, e.d, 0xe3262f, 8, 4); if (e.lab) { e.lab.remove(); e.lab = null; } if (e.ring) { G.world.remove(e.ring); e.ring = null; }
       if (protectedNow() || useShield()) continue;
       if (e.T.blast) { explode(e.x, e.d, 1, 0, false, true); killSoldiers(G.units.filter(u => (u.wx - e.x) ** 2 + (u.wd - e.d) ** 2 < e.T.blast * e.T.blast).slice(0, Math.ceil(G.units.length * .3) + 2), 'bomber'); }
-      else killSoldiers(nearestUnits(e.x, e.d, Math.min(G.units.length, randRound(e.T.bite * classLossMul(eCls(e.T), G.army) * defMul()))), 'enemy');
+      else killSoldiers(nearestUnits(e.x, e.d, Math.min(G.units.length, randRound(e.T.bite * classLossMul(eCls(e.T), G.army) * defMul() * shieldMul()))), 'enemy'); // les boucliers encaissent
       G.shake = Math.max(G.shake, e.T.sc > 1.5 ? .45 : .12);
     } else if (rel < -6) { e.alive = false; if (e.lab) { e.lab.remove(); e.lab = null; } if (e.ring) { G.world.remove(e.ring); e.ring = null; } }
   }
@@ -35,7 +35,7 @@ function updateEBullets(dt) {
     b.x += b.vx * dt; b.d += b.vd * dt;
     if (b.d <= G.d + G.R * .6 && b.d > G.d - G.R && Math.abs(b.x - G.x) < G.R * G.sq) {
       b.alive = false; burst(b.x, .6, b.d, 0xff7a1a, 6, 3);
-      if (!protectedNow() && !useShield()) killSoldiers(nearestUnits(b.x, b.d, 2), 'shooter');
+      if (!protectedNow() && !useShield()) { const k = randRound(2 * shieldMul()); if (k > 0) killSoldiers(nearestUnits(b.x, b.d, k), 'shooter'); else burst(b.x, .8, b.d, 0x39a9db, 4, 3); }
     } else if (b.d < G.d - 4) b.alive = false;
   }
   G.ebul = G.ebul.filter(b => b.alive);
@@ -56,7 +56,7 @@ function updateGroups(dt) {
   while (G.clashT <= 0 && g.alive && G.N > 0) {
     G.clashT += CONFIG.clashTick;
     const t = Math.min(Math.max(1, Math.ceil(Math.min(G.N, g.count) / 22)), G.N, g.count);
-    loseTroops(Math.min(G.N, randRound(t * classLossMul(g.cls, G.army) * defMul()))); g.count -= t; onKill(t); g.lab.set(g.cls ? clsIc(g.cls) + ' ' + g.count : g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
+    loseTroops(Math.min(G.N, randRound(t * classLossMul(g.cls, G.army) * defMul() * shieldMul()))); const kt = Math.min(g.count, Math.round(t * swordMul())); g.count -= kt; onKill(kt); // épées : plus de coups portés g.lab.set(g.cls ? clsIc(g.cls) + ' ' + g.count : g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
     burst(G.x + (Math.random() - .5) * G.R, .6, (G.d + G.R * .5 + g.d - g.r) / 2, Math.random() < .5 ? 0xe3262f : 0x2f7bff, 3, 3); SFX.die();
     if (g.count <= 0) groupDead(g);
   }
@@ -131,6 +131,11 @@ function updateObstacles(dt) {
       if (o.t !== 'pit' && o.t !== 'bridge' && useShield()) continue;
       for (const u of hits.slice(0, 6)) burst(u.wx, o.t === 'pit' || o.t === 'bridge' ? .1 : .6, u.wd, o.t === 'pit' || o.t === 'bridge' ? 0x222222 : 0xffffff, 2, 2);
       killSoldiers(hits, 'obstacle');
+      if (!o.impact && o.t !== 'pit' && o.t !== 'bridge' && G.N > 0) { // le piège frappe la foule : une part de l'armée y reste, moins avec des boucliers
+        o.impact = 1; const k = Math.min(G.N, Math.max(2, Math.round(G.N * CONFIG.trapPct * shieldMul())));
+        loseTroops(k); G.deathCause = 'obstacle'; G.shake = Math.max(G.shake, .35); buzz(70); SFX.bad();
+        if (!G.sim) { floatText('−' + fmtN(k), G.x, 2.6, G.d + 1, 'bad'); flash('#ff3344', .18); }
+      }
     }
   }
   G.sq += (sqT - G.sq) * Math.min(1, dt * 8);
