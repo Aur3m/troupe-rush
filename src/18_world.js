@@ -50,10 +50,11 @@ function farGeo(k) {
   if (k === 'volcano') return merge([{ g: Cyl(3, 14, 16, 8, 0, 8, 0), c: 0x2a1c1c }, { g: Cyl(3.2, 3.2, .6, 8, 0, 16.1, 0), c: 0xff5a14 }, { g: Cone(7, 9, 6, 12, 4.5, 4), c: 0x352424 }]);
   return merge([{ g: Sph(12, 10, 6, 0, -3, 0).scale(1.4, .7, 1), c: 0x5f9a48 }, { g: Sph(9, 10, 6, 13, -3, 4).scale(1.3, .6, 1), c: 0x6aa850 }]);
 }
+const own = m => { m.userData.own = true; return m; };
 const ENVX = { ims: [], pd: [], far: null, fd: [], sky: null, pts: null, pv: null, lava: null, ld: [], rut: [], gate: null, torch: null, fx: null, theme: null };
 function buildEnv(theme) {
-  if (ENV.group) { scene.remove(ENV.group); ENV.group.traverse(o => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); }); }
-  const T = THEMES.find(t => t.name === theme.name) || THEMES[0]; ENVX.theme = T;
+  if (ENV.group) { scene.remove(ENV.group); ENV.group.traverse(o => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); if (o.material && o.material.userData.own) o.material.dispose(); }); } // libère la mémoire du décor précédent
+  const T = THEMES.find(t => t.name === theme.name) || THEMES[0]; ENVX.theme = T; ENVX.zone = undefined;
   const W = new THREE.Group(); scene.add(W); ENV.group = W;
   scene.background = new THREE.Color(T.skyB); scene.fog = new THREE.Fog(T.fog, 55, 150);
   hemiL.color.setHex(T.hemi[0]); hemiL.groundColor.setHex(T.hemi[1]); sun.color.setHex(T.sun);
@@ -61,14 +62,14 @@ function buildEnv(theme) {
   const sg = new THREE.SphereGeometry(210, 18, 12), cols = [], ct = new THREE.Color(T.skyT), cb = new THREE.Color(T.skyB), tmp = new THREE.Color();
   for (let i = 0; i < sg.attributes.position.count; i++) { const y = sg.attributes.position.getY(i) / 210; tmp.copy(cb).lerp(ct, Math.max(0, Math.min(1, y * 1.6 + .05))); cols.push(tmp.r, tmp.g, tmp.b); }
   sg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  ENVX.sky = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); W.add(ENVX.sky);
+  ENVX.sky = new THREE.Mesh(sg, own(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }))); W.add(ENVX.sky);
   ENV.ground = new THREE.Mesh(bx(340, .1, 300), mat(T.ground)); ENV.ground.position.y = -.08; W.add(ENV.ground);
   ENV.road = new THREE.Mesh(bx(HW * 2, .1, 300), mat(T.road)); ENV.road.position.y = -.05; W.add(ENV.road);
   ENVX.rut = [-2.7, 2.7].map(x => { const r = new THREE.Mesh(bx(.8, .02, 300), mat(T.rut)); r.position.set(x, .005, 0); W.add(r); return r; });
   ENV.edges = [-1, 1].map(s => { const e = new THREE.Mesh(bx(.36, .3, 300), mat(T.edge)); e.position.set(s * (HW + .1), .12, 0); W.add(e); return e; });
   ENV.dash = new THREE.InstancedMesh(bx(.7, .03, .9), mat(0xd9cbb0), 30); W.add(ENV.dash);
   // taches de sol
-  const pm = new THREE.MeshLambertMaterial({ color: 0xffffff }); ENVX.patch = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), pm, 70); W.add(ENVX.patch); ENVX.patchD = [];
+  const pm = own(new THREE.MeshLambertMaterial({ color: 0xffffff })); ENVX.patch = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), pm, 70); W.add(ENVX.patch); ENVX.patchD = [];
   for (let i = 0; i < 70; i++) { const s = i % 2 ? 1 : -1; ENVX.patchD.push({ x: s * (HW + 2 + Math.random() * 30), d: Math.random() * ENV.span, r: 1.5 + Math.random() * 4, ry: Math.random() * 6 }); tmp.setHex(T.patch[i % T.patch.length]); ENVX.patch.setColorAt(i, tmp); }
   // décor : plusieurs sortes d'objets, côté proche et côté lointain
   const sideL = G.run === 'duel' || G.run === 'mp', sideR = G.run === 'mp';
@@ -91,7 +92,7 @@ function buildEnv(theme) {
   // champs de lave
   ENVX.lava = null; ENVX.ld = [];
   if (T.lava) {
-    ENVX.lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5a14 }); ENVX.lava = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2), ENVX.lavaMat, 26); W.add(ENVX.lava);
+    ENVX.lavaMat = own(new THREE.MeshBasicMaterial({ color: 0xff5a14 })); ENVX.lava = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2), ENVX.lavaMat, 26); W.add(ENVX.lava);
     for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1; ENVX.ld.push({ x: s * ((s < 0 ? sideL : sideR) ? 16 : HW + 3) * 1 + s * Math.random() * 22, d: Math.random() * ENV.span, r: 1.2 + Math.random() * 3.2, sx: .6 + Math.random() * .9, ry: Math.random() * 6 }); }
   }
   // particules : pollen, sable, neige, braises
@@ -99,14 +100,14 @@ function buildEnv(theme) {
   for (let i = 0; i < NP; i++) { pos[i * 3] = (Math.random() - .5) * 46; pos[i * 3 + 1] = Math.random() * 14; pos[i * 3 + 2] = -Math.random() * 80; ENVX.pv.push(Math.random()); }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const PC = { pollen: [0xfff6c0, .16, .7], dust: [0xf0d8a8, .14, .55], snow: [0xffffff, .2, .95], embers: [0xff8a2a, .17, .95] }[T.fx];
-  ENVX.pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: PC[0], size: PC[1], transparent: true, opacity: PC[2], depthWrite: false })); ENVX.pts.frustumCulled = false; W.add(ENVX.pts); ENVX.fx = T.fx;
+  ENVX.pts = new THREE.Points(pg, own(new THREE.PointsMaterial({ color: PC[0], size: PC[1], transparent: true, opacity: PC[2], depthWrite: false }))); ENVX.pts.frustumCulled = false; W.add(ENVX.pts); ENVX.fx = T.fx;
   // pistes des rivaux : bordures, portes fantômes, torches
   ENVX.side = []; if (sideL) ENVX.side.push(-10.5); if (sideR) ENVX.side.push(10.5);
   ENVX.post = null; ENVX.torch = null;
   if (ENVX.side.length) {
     for (const x of ENVX.side) for (const s of [-1, 1]) { const e = new THREE.Mesh(bx(.3, .26, 300), mat(T.edge)); e.position.set(x + s * 3.6, .1, 0); e.userData.side = 1; W.add(e); ENV.edges.push(e); }
     ENVX.post = new THREE.InstancedMesh(merge([{ g: Box(.45, 3.2, .45, 0, 1.6, 0), c: 0xe0a01e }]), vcMat, 80); ENVX.bar = new THREE.InstancedMesh(merge([{ g: Box(7.2, .5, .45, 0, 3.3, 0), c: 0xf2b233 }]), vcMat, 40);
-    ENVX.pane = new THREE.InstancedMesh(new THREE.BoxGeometry(6.4, 2.9, .05).translate(0, 1.5, 0), new THREE.MeshBasicMaterial({ color: 0x6fb4ff, transparent: true, opacity: .28, depthWrite: false }), 40);
+    ENVX.pane = new THREE.InstancedMesh(new THREE.BoxGeometry(6.4, 2.9, .05).translate(0, 1.5, 0), own(new THREE.MeshBasicMaterial({ color: 0x6fb4ff, transparent: true, opacity: .28, depthWrite: false })), 40);
     ENVX.torch = new THREE.InstancedMesh(merge([{ g: Cyl(.07, .09, 1.6, 5, 0, .8, 0), c: 0x5a3a1c }, { g: Cone(.18, .45, 6, 0, 1.85, 0), c: 0xffa030 }, { g: Cone(.1, .3, 6, 0, 1.95, 0), c: 0xfff0a0 }]), vcMat, 40);
     for (const im of [ENVX.post, ENVX.bar, ENVX.pane, ENVX.torch]) { im.frustumCulled = false; if (im.instanceColor === null && im.material === vcMat) { for (let i = 0; i < im.count; i++) im.setColorAt(i, tmp.setRGB(1, 1, 1)); } W.add(im); }
   }
@@ -123,6 +124,7 @@ function updateEnv() {
   updateFx();
   if (ENVX.post) ghostGates();
   if (!G.sim && every('armyHud', 300)) armyHud();
+  if (G.run === 'endless' && !G.sim && G.mode === 'run') { const k = Math.floor(G.d / 600); if (k !== ENVX.zone) { if (ENVX.zone !== undefined) { const t = THEMES[(THEMES.indexOf(ENVX.theme) + 1) % THEMES.length]; flash('#ffffff', .35); buildEnv(t); } ENVX.zone = k; } } // la course infinie traverse les régions
   if (Math.abs(G.d - ENV.lastD) < 1) return; ENV.lastD = G.d;
   const wrap = p => { while (p.d < G.d - 30) p.d += ENV.span; while (p.d > G.d - 30 + ENV.span) p.d -= ENV.span; };
   ENVX.ims.forEach((im, j) => { ENVX.pd[j].forEach((p, i) => { wrap(p); D.position.set(p.x + Math.sign(p.x) * (hw - HW), 0, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.sc, p.sc, p.sc); D.updateMatrix(); im.setMatrixAt(i, D.matrix); }); im.instanceMatrix.needsUpdate = true; });

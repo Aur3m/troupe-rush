@@ -39,13 +39,13 @@ function choiceMade(g, side, goodChoice) {
   G.ch.n++;
   if (goodChoice) {
     G.ch.ok++; G.combo++; Missions.ev('combo', G.combo);
-    const b = COMBO_BONUS[G.combo]; if (b) { const k = Math.max(2, Math.round(G.N * b)); addTroops(k); showCombo(`Combo ${G.combo} · +${k}`); SFX.combo(G.combo); }
+    const b = COMBO_BONUS[G.combo]; if (b) { const k = Math.max(2, Math.round(G.N * b)); addTroops(k); showCombo(`×${G.combo} · +${k}`); SFX.combo(G.combo); }
     else if (G.combo >= 2 && !G.sim) SFX.combo(G.combo);
   } else {
     if (!G.ch.err) { const best = g.sides.reduce((a, s) => sideValue(s.o, G.chBefore) > sideValue(a.o, G.chBefore) ? s : a); G.ch.err = { i: G.ch.n, took: opText(side.o), best: opText(best.o), bestN: Math.round(sideValue(best.o, G.chBefore)), gotN: Math.round(sideValue(side.o, G.chBefore)) }; }
-    if (G.combo >= 3) showCombo('Combo perdu'); G.combo = 0;
+    if (G.combo >= 3) showCombo('×0'); G.combo = 0;
   }
-  if (G.ch.n === G.ch.total && G.ch.ok === G.ch.n && G.ch.total >= 3 && !G.ch.sansFaute) { G.ch.sansFaute = true; const k = Math.round(G.N * .15); addTroops(k); showCombo(`Sans faute · +${k}`); if (!G.sim) { flash('#ffe9a8', .3); burst(G.x, 2, G.d + 2, 0xffd84a, 40, 7); } }
+  if (G.ch.n === G.ch.total && G.ch.ok === G.ch.n && G.ch.total >= 3 && !G.ch.sansFaute) { G.ch.sansFaute = true; const k = Math.round(G.N * .15); addTroops(k); showCombo(`★ +${k}`); if (!G.sim) { flash('#ffe9a8', .3); burst(G.x, 2, G.d + 2, 0xffd84a, 40, 7); } }
 }
 const comboSpeed = () => 1 + Math.min(.25, (G.combo || 0) * .02);
 const errText = e => e ? `Porte ${e.i} : ${e.best.replace(/\n.*/, '')} donnait ${fmtN(e.bestN)}, tu as pris ${e.took.replace(/\n.*/, '')} (${fmtN(e.gotN)})` : '';

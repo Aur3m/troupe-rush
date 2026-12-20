@@ -36,7 +36,7 @@ Object.assign(TIPS, {
   combo: 'Choix parfait : le combo monte', army: 'Prépare ton armée pour la bataille',
 });
 /* Filet de sécurité : aucun emoji à l'écran, remplacé par une icône du jeu */
-const EMO = { '💥': 'bolt', '⚡': 'bolt', '🛡': 'shield', '👥': 'plus', '🎖': 'helmet', '➕': 'plus', '🎯': 'target', '💰': 'coin', '🔫': 'bow', '🪖': 'helmet', '🚀': 'bolt', '🔦': 'flame', '⚙': 'gear', '💣': 'flame', '🔥': 'flame', '➶': 'bow', '🧲': 'swap', '💨': 'bolt', '🧠': 'grid', '🧪': 'flask', '🛒': 'cart', '📅': 'calendar', '🎨': 'palette', '🗝': 'key', '♾': 'infinity', '👑': 'crown', '🤺': 'duel', '📚': 'book', '🧮': 'grid', '✓': 'check', '✅': 'check', '✗': 'close', '✖': 'close', '🚫': 'close', '📌': 'flag', '🪙': 'coin', '★': 'star', '⚔': 'duel', '🔇': 'mute', '🔊': 'sound', '🎁': 'gift', '🔒': 'lock', '🔓': 'lock', '🏰': 'castle', '☠': 'skull', '⚠': 'info', '🥉': 'trophy', '🥈': 'trophy', '🥇': 'trophy', '💎': 'trophy', '🏁': 'flag', '👍': 'check', '👎': 'close', '❓': 'info', '✦': 'star', '✨': 'star', '🗡': 'sword', '🏹': 'bow', '▶': 'play' };
+const EMO = { '💥': 'bolt', '⚡': 'bolt', '🛡': 'shield', '👥': 'plus', '🎖': 'helmet', '➕': 'plus', '🎯': 'target', '💰': 'coin', '🔫': 'bow', '🪖': 'helmet', '🚀': 'bolt', '🔦': 'flame', '⚙': 'gear', '💣': 'flame', '🔥': 'flame', '➶': 'bow', '🧲': 'swap', '💨': 'bolt', '🧠': 'grid', '🧪': 'flask', '🛒': 'cart', '📅': 'calendar', '🎨': 'palette', '🗝': 'key', '♾': 'infinity', '👑': 'crown', '🤺': 'duel', '📚': 'book', '🧮': 'grid', '✓': 'check', '✅': 'check', '✗': 'close', '✖': 'close', '🚫': 'close', '📌': 'flag', '🪙': 'coin', '★': 'star', '⚔': 'duel', '🔇': 'mute', '🔊': 'sound', '🎁': 'gift', '🔒': 'lock', '🔓': 'lock', '🏰': 'castle', '☠': 'skull', '⚠': 'info', '🥉': 'trophy', '🥈': 'trophy', '🥇': 'trophy', '💎': 'trophy', '🏁': 'flag', '👍': 'check', '👎': 'close', '❓': 'info', '✦': 'star', '✨': 'star', '🗡': 'sword', '🏹': 'bow', '▶': 'play', '💡': 'info', '👆': 'hand' };
 const EMO_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u2B50\u231A-\u23FF\u25B6\uFE0F]/u, EMO_RE_G = /([\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u2B50\u231A-\u23FF\u25B6])\uFE0F?/gu;
 const escH = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const icx = t => escH(t).replace(EMO_RE_G, (m, e) => EMO[e] ? ic(EMO[e]) : '').replace(/\uFE0F/g, '');
@@ -58,7 +58,7 @@ function renderMenu() {
   $('mLvl').innerHTML = `${ic('star')} ${totalStars()}`;
   $('bPlay').innerHTML = `Jouer<small>Niveau ${L}${CAMP_NAMES[t] ? ' · ' + CAMP_NAMES[t] : ''}</small>`;
   $('mCoins').textContent = fmtN(SAVE.coins); $('mKeys').innerHTML = ic('key') + ' ' + SAVE.keys + '/3';
-  $('mHint').textContent = TOUCH ? 'Glisse le doigt pour choisir tes portes' : 'Souris ou flèches pour diriger · Espace : compétence';
+  $('mHint').textContent = SAVE.level > 3 ? '' : TOUCH ? 'Glisse le doigt pour choisir tes portes' : 'Souris ou flèches pour diriger · Espace : compétence'; // l'aide disparaît une fois le jeu appris
   const hub = $('hub'); hub.innerHTML = '';
   for (const [f, name, icn] of TILES) {
     const b = document.createElement('button'); b.className = 'hb'; const bd = FEATURES[f] ? badgeFor(f) : (f === 'daily' ? badgeFor('quests') : '');
@@ -120,8 +120,8 @@ function decorateEnd(r) {
   let st = $('eStars'); if (!st) { st = document.createElement('div'); st.id = 'eStars'; st.className = 'stars'; $('eTitle').after(st); }
   st.innerHTML = r.stars ? [1, 2, 3].map(i => `<span class="${i <= r.stars ? 'on' : ''}">${ic('starF')}</span>`).join('') : '';
   let ls = $('eLesson'); if (!ls) { ls = document.createElement('div'); ls.id = 'eLesson'; ls.className = 'lesson'; $('eStats').after(ls); }
-  const prec = r.prec !== null && r.prec !== undefined && G.run === 'endless' ? `Précision : ${Math.round(r.prec * 100)} % de choix parfaits` : '';
-  const txt = r.miss || r.err || (r.sansFaute ? 'Sans faute : tous tes choix étaient les meilleurs' : '') || prec;
+  const prec = r.prec !== null && r.prec !== undefined && G.run === 'endless' ? `${ic('target')} ${Math.round(r.prec * 100)} %` : '';
+  const txt = r.miss || r.err || (r.sansFaute ? ic('starF') + ' Sans faute' : '') || prec;
   ls.innerHTML = txt ? txt : ''; ls.style.display = txt ? '' : 'none';
   if ((G.run === 'duel' || G.run === 'mp') && !r.win && !r.camp) $('bNext').innerHTML = ic('refresh') + 'Revanche';
   if (r.camp || G.run === 'level' || G.run === 'army') { if (r.win) $('bNext').innerHTML = 'Continuer'; else $('bNext').innerHTML = ic('refresh') + 'Réessayer'; }

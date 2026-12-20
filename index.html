@@ -73,7 +73,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;font-family:
 #quiz small{display:block;font-size:11px;opacity:.75;margin-top:6px}
 .lbl.quizA span{font-size:24px;background:rgba(60,20,120,.9);border:2px solid #fff;border-radius:12px;padding:3px 10px;white-space:pre;line-height:1.1}
 #tip{position:absolute;left:6%;right:6%;bottom:calc(100px + env(safe-area-inset-bottom));text-align:center;background:rgba(255,248,220,.95);color:#1a2030;border-radius:14px;padding:8px 12px;font-weight:800;font-size:15px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-#hand{position:absolute;left:50%;bottom:24%;font-size:54px;pointer-events:none;animation:hand 1.6s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
+#hand .ic{width:58px;height:58px}#hand{position:absolute;left:50%;bottom:24%;font-size:54px;pointer-events:none;animation:hand 1.6s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
 @keyframes hand{0%,100%{transform:translateX(-110%)}50%{transform:translateX(10%)}}
 #evo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:4;color:#fff;text-align:center}
 #evo b{font-size:20px;letter-spacing:4px;color:#ffd84a;text-shadow:0 2px 0 #000}
@@ -185,7 +185,8 @@ h2{font-size:30px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .lbl .arr{margin:0 2px;opacity:.9}.lbl .cl{width:1.25em;height:1.25em}
 #army{width:128px;padding:5px 6px}#army .gbar{margin:2px 0}.gme .gbar{box-shadow:0 0 0 2px #2f6fd6}.gop .gbar{box-shadow:0 0 0 2px #c8372f;margin-top:6px!important}
 #battle span{display:none}#skill small{display:none}
-.brief{background:rgba(16,21,34,.6);border-radius:16px;padding:12px 18px;width:min(86vw,330px);text-align:left}.brief p{display:flex;gap:12px;align-items:center;margin:9px 0;font-size:16px;line-height:1.3}.brief p>.ic{flex:none;width:22px;height:22px;color:var(--gold)}.bstat{text-align:center;font-family:'Lilita One',sans-serif;color:var(--gold);font-size:20px;margin-bottom:2px}
+.brief{background:rgba(16,21,34,.6);border-radius:16px;padding:12px 18px;width:min(86vw,330px);text-align:left}.brief p{display:flex;gap:12px;align-items:center;margin:9px 0;font-size:16px;line-height:1.3}.brief p>.ic{flex:none;width:22px;height:22px;color:var(--gold)}.erow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}.echip{display:inline-flex;gap:6px;align-items:center;background:rgba(0,0,0,.3);border-radius:12px;padding:6px 12px;font-family:'Lilita One',sans-serif;font-size:20px;font-weight:400}.echip .ic{width:20px;height:20px;color:var(--gold)}.erow.me .chip{box-shadow:0 0 0 2px #2f6fd6}.erow.op .chip{box-shadow:0 0 0 2px #c8372f}.rank{text-align:left;font-size:16px;line-height:1.6;margin:4px 0}.rank .me{color:var(--gold)}#eStats{background:none;padding:4px 0}
+.bstat{text-align:center;font-family:'Lilita One',sans-serif;color:var(--gold);font-size:20px;margin-bottom:2px}
 body.noads #bRevive,body.noads #bTriple,body.noads #bKey,body.noads #bReroll{display:none!important}
 .ci{width:40px;height:40px;border-radius:12px;background:var(--ink);color:var(--gold);display:flex;align-items:center;justify-content:center;flex:none}.ci .ic{width:24px;height:24px}
 .tab.on{background:var(--gold);color:#3a2706}
@@ -194,7 +195,7 @@ body.noads #bRevive,body.noads #bTriple,body.noads #bKey,body.noads #bReroll{dis
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-sword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></symbol><symbol id="i-bow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3c6 2.5 8.5 6 8.5 9S12 18.5 6 21"/><path d="M6 3v18"/><path d="M3 12h17"/><path d="M17.5 9.5L20 12l-2.5 2.5"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s7.5-3.6 7.5-9.5V5.3L12 2.5 4.5 5.3V12c0 5.9 7.5 9.5 7.5 9.5z"/><path d="M12 2.5v19"/></symbol><symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.5v5"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/></symbol><symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 18.5h17"/><path d="M3.5 18.5L4.5 7.5l5 4.5L12 5l2.5 7 5-4.5 1 11"/></symbol><symbol id="i-duel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M13 19l6-6"/><path d="M11 19l-6-6"/><path d="M16 16l4 4"/><path d="M8 16l-4 4"/></symbol><symbol id="i-infinity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16C4 16 2 14.2 2 12s2-4 4.5-4C10.5 8 13.5 16 17.5 16c2.5 0 4.5-1.8 4.5-4s-2-4-4.5-4c-4 0-7 8-11 8z"/></symbol><symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3.5z"/><path d="M20.5 5H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6.5z"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5v14"/><path d="M15.5 5v14"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5l12.5 7.5L7 19.5z"/></symbol><symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5c4 0 7-2.8 7-6.8 0-4.7-4.6-6.6-5-12.2-3 2-5.2 5-5 8.3-1.2-.8-2-2-2.2-3.6C5 9.3 5 11.6 5 14.7c0 4 3 6.8 7 6.8z"/></symbol><symbol id="i-chest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="17" height="10.5" rx="1.5"/><path d="M3.5 9.5a8.5 5.5 0 0 1 17 0"/><path d="M3.5 13.5h17"/><path d="M12 12v3"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 16.5V21"/><path d="M7 3.5h10V9a5 5 0 0 1-10 0z"/><path d="M7 5.5H4v2a3.5 3.5 0 0 0 3.5 3.5"/><path d="M17 5.5h3v2a3.5 3.5 0 0 1-3.5 3.5"/></symbol><symbol id="i-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="4.5" rx="1"/><path d="M5 12.5V21h14v-8.5"/><path d="M12 8v13"/><path d="M12 8C10.5 4 6.5 3.8 6.5 6.2c0 1.6 2 1.8 5.5 1.8z"/><path d="M12 8c1.5-4 5.5-4.2 5.5-1.8 0 1.6-2 1.8-5.5 1.8z"/></symbol><symbol id="i-helmet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16a7.5 7.5 0 0 1 15 0v3.5h-15z"/><path d="M12 8.5v11"/><path d="M4.5 15.5h5"/><path d="M14.5 15.5h5"/></symbol><symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5l5-4v13l-5-4H4z"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6"/><path d="M19 6.5a7.5 7.5 0 0 1 0 11"/></symbol><symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5l5-4v13l-5-4H4z"/><path d="M16.5 9.5l5 5"/><path d="M21.5 9.5l-5 5"/></symbol><symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol><symbol id="i-vibrate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="4" width="9" height="16" rx="2"/><path d="M4 8.5v7"/><path d="M20 8.5v7"/></symbol><symbol id="i-skull" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14.5a7 7 0 1 1 14 0v2.5h-3V20H8v-3H5z"/><circle cx="9.3" cy="12.5" r="1.4"/><circle cx="14.7" cy="12.5" r="1.4"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5V5"/><path d="M5.5 11.5L12 5l6.5 6.5"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 3.5l8.5 7.5"/><path d="M5.5 9.5V20h13V9.5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21.5V3.5"/><path d="M5 4h12l-2.5 4.5L17 13H5"/></symbol><symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L4.5 14H11l-1 7.5L19.5 10H13z"/></symbol><symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.8-1 1.4-2-.6-1.4.3-2.5 1.8-2.5H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7.4 16.7 3.5 12 3.5z"/><circle cx="8" cy="11" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/></symbol><symbol id="i-castle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 21V8h3v3h3V8h5v3h3V8h3v13z"/><path d="M10 21v-4.5h4V21"/></symbol><symbol id="i-road" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21L9.5 3"/><path d="M19 21L14.5 3"/><path d="M12 5.5v2.5"/><path d="M12 11v2.5"/><path d="M12 16.5V19"/></symbol><symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17"/><path d="M14.8 3.5v17"/><path d="M3.5 9.2h17"/><path d="M3.5 14.8h17"/></symbol><symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9.5V3"/><path d="M7 15h10"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5L7.5 12l7.5 7.5"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8 8 0 1 0-2.4 5.7"/><path d="M20 4.5v7h-7"/></symbol><symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5.5-3v9l-5.5-3"/></symbol><symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-4.8-8-10.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.4C20 15.2 12 20 12 20z"/></symbol><symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5L20 3"/><path d="M16.5 6.5l3 3"/><path d="M14 9l2 2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.2"/></symbol><symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18"/><path d="M12 3c-3 3-3 15 0 18"/></symbol><symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5"/><path d="M20 16H7l3.5 3.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H6.5"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol><symbol id="i-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5h11a2.5 2.5 0 0 1 2.5 2.5v10"/><path d="M6 4.5A2.5 2.5 0 0 0 3.5 7v1.5H6"/><path d="M6 4.5V17a2.5 2.5 0 0 0 2.5 2.5H18a2 2 0 0 0 1.5-2.5"/><path d="M9.5 9h6"/><path d="M9.5 12.5h6"/></symbol><symbol id="i-arrowR" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-starF" viewBox="0 0 24 24"><path fill="currentColor" stroke="rgba(0,0,0,.28)" stroke-width="1.3" stroke-linejoin="round" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-sword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></symbol><symbol id="i-bow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3c6 2.5 8.5 6 8.5 9S12 18.5 6 21"/><path d="M6 3v18"/><path d="M3 12h17"/><path d="M17.5 9.5L20 12l-2.5 2.5"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s7.5-3.6 7.5-9.5V5.3L12 2.5 4.5 5.3V12c0 5.9 7.5 9.5 7.5 9.5z"/><path d="M12 2.5v19"/></symbol><symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.5v5"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/></symbol><symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 18.5h17"/><path d="M3.5 18.5L4.5 7.5l5 4.5L12 5l2.5 7 5-4.5 1 11"/></symbol><symbol id="i-duel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M13 19l6-6"/><path d="M11 19l-6-6"/><path d="M16 16l4 4"/><path d="M8 16l-4 4"/></symbol><symbol id="i-infinity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16C4 16 2 14.2 2 12s2-4 4.5-4C10.5 8 13.5 16 17.5 16c2.5 0 4.5-1.8 4.5-4s-2-4-4.5-4c-4 0-7 8-11 8z"/></symbol><symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3.5z"/><path d="M20.5 5H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6.5z"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5v14"/><path d="M15.5 5v14"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5l12.5 7.5L7 19.5z"/></symbol><symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5c4 0 7-2.8 7-6.8 0-4.7-4.6-6.6-5-12.2-3 2-5.2 5-5 8.3-1.2-.8-2-2-2.2-3.6C5 9.3 5 11.6 5 14.7c0 4 3 6.8 7 6.8z"/></symbol><symbol id="i-chest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="17" height="10.5" rx="1.5"/><path d="M3.5 9.5a8.5 5.5 0 0 1 17 0"/><path d="M3.5 13.5h17"/><path d="M12 12v3"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 16.5V21"/><path d="M7 3.5h10V9a5 5 0 0 1-10 0z"/><path d="M7 5.5H4v2a3.5 3.5 0 0 0 3.5 3.5"/><path d="M17 5.5h3v2a3.5 3.5 0 0 1-3.5 3.5"/></symbol><symbol id="i-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="4.5" rx="1"/><path d="M5 12.5V21h14v-8.5"/><path d="M12 8v13"/><path d="M12 8C10.5 4 6.5 3.8 6.5 6.2c0 1.6 2 1.8 5.5 1.8z"/><path d="M12 8c1.5-4 5.5-4.2 5.5-1.8 0 1.6-2 1.8-5.5 1.8z"/></symbol><symbol id="i-helmet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16a7.5 7.5 0 0 1 15 0v3.5h-15z"/><path d="M12 8.5v11"/><path d="M4.5 15.5h5"/><path d="M14.5 15.5h5"/></symbol><symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5l5-4v13l-5-4H4z"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6"/><path d="M19 6.5a7.5 7.5 0 0 1 0 11"/></symbol><symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5l5-4v13l-5-4H4z"/><path d="M16.5 9.5l5 5"/><path d="M21.5 9.5l-5 5"/></symbol><symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol><symbol id="i-vibrate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="4" width="9" height="16" rx="2"/><path d="M4 8.5v7"/><path d="M20 8.5v7"/></symbol><symbol id="i-skull" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14.5a7 7 0 1 1 14 0v2.5h-3V20H8v-3H5z"/><circle cx="9.3" cy="12.5" r="1.4"/><circle cx="14.7" cy="12.5" r="1.4"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5V5"/><path d="M5.5 11.5L12 5l6.5 6.5"/></symbol><symbol id="i-hand" viewBox="0 0 24 24" fill="#fff" stroke="#1c2333" stroke-width="1.6" stroke-linejoin="round"><path d="M9 11V4.6a1.6 1.6 0 0 1 3.2 0V10l.1-1.2a1.6 1.6 0 0 1 3.1.2v1.4a1.5 1.5 0 0 1 3 .1v1.2a1.4 1.4 0 0 1 2.7.3V16c0 3.6-2.5 6-6.2 6h-1.6c-2.2 0-3.6-.8-4.9-2.4l-3.3-4.2a1.6 1.6 0 0 1 2.4-2.1L9 14.8z"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 3.5l8.5 7.5"/><path d="M5.5 9.5V20h13V9.5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21.5V3.5"/><path d="M5 4h12l-2.5 4.5L17 13H5"/></symbol><symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L4.5 14H11l-1 7.5L19.5 10H13z"/></symbol><symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.8-1 1.4-2-.6-1.4.3-2.5 1.8-2.5H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7.4 16.7 3.5 12 3.5z"/><circle cx="8" cy="11" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/></symbol><symbol id="i-castle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 21V8h3v3h3V8h5v3h3V8h3v13z"/><path d="M10 21v-4.5h4V21"/></symbol><symbol id="i-road" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21L9.5 3"/><path d="M19 21L14.5 3"/><path d="M12 5.5v2.5"/><path d="M12 11v2.5"/><path d="M12 16.5V19"/></symbol><symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17"/><path d="M14.8 3.5v17"/><path d="M3.5 9.2h17"/><path d="M3.5 14.8h17"/></symbol><symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9.5V3"/><path d="M7 15h10"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5L7.5 12l7.5 7.5"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8 8 0 1 0-2.4 5.7"/><path d="M20 4.5v7h-7"/></symbol><symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5.5-3v9l-5.5-3"/></symbol><symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-4.8-8-10.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.4C20 15.2 12 20 12 20z"/></symbol><symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5L20 3"/><path d="M16.5 6.5l3 3"/><path d="M14 9l2 2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.2"/></symbol><symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18"/><path d="M12 3c-3 3-3 15 0 18"/></symbol><symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5"/><path d="M20 16H7l3.5 3.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H6.5"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol><symbol id="i-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5h11a2.5 2.5 0 0 1 2.5 2.5v10"/><path d="M6 4.5A2.5 2.5 0 0 0 3.5 7v1.5H6"/><path d="M6 4.5V17a2.5 2.5 0 0 0 2.5 2.5H18a2 2 0 0 0 1.5-2.5"/><path d="M9.5 9h6"/><path d="M9.5 12.5h6"/></symbol><symbol id="i-arrowR" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-starF" viewBox="0 0 24 24"><path fill="currentColor" stroke="rgba(0,0,0,.28)" stroke-width="1.3" stroke-linejoin="round" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></symbol></defs></svg>
 <div id="wrap">
   <div id="labels"></div>
   <div id="fx"></div>
@@ -213,7 +214,7 @@ body.noads #bRevive,body.noads #bTriple,body.noads #bKey,body.noads #bReroll{dis
     <div id="perkTags"></div>
     <div id="weapon">Pistolet</div>
     <button id="skill" class="hide" aria-label="Compétence">🎖<small>0%</small></button>
-    <div id="hand" class="hide">👆</div>
+    <div id="hand" class="hide"><svg class="ic"><use href="#i-hand"/></svg></div>
   </div>
   <div id="evo" class="hide"><b>ÉVOLUTION</b><h3 id="evoName"></h3></div>
   <div id="menu" class="screen clear hide">
@@ -232,7 +233,6 @@ body.noads #bRevive,body.noads #bTriple,body.noads #bKey,body.noads #bReroll{dis
   </div>
   <div id="perk" class="screen hide">
     <h2>Choisis un bonus</h2>
-    <div class="sub">Valable jusqu'à la fin du niveau</div>
     <div class="cards" id="perkCards"></div>
     <button id="bReroll" class="btn p s">Relancer<span class="ad">▶ vidéo</span></button>
   </div>
@@ -324,8 +324,8 @@ const WUPS = { dmg: { icon: '💥', t: 'Dégâts', v: 30, u: ' %' }, rate: { ico
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const PERKS = [
   { id: 'dmg',     icon: '💥', name: 'Puissance',        desc: '+20 % de dégâts' },
-  { id: 'rate',    icon: '⚡', name: 'Gâchette rapide',  desc: '+25 % de cadence' },
-  { id: 'pierce',  icon: '➶',  name: 'Balles perçantes', desc: 'Chaque balle traverse une cible de plus' },
+  { id: 'rate',    icon: '⚡', name: 'Tir rapide',  desc: '+25 % de cadence' },
+  { id: 'pierce',  icon: '➶',  name: 'Flèches perçantes', desc: 'Traverse une cible de plus' },
   { id: 'recruit', icon: '➕', name: 'Recrutement',      desc: '+1 soldat toutes les 2 s' },
   { id: 'shield',  icon: '🛡', name: 'Bouclier',         desc: 'Absorbe le prochain contact' },
   { id: 'reinf',   icon: '👥', name: 'Renforts',         desc: '+30 % de soldats tout de suite' },
@@ -338,7 +338,7 @@ const POWERS = {
 // Skins : aucun effet sur les statistiques
 const SKINS = [
   { id: 'bleu', t: 'color', name: 'Bleu', c: 0x2f7bff, h: 0x24508f, l: 0x1d3f8a },
-  { id: 'vert', t: 'color', name: 'Commando', c: 0x3f8f3a, h: 0x2a5a26, l: 0x23451f },
+  { id: 'vert', t: 'color', name: 'Forêt', c: 0x3f8f3a, h: 0x2a5a26, l: 0x23451f },
   { id: 'orange', t: 'color', name: 'Orange', c: 0xff8a1f, h: 0xb85a10, l: 0x7a3a08 },
   { id: 'violet', t: 'color', name: 'Violet', c: 0x8a4cff, h: 0x5a2aa8, l: 0x3a1a70 },
   { id: 'rose', t: 'color', name: 'Rose', c: 0xff5fa8, h: 0xc0306f, l: 0x80204a },
@@ -659,7 +659,7 @@ class Label {
   place(x, y, d, k) {
     if (G.sim) return;
     const dist = d - G.camD, p = project(x, y, d);
-    if (p.z > 1 || dist > 80 || dist < 1) { this.hide(); return; }
+    if (p.z > 1 || dist > 80 || dist < 1 || (/crate|gate/.test(this.el.className) && (d < G.d - 1 || G.mode === 'battle'))) { this.hide(); return; } // pas d'étiquette pour un objet déjà dépassé
     if (!this.vis) { this.el.style.display = ''; this.vis = true; }
     const s = clamp(14 / dist, .3, 1.25) * (k || 1) * (1 + this.bump * .35); this.bump *= .85;
     this.el.style.transform = `translate3d(${((p.x + 1) / 2 * VW) | 0}px,${((1 - p.y) / 2 * VH) | 0}px,0) scale(${s.toFixed(3)})`;
@@ -667,10 +667,12 @@ class Label {
   hide() { if (this.vis) { this.el.style.display = 'none'; this.vis = false; } }
   remove() { this.el.remove(); }
 }
+function setRich(e, t) { t = String(t); if (t.includes('<')) e.innerHTML = t.replace(/\n/g, '<br>'); else e.textContent = t; } // icônes SVG rendues, jamais affichées en texte brut
 function floatText(txt, x, y, d, cls) {
-  if (G.sim || fxEl.childElementCount > 40) return;
+  if (G.sim || fxEl.childElementCount > 7) return; // jamais plus de quelques textes à la fois
+  const now = performance.now(); floatText.last = floatText.last || {}; if (now - (floatText.last[txt] || 0) < 700 || (/big/.test(cls) && now - (floatText.big || 0) < 1200)) return; floatText.last[txt] = now; if (/big/.test(cls)) floatText.big = now;
   const p = project(x, y, d); if (p.z > 1) return;
-  const e = document.createElement('div'); e.className = 'ft ' + (cls || ''); e.textContent = txt;
+  const e = document.createElement('div'); e.className = 'ft ' + (cls || ''); setRich(e, txt);
   e.style.left = ((p.x + 1) / 2 * VW) + 'px'; e.style.top = ((1 - p.y) / 2 * VH) + 'px';
   fxEl.appendChild(e); setTimeout(() => e.remove(), 950);
 }
@@ -681,7 +683,7 @@ function flash(color, op) {
   requestAnimationFrame(() => { flashEl.style.transition = 'opacity .35s'; flashEl.style.opacity = 0; });
 }
 let toastT = 0;
-function toast(msg, ms) { if (G.sim) return; const t = $('toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hide'), ms || 2600); }
+function toast(msg, ms) { if (G.sim) return; const t = $('toast'); setRich(t, msg); t.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hide'), ms || 2600); }
 
 /* ================= Particules ================= */
 const PS = []; for (let i = 0; i < MAXP; i++) PS.push({ on: false, x: 0, y: 0, d: 0, vx: 0, vy: 0, vd: 0, life: 0, s: 1, r: 0 });
@@ -765,11 +767,11 @@ function applyOp(N, o, cap) {
 }
 function opText(o) {
   if (o.mystery || o.hidden) return '?';
-  if (o.op === 'stat') return STATS[o.stat].t + '\n+' + o.v + STATS[o.stat].u;
+  if (o.op === 'stat') return STATS[o.stat].icon + ' +' + o.v + STATS[o.stat].u;
   if (o.op === 'conv') return `${o.v} ${clsIc(o.from)}<span class="arr">›</span>${clsIc(o.to)}`;
   if (o.op === '+' && o.cls) return `+${o.v} ${clsIc(o.cls)}`;
-  if (o.op === 'atk') return '⚔ −' + o.v + ' %\naux rivaux';
-  if (o.op === 'steal') return '🧲 Vole ' + o.v + ' %\nau rival';
+  if (o.op === 'atk') return '⚔ −' + o.v + ' %';
+  if (o.op === 'steal') return '🧲 ' + o.v + ' %';
   if (o.op === '+') return o.v < 0 ? '−' + (-o.v) : '+' + o.v;
   if (o.op === '-') return '−' + o.v;
   if (o.op === 'x') return '×' + o.v;
@@ -1018,7 +1020,7 @@ function newRunState() {
   G.N = n0; G.peakN = n0; G.units = []; G.army = newArmy(n0); G.armyScale = 0; G.addCls = null; syncCrowd(false); for (const u of G.units) { u.x = u.tx; u.z = u.tz; }
   soldierIM.geometry = soldierGeo[G.weapon]; G.Wc = null; bulletMat.color.setHex(bulletColor());
 }
-function buildLevel(L, run, opt) {
+function buildLevel(L, run, opt) { G.superSeen = {};
   G.run = run || 'level'; G.L = L;
   clearLevel();
   let plan;
@@ -1237,7 +1239,7 @@ function syncCrowd(pop) {
   for (const u of G.units) have[u.c][u.k]++;
   for (const c of CLS) for (let k = 3; k >= 0; k--) {
     while (have[c][k] > want[c][k]) { let i = -1; for (let j = G.units.length - 1; j >= 0; j--) if (G.units[j].k === k && G.units[j].c === c) { i = j; break; } G.units.splice(i, 1); have[c][k]--; }
-    if (have[c][k] < want[c][k] && k > 0 && pop && !G.sim) { if (k === 3) superFx(c); else { floatText(k === 2 ? 'COLOSSE' : 'VÉTÉRAN', G.x, 2.8, G.d + 1, 'gold'); burst(G.x, 1, G.d, 0xffd84a, 14, 5); } }
+    if (have[c][k] < want[c][k] && k > 0 && pop && !G.sim) { if (k === 3) superFx(c); else { burst(G.x, 1, G.d, 0xffd84a, 14, 5); } }
     while (have[c][k] < want[c][k]) { G.units.push({ c, k, x: (Math.random() - .5) * .3, z: (Math.random() - .5) * .3, tx: 0, tz: 0, s: pop ? 0 : 1, ph: Math.random() * 6.28, wx: G.x, wd: G.d }); have[c][k]++; }
   }
   G.units.sort((a, b) => b.k - a.k);
@@ -1338,7 +1340,7 @@ function makeEnd(it) {
 }
 
 function superFx(c) { // fusion en super-troupe : lumière, son, texte
-  floatText(SUPER[c], G.x, 3.2, G.d + 1, 'big'); burst(G.x, 1.4, G.d, 0xffd84a, 40, 8); burst(G.x, 1.4, G.d, parseInt(CL[c].col.slice(1), 16), 30, 6); flash('#fff2c0', .35); SFX.win && SFX.good(); G.shake = .25;
+  G.superSeen = G.superSeen || {}; if (!G.superSeen[c]) { G.superSeen[c] = 1; floatText(SUPER[c], G.x, 3.2, G.d + 1, 'big'); } burst(G.x, 1.4, G.d, 0xffd84a, 40, 8); burst(G.x, 1.4, G.d, parseInt(CL[c].col.slice(1), 16), 30, 6); flash('#fff2c0', .35); SFX.win && SFX.good(); G.shake = .25;
 }
 /* ================= Armée : épées, archers, boucliers ================= */
 // Triangle : les épées battent les archers, les boucliers battent les épées, les archers battent les boucliers (tirs en cloche)
@@ -1405,7 +1407,7 @@ const missTxt = m => m ? `Il te manquait ${m.n} ${m.n > 1 ? CL[m.c].name.toLower
 /* Jauge des proportions (puissance brute) */
 function gauge(a) {
   const s = Math.max(1, armyN(a));
-  return '<div class="gbar">' + CLS.filter(k => a[k] > 0).map(k => { const w = a[k] / s * 100; return `<i class="cl-${k}" style="width:${w}%">${w >= 16 ? ic(CL[k].ic) + Math.round(w) + '%' : ''}</i>`; }).join('') + '</div>';
+  return '<div class="gbar">' + CLS.filter(k => a[k] > 0).map(k => { const w = a[k] / s * 100; return `<i class="cl-${k}" style="width:${w}%">${w >= 14 ? ic(CL[k].ic) : ''}</i>`; }).join('') + '</div>';
 }
 const armyChips = a => CLS.filter(k => a[k] > 0).map(k => `<span class="chip cl-${k}">${ic(CL[k].ic)}${fmtN(Math.round(a[k]))}</span>`).join('');
 /* Modèles des trois classes (joueur en bleu, adversaire en rouge) */
@@ -1481,7 +1483,7 @@ function refreshWeaponHud() {
 }
 function upgradeWeapon(u, x, d) {
   G.wup[u]++; G.Wc = null; refreshWeaponHud(); SFX.pick();
-  floatText(WUPS[u].icon + ' ' + WUPS[u].t + ' +' + WUPS[u].v + WUPS[u].u, G.x, 2.6, G.d + 2, 'gold');
+  floatText(WUPS[u].icon + ' +' + WUPS[u].v + WUPS[u].u, G.x, 2.6, G.d + 2, 'gold');
   burst(x, 1, d, 0xffd84a, 12, 5);
 }
 
@@ -1609,7 +1611,7 @@ function openCrate(c) {
 }
 function openCage(c) {
   if (!c.alive) return; c.alive = false; c.g.visible = false; c.lab.hide();
-  burst(c.x, 1, c.d, 0x2f7bff, 20, 6); addTroops(c.n); floatText('Prisonniers +' + c.n, G.x, 2.6, G.d + 2, 'good'); SFX.good(); Missions.ev('cage');
+  burst(c.x, 1, c.d, 0x2f7bff, 20, 6); addTroops(c.n); floatText('+' + c.n, G.x, 2.6, G.d + 2, 'good'); SFX.good(); Missions.ev('cage');
 }
 function openCBarrel(c) {
   if (!c.alive) return; c.alive = false; c.g.visible = false; c.lab.hide(); burst(c.x, 1, c.d, 0x1f8fd0, 14, 6);
@@ -1645,11 +1647,11 @@ function passGate(g) {
   else if (o.op === 'steal') MP.steal('player', o.v);
   else if (o.op === 'conv') {
     const t = Math.min(o.v, G.army[o.from]); G.army[o.from] -= t; G.army[o.to] += t; syncCrowd(true); convFx(o.to, t);
-    if (!t) { good = false; floatText('Aucune ' + CL[o.from].one + ' à convertir', G.x, 2.6, G.d + 2, 'bad'); }
+    if (!t) { good = false; floatText('0 ' + clsIc(o.from), G.x, 2.6, G.d + 2, 'bad'); }
   }
   else if (o.op === 'lock') {
     if (G.N >= o.req) { const a = applyOp(G.N, o.reward); addTroops(a - G.N); floatText('🔓 ×2', G.x, 2.6, G.d + 2, 'good'); }
-    else { good = false; const k = Math.max(5, Math.round(G.N * .35)); loseTroops(k); G.deathCause = 'lock'; floatText('🔒 Il en fallait ' + o.req, G.x, 2.6, G.d + 2, 'bad'); G.shake = .4; }
+    else { good = false; const k = Math.max(5, Math.round(G.N * .35)); loseTroops(k); G.deathCause = 'lock'; floatText('🔒 ' + o.req, G.x, 2.6, G.d + 2, 'bad'); G.shake = .4; }
   } else {
     const before = G.N, after = applyOp(G.N, o, capN()); good = after >= before;
     if (o.op === 'x' || o.op === '/') G.armyScale = 1; if (o.op === '+' && o.cls) G.addCls = o.cls;
@@ -1662,7 +1664,7 @@ function passGate(g) {
   burst(side.x, 1.5, g.d, good ? 0x2b8cff : 0xff3344, 24, 6); side.g.visible = false; side.lab.hide(); side.dead = true;
   choiceMade(g, side, goodChoice);
 }
-function showCombo(t) { if (G.sim) return; const el = $('combo'); el.textContent = t; el.style.opacity = 1; clearTimeout(showCombo.t); showCombo.t = setTimeout(() => el.style.opacity = 0, 1100); }
+function showCombo(t) { if (G.sim) return; const el = $('combo'); setRich(el, t); el.style.opacity = 1; clearTimeout(showCombo.t); showCombo.t = setTimeout(() => el.style.opacity = 0, 1100); }
 function updateGates(dt) {
   for (const g of G.gates) {
     if (g.done) continue;
@@ -1763,7 +1765,7 @@ function updateStrikes(dt) {
 }
 
 function convFx(c, t) { // conversion : les unités changent d'arme en vague
-  if (G.sim || !t) return; floatText(clsIc(c) + ' +' + t + ' ' + CL[c].name.toLowerCase(), G.x, 2.8, G.d + 2, 'good');
+  if (G.sim || !t) return; floatText('+' + t + ' ' + clsIc(c), G.x, 2.8, G.d + 2, 'good');
   const col = parseInt(CL[c].col.slice(1), 16); G.units.filter(u => u.c === c).slice(0, 40).forEach((u, i) => { u.s = .35; setTimeout(() => burst(u.wx, 1, u.wd, col, 2, 2.5), i * 18); });
 }
 /* ================= Ennemis ================= */
@@ -1841,7 +1843,7 @@ function updateRivals(dt) {
     if (r.rd >= r.d0 + r.len && !r.merged) {
       r.merged = true; r.dead = true; G.world.remove(r.g); r.lab.remove(); for (const gt of r.gates) { G.world.remove(gt.g); gt.lab.remove(); }
       const grp_ = G.groups.find(g => g.rivalOf && g.count === 0 && g.alive); if (grp_) { grp_.count = r.count; grp_.lab.set(r.count); grp_.lab.bump = 1; }
-      floatText('La foule rivale arrive !', G.x, 3, G.d + 6, 'bad'); SFX.warn();
+      floatText('⚔', G.x, 3, G.d + 6, 'bad'); SFX.warn();
     }
   }
 }
@@ -2004,7 +2006,7 @@ function updateBonus(dt) {
       G.N -= k; E.hp -= k; syncCrowd(false); burst((Math.random() - .5) * 4, 2 + Math.random() * 2, E.castleD - 1.5, Math.random() < .5 ? 0x2f7bff : 0x9aa0ab, 3, 4); SFX.hit();
       E.g.position.x = (Math.random() - .5) * .15; E.lab.set('🏰 ' + Math.max(0, Math.ceil(E.hp)));
     }
-    if (E.hp <= 0) { B.mult = 3; B.done = true; B.wait = 1.6; E.g.scale.y = .25; explode(0, E.castleD, 5, 0, true); flash('#ffd84a', .5); SFX.win(); B.castle = true; floatText('CHÂTEAU PRIS ! ×3', 0, 5, E.castleD - 2, 'gold big'); }
+    if (E.hp <= 0) { B.mult = 3; B.done = true; B.wait = 1.6; E.g.scale.y = .25; explode(0, E.castleD, 5, 0, true); flash('#ffd84a', .5); SFX.win(); B.castle = true; floatText('🏰 ×3', 0, 5, E.castleD - 2, 'gold big'); }
     else if (G.N <= 0) { B.mult = Math.round((1 + 2 * (1 - E.hp / E.max)) * 10) / 10; B.done = true; B.wait = 1.2; floatText('×' + fmt(B.mult), 0, 5, E.castleD - 2, 'gold big'); }
   } else {
     const stop = E.d - 1 - G.R;
@@ -2087,7 +2089,7 @@ function updateRun(dt) {
     buildHittables(); updateGates(dt); updatePickups(dt);
     for (const p of G.perks) if (!p.done && G.d >= p.d) { p.done = true; p.lab.hide(); p.g.visible = false; openPerk(); return; }
     if (G.run === 'endless' && G.d > 250) { Tips.on('wear'); // usure : la troupe s'épuise, il faut sans cesse regagner des soldats
-      G.wearT = (G.wearT || 0) + dt; if (G.wearT >= 2) { G.wearT = 0; const k = Math.ceil(G.N * Math.min(.06, .02 + G.d / 40000)); loseTroops(k); G.deathCause = 'wear'; if (every('wear', 6000)) floatText('☠ Usure −' + k, G.x, 2.4, G.d + 2, 'bad'); }
+      G.wearT = (G.wearT || 0) + dt; if (G.wearT >= 2) { G.wearT = 0; const k = Math.ceil(G.N * Math.min(.06, .02 + G.d / 40000)); loseTroops(k); G.deathCause = 'wear'; if (every('wear', 6000)) floatText('−' + k, G.x, 2.4, G.d + 2, 'bad'); }
     }
     if (G.P.recruit > 0) { G.recT += dt * G.P.recruit; while (G.recT >= 2) { G.recT -= 2; addTroops(1); } }
     if (G.run === 'mp' || G.run === 'duel') { MP.update(dt); Duel.update(dt); if (G.mode === 'run' && G.d >= G.endD) startBonus(); }
@@ -2125,7 +2127,7 @@ const Missions = {
     for (const m of SAVE.missions.list) {
       const P = MISSION_POOL.find(p => p.id === m.id); if (!P || P.ev !== type || m.prog >= m.goal) continue;
       m.prog = Math.min(m.goal, P.max ? Math.max(m.prog, n || 1) : m.prog + (n || 1));
-      if (m.prog >= m.goal) toast('Mission terminée : ' + P.t(m.goal));
+      if (m.prog >= m.goal) toast('✓ ' + P.t(m.goal));
     }
   },
   claimable() { if (!unlocked('quests')) return 0; this.ensure(); return SAVE.missions.list.filter(m => m.prog >= m.goal && !m.claimed).length; },
@@ -2315,7 +2317,7 @@ function updateHUD() {
   const p = G.run === 'endless' ? (G.d % 450) / 450 : clamp(G.d / G.endD, 0, 1); if (Math.abs((hudCache.prog || 0) - p) > .004) { hudCache.prog = p; $('prog').firstElementChild.style.width = (p * 100).toFixed(1) + '%'; }
   const sk = $('skill'), on = heroOn() && G.run !== 'master';
   sk.classList.toggle('hide', !on);
-  if (on) { const pc = Math.floor(G.hero.charge * 100); if (pc >= 100) Tips.on('skill'); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); sk.firstChild.textContent = CONFIG.heroes[SAVE.hero].icon; sk.lastElementChild.textContent = ''; } }
+  if (on) { const pc = Math.floor(G.hero.charge * 100); if (pc >= 100) Tips.on('skill'); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); if (sk.dataset.h !== SAVE.hero) { sk.dataset.h = SAVE.hero; sk.innerHTML = icx(CONFIG.heroes[SAVE.hero].icon) || ic('helmet'); } } } // icône du héros, posée une seule fois
   const pw = Object.keys(G.pw).filter(k => G.pw[k] > 0).map(k => POWERS[k].icon + ' ' + Math.ceil(G.pw[k])).join('|') + (G.hero.rage > 0 ? '|🔥 ' + Math.ceil(G.hero.rage) : '');
   if (hudCache.pw !== pw) { hudCache.pw = pw; $('powers').innerHTML = pw ? pw.split('|').filter(Boolean).map(s => '<span>' + s + '</span>').join('') : ''; }
 }
@@ -2382,11 +2384,11 @@ function openPanel(f, sub) {
     for (const h in CONFIG.heroes) {
       const H_ = CONFIG.heroes[h], lv = SAVE.heroes[h] || 0, sel = SAVE.hero === h, cost = heroCost(h);
       if (!lv) { box.appendChild(card(H_.icon, H_.name, H_.skill + ' · Rejoint la troupe au niveau ' + H_.unlock, '🔒', 'no')); continue; }
-      const c = card(H_.icon, H_.name + (sel ? ' ✓' : ''), H_.skill + ' · Puissance +' + (lv - 1) * 20 + ' %, dégâts de la troupe +' + lv * 3 + ' %', lv >= 10 ? 'Niv. max' : `Niv. ${lv}<span class="pr">● ${cost}</span>`, sel ? 'done' : '');
+      const c = card(H_.icon, H_.name + (sel ? ' ✓' : ''), `<span>${H_.skill}</span> · ${ic('bolt')} +${(lv - 1) * 20} % · ${ic('sword')} +${lv * 3} %`, lv >= 10 ? 'Niv. max' : `Niv. ${lv}<span class="pr">● ${cost}</span>`, sel ? 'done' : '');
       c.onclick = () => { if (!sel) { SAVE.hero = h; Store.save(SAVE); buildHeroMesh(); SFX.click(); re(); return; } if (lv >= 10 || SAVE.coins < cost) { SFX.bad(); return; } SAVE.coins -= cost; SAVE.heroes[h]++; Store.save(SAVE); SFX.pick(); re(); };
       box.appendChild(c);
     }
-    const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'La compétence se charge en éliminant des ennemis. Bouton en bas à droite ou barre d\u2019espace.'; body.appendChild(h);
+    const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Se charge en éliminant des ennemis.'; body.appendChild(h);
   } else if (f === 'quests') {
     const s = Daily.state(), cal = document.createElement('div'); cal.className = 'cal';
     DAILY.forEach((r, i) => { const d = document.createElement('div'); d.className = i < s.idx || (!s.can && i === s.idx) ? 'ok' : (s.can && i === s.idx ? 'now' : ''); d.innerHTML = 'J' + (i + 1) + '<span>' + rewardIcon(r) + '</span>' + rewardTxt(r); cal.appendChild(d); });
@@ -2397,7 +2399,7 @@ function openPanel(f, sub) {
     for (const m of SAVE.missions.list) { const P = MISSION_POOL.find(p => p.id === m.id), done = m.prog >= m.goal; box.appendChild(card(m.claimed ? '✅' : done ? '🎁' : '📌', P.t(m.goal), m.claimed ? 'Récupérée' : `${m.prog}/${m.goal} · ${60 + SAVE.level * 5} pièces + 15 XP`, done && !m.claimed ? 'Récupérer' : '', m.claimed ? 'done' : done ? 'gold' : '', () => { Missions.claim(m); re(); })); }
     if (unlocked('road')) {
       const ci = challengeInfo(), done = SAVE.challenge.date === today();
-      box.appendChild(card('🎯', 'Défi du jour : ' + ci.mod.name, done ? 'Réussi aujourd\u2019hui, reviens demain' : 'Niveau spécial du jour · 150 pièces + 1 clé + 25 XP', done ? '✓' : 'Jouer', done ? 'done' : 'gold', () => { if (!done) startLevel(ci.L, 'challenge'); }));
+      box.appendChild(card('🎯', ci.mod.name, done ? 'Réussi aujourd\u2019hui, reviens demain' : `+150 ${ic('coin')} · +1 ${ic('key')} · +25 XP`, done ? '✓' : 'Jouer', done ? 'done' : 'gold', () => { if (!done) startLevel(ci.L, 'challenge'); }));
     }
   } else if (f === 'chests') {
     const room = G.chestRoom;
@@ -2451,12 +2453,13 @@ function showEnd() {
   $('eTitle').textContent = mp ? ['1er !', '2e', '3e', '4e'][mp.rank - 1] : end ? 'Fin de course' : win ? 'Victoire !' : 'Défaite';
   $('eNear').textContent = r.near || r.extra || '';
   const mult = win && G.bonus ? fmt(G.bonus.mult) : null;
-  $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win && G.bonus ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
-  if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum + '<br>' : '') + mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.txt || fmtN(x.N)}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
-  if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = (du.sum ? du.sum + '<br>' : '') + `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
-  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = ms.quiz ? `Bonnes réponses <b>${ms.quiz[0]} / ${ms.quiz[1]}</b><br>Soldats <b>${fmtN(G.N)}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : '') : `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
-  $('eGoal').textContent = ms ? '' : nextGoal();
-  const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv ? 'Niveau suivant : ' + nv : '';
+  const chip = (i, v) => `<span class="echip">${ic(i)}${v}</span>`, row = a => '<div class="erow">' + a.join('') + '</div>'; // fin de partie : des chiffres, pas de phrases
+  $('eStats').innerHTML = row([end ? chip('flag', fmtN(G.score)) + chip('crown', fmtN(SAVE.endless.best)) : win && G.bonus ? chip('star', '×' + mult) : '', chip('skull', G.kills), chip('coin', '+' + r.coins), r.key ? chip('key', '') : '']);
+  if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum : '') + '<div class="rank">' + mp.rows.map((x, i) => `<div class="${x.me ? 'me' : ''}">${i + 1}. ${x.me ? 'Toi' : x.name} <b>${x.txt || fmtN(x.N)}</b></div>`).join('') + '</div>' + row([chip('trophy', (mp.delta > 0 ? '+' : '') + mp.delta), chip('coin', '+' + r.coins)]);
+  if (du) { $('eTitle').textContent = win ? 'Victoire !' : 'Défaite'; $('eNear').textContent = ''; $('eStats').innerHTML = (du.sum || '') + row([chip('trophy', win ? '+25' : '−10'), chip('coin', '+' + r.coins)]); }
+  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Record !' : ''; $('eStats').innerHTML = ms.quiz ? row([chip('check', ms.quiz[0] + ' / ' + ms.quiz[1]), r.coins ? chip('coin', '+' + r.coins) : '']) : row([chip('target', Math.round(ms.pct * 100) + ' %'), chip('star', '×' + Master.maxStreak), r.coins ? chip('coin', '+' + r.coins) : '']); }
+  $('eGoal').textContent = '';
+  const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv || '';
   $('bNext').textContent = du ? 'Rejouer' : ms ? (win && !Master.opt.labo && !Master.opt.daily ? 'Niveau suivant' : 'Rejouer') : end || mp ? 'Rejouer' : win ? (G.run === 'level' ? 'Niveau suivant' : 'Menu') : 'Réessayer';
   const ad = Platform.rewardedAvailable();
   $('bRevive').classList.toggle('hide', !(ad && !win && !G.revived && !mp && !ms && !du));
@@ -2590,9 +2593,9 @@ const MP = {
     let r = this.racers();
     while (r.length > keep) {
       const last = r[r.length - 1];
-      if (last.me) { floatText('Éliminé au point ' + this.ci + ' !', G.x, 2.8, G.d + 3, 'bad'); this.meCp = this.ci; return this.finish(false); }
+      if (last.me) { floatText('☠', G.x, 2.8, G.d + 3, 'bad'); this.meCp = this.ci; return this.finish(false); }
       last.alive = false; last.N = 0; last.cp = this.ci; last.out = ++this.out;
-      if (!G.sim) { floatText(last.name + ' éliminé (dernier)', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
+      if (!G.sim) { floatText('☠ ' + last.name, G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
       r = this.racers();
     }
   },
@@ -2634,17 +2637,17 @@ const MP = {
   steal(src, v) { // vole une part des soldats du rival juste devant
     const t = this.ahead(src); if (!t) return; const k = Math.max(1, Math.round(t.N * v / 100));
     if (t.me) {
-      if (protectedNow() || useShield()) { floatText(src.name + ' tente un vol, bouclier !', G.x, 2.8, G.d + 3, 'good'); return; }
-      loseTroops(k); src.N += k; G.deathCause = 'attack'; floatText('🧲 ' + src.name + ' te vole ' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad(); return;
+      if (protectedNow() || useShield()) { floatText('🛡', G.x, 2.8, G.d + 3, 'good'); return; }
+      loseTroops(k); src.N += k; G.deathCause = 'attack'; floatText('🧲 −' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad(); return;
     }
-    t.N -= k; if (src === 'player') { addTroops(k); floatText('🧲 +' + k + ' volés à ' + t.name, G.x, 2.8, G.d + 3, 'gold'); } else src.N += k;
+    t.N -= k; if (src === 'player') { addTroops(k); floatText('🧲 +' + k, G.x, 2.8, G.d + 3, 'gold'); } else src.N += k;
   },
   attack(src, v) {
     const t = this.ahead(src); if (!t) return;
-    if (!t.me) { t.N = Math.round(t.N * (1 - v / 100)); if (src === 'player') { floatText('⚔ ' + t.name + ' −' + v + ' %', G.x, 2.8, G.d + 3, 'gold'); SFX.boom(false); } return; }
+    if (!t.me) { t.N = Math.round(t.N * (1 - v / 100)); if (src === 'player') { floatText('⚔ −' + v + ' %', G.x, 2.8, G.d + 3, 'gold'); SFX.boom(false); } return; }
     const k = Math.round(G.N * v / 100);
-    if (protectedNow() || useShield()) { floatText(src.name + ' attaque, bouclier !', G.x, 2.8, G.d + 3, 'good'); return; }
-    loseTroops(k); G.deathCause = 'attack'; floatText('⚔ ' + src.name + ' t\u2019attaque : −' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad();
+    if (protectedNow() || useShield()) { floatText('🛡', G.x, 2.8, G.d + 3, 'good'); return; }
+    loseTroops(k); G.deathCause = 'attack'; floatText('⚔ −' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad();
   },
   update(dt) {
     const items = G.plan.items;
@@ -2664,7 +2667,7 @@ const MP = {
       const r = this.racers(), out = this.bots.filter(b => !b.alive), cp = this.cps && G.run === 'mp' ? this.cps[this.ci] : null;
       const head = G.run !== 'mp' ? '' : cp ? `<div class="warn">${ic('skull')} ${Math.max(0, Math.ceil(cp - G.d))} m</div>` : `<div class="warn">${ic('duel')}</div>`;
       $('mpBoard').innerHTML = head + r.map((x, i) => `<div class="${x.me ? 'me' : ''}${cp && i === r.length - 1 && r.length > 4 - this.ci - 1 ? ' last' : ''}">${i + 1}. ${x.name} <b>${fmtN(x.N)}</b></div>`).join('') + out.map(b => `<div class="out">${b.name} ✖</div>`).join('');
-      const t = this.ahead('player'); for (const g of G.gates) for (const s of g.sides) if (s.o.op === 'atk' && s.lab) s.lab.set(t ? '⚔ −' + s.o.v + ' %\nà ' + t.name : opText(s.o)); else if (s.o.op === 'steal' && s.lab) s.lab.set(t ? '🧲 Vole ' + Math.max(1, Math.round(t.N * s.o.v / 100)) + '\nà ' + t.name : opText(s.o));
+      const t = this.ahead('player'); for (const g of G.gates) for (const s of g.sides) if (s.o.op === 'atk' && s.lab) s.lab.set(opText(s.o)); else if (s.o.op === 'steal' && s.lab) s.lab.set(t ? '🧲 Vole ' + Math.max(1, Math.round(t.N * s.o.v / 100)) + '\nà ' + t.name : opText(s.o));
     }
   },
   finish(win, opp) { // opp : rival de la finale (combat final), sinon classement à la valeur d'armée
@@ -3098,7 +3101,7 @@ const Master = {
       const el = $('quiz'), sp = el.querySelectorAll('.ans span');
       if (q && q !== this.qShown) {
         this.qShown = q; this.qAns = false; el.querySelector('.q').textContent = '❓ ' + q.q.q + (q.ops ? '' : '  (bonne réponse ×2, mauvaise ÷2)');
-        q.ans.forEach((a, l) => { sp[l].textContent = a + (q.ops ? ' (' + opText(q.ops[l]) + ')' : ''); sp[l].className = ''; });
+        q.ans.forEach((a, l) => { setRich(sp[l], a + (q.ops ? ' (' + opText(q.ops[l]) + ')' : '')); sp[l].className = ''; });
         el.classList.remove('hide'); $('toast').classList.add('hide');
       }
       if (q && !this.qAns) { const rq = qi === this.ri ? reach : [0, 1, 2]; sp.forEach((s, l) => s.classList.toggle('off', !rq.includes(l))); }
@@ -3111,7 +3114,7 @@ const Master = {
     if (row.t === 'wall') {
       const after = this.applyRow(row, this.lane, N);
       this.path.push(this.lane < 0 ? 1 : this.lane);
-      if (after < N) { loseTroops(N - after); floatText('Mur : il en fallait ' + row.req, G.x, 2.6, G.d + 2, 'bad'); SFX.bad(); } else { floatText('Mur passé', G.x, 2.6, G.d + 2, 'good'); SFX.good(); }
+      if (after < N) { loseTroops(N - after); floatText('🔒 ' + row.req, G.x, 2.6, G.d + 2, 'bad'); SFX.bad(); } else { floatText('✓', G.x, 2.6, G.d + 2, 'good'); SFX.good(); }
       this.ri++; return;
     }
     const reach = this.reach(this.lane), l = reach.reduce((a, b) => Math.abs(LANES[b] - G.x) < Math.abs(LANES[a] - G.x) ? b : a, reach[0]);
@@ -3122,8 +3125,8 @@ const Master = {
       const ok = l === row.right; this.qTot++; if (ok) this.qRight++; if (!G.sim) { const el = $('quiz'), sp = el.querySelectorAll('.ans span'); this.qAns = true; sp.forEach((s, k) => { s.classList.remove('off'); s.className = k === row.right ? 'ok' : k === l ? 'ko' : 'off'; }); el.querySelector('.q').textContent = (ok ? '✓ Bonne réponse : ' : '✗ La réponse était : ') + row.q.r; clearTimeout(this.qT); this.qT = setTimeout(() => { el.classList.add('hide'); this.qAns = false; this.qShown = null; }, 1600); }
       if (!this.opt.daily) { SAVE.quizSeen = (SAVE.quizSeen || []).concat(row.q.id); const cat = QUIZ.filter(x => x.c === row.q.c); if (cat.every(x => SAVE.quizSeen.includes(x.id))) SAVE.quizSeen = SAVE.quizSeen.filter(id => QUIZ[id].c !== row.q.c); }
     }
-    if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.streak && this.streak === 2) Tips.on('mstreak'); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
-    else { this.streak = 0; if (this.mechs.feedback) floatText('−' + (best - mine) + ' sur l\u2019optimal', G.x, 2.8, G.d + 3, 'bad'); SFX.bad(); }
+    if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.streak && this.streak === 2) Tips.on('mstreak'); if (this.mechs.feedback) floatText(this.streak >= 3 ? '★ ×' + this.streak : '★', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
+    else { this.streak = 0; if (this.mechs.feedback) floatText('−' + (best - mine), G.x, 2.8, G.d + 3, 'bad'); SFX.bad(); }
     flash(after >= N ? '#2b8cff' : '#ff3344', .2);
   },
   finish() {
@@ -3308,7 +3311,7 @@ const Duel = {
     G.battleKeep = b.S.win ? armyN(G.army) / Math.max(1, armyN(b.A)) : 0;
     G.mode = 'run'; if (G.run === 'duel') this.finish(b.S.win); else if (G.run === 'army') finishLevel(b.S.win); else MP.finish(b.S.win, b.opp);
   },
-  summary() { const b = this.bt; if (!b) return ''; return `Toi ${armyChips(b.A)}<br>${b.opp.name} ${armyChips(b.B)}` + (b.miss ? `<br><b>${missTxt(b.miss)}</b>` : ''); },
+  summary() { const b = this.bt; if (!b) return ''; return `<div class="erow me">${armyChips(b.A)}</div><div class="erow op">${armyChips(b.B)}</div>` + (b.miss ? `<b>${missTxt(b.miss)}</b>` : ''); },
   finish(win) {
     if (G.mode === 'end') return; G.mode = 'end';
     const lg = LEAGUES.indexOf(MP.league()), coins = Math.round((win ? 200 : 50) * (1 + lg * .25) * (1 + SAVE.up.income * .15)) + G.runCoins;
@@ -3360,13 +3363,13 @@ function choiceMade(g, side, goodChoice) {
   G.ch.n++;
   if (goodChoice) {
     G.ch.ok++; G.combo++; Missions.ev('combo', G.combo);
-    const b = COMBO_BONUS[G.combo]; if (b) { const k = Math.max(2, Math.round(G.N * b)); addTroops(k); showCombo(`Combo ${G.combo} · +${k}`); SFX.combo(G.combo); }
+    const b = COMBO_BONUS[G.combo]; if (b) { const k = Math.max(2, Math.round(G.N * b)); addTroops(k); showCombo(`×${G.combo} · +${k}`); SFX.combo(G.combo); }
     else if (G.combo >= 2 && !G.sim) SFX.combo(G.combo);
   } else {
     if (!G.ch.err) { const best = g.sides.reduce((a, s) => sideValue(s.o, G.chBefore) > sideValue(a.o, G.chBefore) ? s : a); G.ch.err = { i: G.ch.n, took: opText(side.o), best: opText(best.o), bestN: Math.round(sideValue(best.o, G.chBefore)), gotN: Math.round(sideValue(side.o, G.chBefore)) }; }
-    if (G.combo >= 3) showCombo('Combo perdu'); G.combo = 0;
+    if (G.combo >= 3) showCombo('×0'); G.combo = 0;
   }
-  if (G.ch.n === G.ch.total && G.ch.ok === G.ch.n && G.ch.total >= 3 && !G.ch.sansFaute) { G.ch.sansFaute = true; const k = Math.round(G.N * .15); addTroops(k); showCombo(`Sans faute · +${k}`); if (!G.sim) { flash('#ffe9a8', .3); burst(G.x, 2, G.d + 2, 0xffd84a, 40, 7); } }
+  if (G.ch.n === G.ch.total && G.ch.ok === G.ch.n && G.ch.total >= 3 && !G.ch.sansFaute) { G.ch.sansFaute = true; const k = Math.round(G.N * .15); addTroops(k); showCombo(`★ +${k}`); if (!G.sim) { flash('#ffe9a8', .3); burst(G.x, 2, G.d + 2, 0xffd84a, 40, 7); } }
 }
 const comboSpeed = () => 1 + Math.min(.25, (G.combo || 0) * .02);
 const errText = e => e ? `Porte ${e.i} : ${e.best.replace(/\n.*/, '')} donnait ${fmtN(e.bestN)}, tu as pris ${e.took.replace(/\n.*/, '')} (${fmtN(e.gotN)})` : '';
@@ -3409,7 +3412,7 @@ Object.assign(TIPS, {
   combo: 'Choix parfait : le combo monte', army: 'Prépare ton armée pour la bataille',
 });
 /* Filet de sécurité : aucun emoji à l'écran, remplacé par une icône du jeu */
-const EMO = { '💥': 'bolt', '⚡': 'bolt', '🛡': 'shield', '👥': 'plus', '🎖': 'helmet', '➕': 'plus', '🎯': 'target', '💰': 'coin', '🔫': 'bow', '🪖': 'helmet', '🚀': 'bolt', '🔦': 'flame', '⚙': 'gear', '💣': 'flame', '🔥': 'flame', '➶': 'bow', '🧲': 'swap', '💨': 'bolt', '🧠': 'grid', '🧪': 'flask', '🛒': 'cart', '📅': 'calendar', '🎨': 'palette', '🗝': 'key', '♾': 'infinity', '👑': 'crown', '🤺': 'duel', '📚': 'book', '🧮': 'grid', '✓': 'check', '✅': 'check', '✗': 'close', '✖': 'close', '🚫': 'close', '📌': 'flag', '🪙': 'coin', '★': 'star', '⚔': 'duel', '🔇': 'mute', '🔊': 'sound', '🎁': 'gift', '🔒': 'lock', '🔓': 'lock', '🏰': 'castle', '☠': 'skull', '⚠': 'info', '🥉': 'trophy', '🥈': 'trophy', '🥇': 'trophy', '💎': 'trophy', '🏁': 'flag', '👍': 'check', '👎': 'close', '❓': 'info', '✦': 'star', '✨': 'star', '🗡': 'sword', '🏹': 'bow', '▶': 'play' };
+const EMO = { '💥': 'bolt', '⚡': 'bolt', '🛡': 'shield', '👥': 'plus', '🎖': 'helmet', '➕': 'plus', '🎯': 'target', '💰': 'coin', '🔫': 'bow', '🪖': 'helmet', '🚀': 'bolt', '🔦': 'flame', '⚙': 'gear', '💣': 'flame', '🔥': 'flame', '➶': 'bow', '🧲': 'swap', '💨': 'bolt', '🧠': 'grid', '🧪': 'flask', '🛒': 'cart', '📅': 'calendar', '🎨': 'palette', '🗝': 'key', '♾': 'infinity', '👑': 'crown', '🤺': 'duel', '📚': 'book', '🧮': 'grid', '✓': 'check', '✅': 'check', '✗': 'close', '✖': 'close', '🚫': 'close', '📌': 'flag', '🪙': 'coin', '★': 'star', '⚔': 'duel', '🔇': 'mute', '🔊': 'sound', '🎁': 'gift', '🔒': 'lock', '🔓': 'lock', '🏰': 'castle', '☠': 'skull', '⚠': 'info', '🥉': 'trophy', '🥈': 'trophy', '🥇': 'trophy', '💎': 'trophy', '🏁': 'flag', '👍': 'check', '👎': 'close', '❓': 'info', '✦': 'star', '✨': 'star', '🗡': 'sword', '🏹': 'bow', '▶': 'play', '💡': 'info', '👆': 'hand' };
 const EMO_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u2B50\u231A-\u23FF\u25B6\uFE0F]/u, EMO_RE_G = /([\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u2B50\u231A-\u23FF\u25B6])\uFE0F?/gu;
 const escH = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const icx = t => escH(t).replace(EMO_RE_G, (m, e) => EMO[e] ? ic(EMO[e]) : '').replace(/\uFE0F/g, '');
@@ -3431,7 +3434,7 @@ function renderMenu() {
   $('mLvl').innerHTML = `${ic('star')} ${totalStars()}`;
   $('bPlay').innerHTML = `Jouer<small>Niveau ${L}${CAMP_NAMES[t] ? ' · ' + CAMP_NAMES[t] : ''}</small>`;
   $('mCoins').textContent = fmtN(SAVE.coins); $('mKeys').innerHTML = ic('key') + ' ' + SAVE.keys + '/3';
-  $('mHint').textContent = TOUCH ? 'Glisse le doigt pour choisir tes portes' : 'Souris ou flèches pour diriger · Espace : compétence';
+  $('mHint').textContent = SAVE.level > 3 ? '' : TOUCH ? 'Glisse le doigt pour choisir tes portes' : 'Souris ou flèches pour diriger · Espace : compétence'; // l'aide disparaît une fois le jeu appris
   const hub = $('hub'); hub.innerHTML = '';
   for (const [f, name, icn] of TILES) {
     const b = document.createElement('button'); b.className = 'hb'; const bd = FEATURES[f] ? badgeFor(f) : (f === 'daily' ? badgeFor('quests') : '');
@@ -3493,8 +3496,8 @@ function decorateEnd(r) {
   let st = $('eStars'); if (!st) { st = document.createElement('div'); st.id = 'eStars'; st.className = 'stars'; $('eTitle').after(st); }
   st.innerHTML = r.stars ? [1, 2, 3].map(i => `<span class="${i <= r.stars ? 'on' : ''}">${ic('starF')}</span>`).join('') : '';
   let ls = $('eLesson'); if (!ls) { ls = document.createElement('div'); ls.id = 'eLesson'; ls.className = 'lesson'; $('eStats').after(ls); }
-  const prec = r.prec !== null && r.prec !== undefined && G.run === 'endless' ? `Précision : ${Math.round(r.prec * 100)} % de choix parfaits` : '';
-  const txt = r.miss || r.err || (r.sansFaute ? 'Sans faute : tous tes choix étaient les meilleurs' : '') || prec;
+  const prec = r.prec !== null && r.prec !== undefined && G.run === 'endless' ? `${ic('target')} ${Math.round(r.prec * 100)} %` : '';
+  const txt = r.miss || r.err || (r.sansFaute ? ic('starF') + ' Sans faute' : '') || prec;
   ls.innerHTML = txt ? txt : ''; ls.style.display = txt ? '' : 'none';
   if ((G.run === 'duel' || G.run === 'mp') && !r.win && !r.camp) $('bNext').innerHTML = ic('refresh') + 'Revanche';
   if (r.camp || G.run === 'level' || G.run === 'army') { if (r.win) $('bNext').innerHTML = 'Continuer'; else $('bNext').innerHTML = ic('refresh') + 'Réessayer'; }
@@ -3633,7 +3636,7 @@ const EN = {
   'Gâchette rapide': 'Quick trigger', '+25 % de cadence': '+25% fire rate', 'Balles perçantes': 'Piercing arrows', 'Chaque balle traverse une cible de plus': 'Each arrow pierces one more target', 'Recrutement': 'Recruiting', '+1 soldat toutes les 2 s': '+1 soldier every 2 s',
   '+20 % de dégâts': '+20% damage', 'Tir double': 'Double shot', 'Aimant': 'Magnet', 'Vitesse': 'Speed', 'Sans faute : tous tes choix étaient les meilleurs': 'Flawless: every choice was the best one',
   'Toi ': 'You ', 'Supprimer les pubs imposées': 'Remove forced ads', 'Déjà acheté': 'Already bought', 'Pack de départ': 'Starter pack', 'Pack de skins': 'Skin pack', 'Achats simulés pour l’instant : aucun paiement réel.': 'Simulated purchases for now: no real payment.',
-  'Questions de culture générale': 'Quiz questions',
+  'Questions de culture générale': 'Quiz questions', 'Tir rapide': 'Rapid fire', 'Flèches perçantes': 'Piercing arrows', 'Traverse une cible de plus': 'Pierces one more target', 'Forêt': 'Forest', 'Se charge en éliminant des ennemis.': 'Charges as you defeat enemies.', 'Volée enflammée': 'Fire volley', 'Pots de feu': 'Fire pots', 'Aura sacrée': 'Holy aura', 'Fureur': 'Fury', 'Portes cachées': 'Hidden gates', 'Boss express': 'Boss rush', 'Sans améliorations d’arme, dégâts +25 %': 'No weapon upgrades, damage +25%', '1 clé': '1 key', 'Record !': 'Best!', 'Sans faute': 'Flawless',
   'Une course sans fin, de plus en plus rapide': 'An endless run, faster and faster', 'Un mini-boss tous les 300 m': 'A mini-boss every 300 m', 'Ton armée s’use : regagne des soldats': 'Your army wears down: keep recruiting',
   'Un rival fait le même parcours': 'A rival runs the same course', 'À l’arrivée, vos armées s’affrontent': 'At the finish, your armies clash', '4 armées sur le même parcours': '4 armies on the same course', 'Au portique rouge, le dernier sort': 'At each red gate, last place is out', 'Finale : un combat entre les 2 derniers': 'Final: a battle between the last 2', 'Bronze': 'Bronze', 'Argent': 'Silver', 'Or': 'Gold', 'Diamant': 'Diamond', 'Légende': 'Legend',
 };
@@ -3644,7 +3647,7 @@ const EN_RE = [
   [/Élimination dans (\d+) m/, 'Elimination in $1 m'], [/Finale à (\d+)/, 'Final of $1'], [/Récupérer le jour (\d+)/, 'Claim day $1'], [/ · record (\d+) %/, ' · best $1%'], [/Fait aujourd’hui : (\d+) %/, 'Done today: $1%'],
   [/Aucune épée à convertir/, 'No sword to convert'], [/ éliminé \(dernier\)/, ' is out (last)'], [/Éliminé au point (\d+) !/, 'Out at gate $1!'], [/^(\d+)e$/, '#$1'], [/^1er !$/, '1st!'], [/✖ point (\d+)/, '✖ gate $1'], [/✖ finale/, '✖ final'],
   [/ te vole (\d+)/, ' steals $1 from you'], [/ volés à /, ' stolen from '], [/ attaque, bouclier !/, ' attacks, shielded!'], [/^\+(\d+) épées$/, '+$1 swords'], [/^\+(\d+) archers$/, '+$1 archers'], [/^\+(\d+) boucliers$/, '+$1 shields'],
-  [/Amélioration disponible : /, 'Upgrade available: '], [/^Record (\S+)$/, 'Best $1'], [/ pièces par heure, même hors jeu/, ' coins per hour, even offline'], [/ est battu/, ' is beaten'], [/ t’a battu/, ' beat you'], [/Trophées/, 'Trophies'], [/\bPuissance\b/, 'Power'], [/\bDéfense\b/, 'Defense'], [/\bRecrues\b/, 'Recruits'], [/\bButin\b/, 'Loot'], [/^Combat final$/, 'Final battle'],
+  [/Amélioration disponible : /, 'Upgrade available: '], [/^(\d+) clés$/, '$1 keys'], [/^Note (\S+)$/, 'Grade $1'], [/^Record (\S+)$/, 'Best $1'], [/ pièces par heure, même hors jeu/, ' coins per hour, even offline'], [/ est battu/, ' is beaten'], [/ t’a battu/, ' beat you'], [/Trophées/, 'Trophies'], [/\bPuissance\b/, 'Power'], [/\bDéfense\b/, 'Defense'], [/\bRecrues\b/, 'Recruits'], [/\bButin\b/, 'Loot'], [/^Combat final$/, 'Final battle'],
   [/Arc d'or/, 'Golden bow'], [/Arc des maîtres/, 'Master bow'], [/Arbalète à fléchettes/, 'Dart crossbow'], [/Baliste à éclats/, 'Shrapnel ballista'], [/Souffle de dragon/, 'Dragon breath'], [/Tempête de flèches/, 'Arrow storm'], [/Fait évoluer ton arme :/, 'Evolves your weapon:'], [/Nouveau héros : /, 'New hero: '], [/^Portée$/, 'Range'], [/^Projectile$/, 'Projectile'], [/Clés : /, 'Keys: '], [/ pièces/g, ' coins'], [/ Pièces/g, ' Coins'],
 ];
 function T(s) {
@@ -3715,10 +3718,11 @@ function farGeo(k) {
   if (k === 'volcano') return merge([{ g: Cyl(3, 14, 16, 8, 0, 8, 0), c: 0x2a1c1c }, { g: Cyl(3.2, 3.2, .6, 8, 0, 16.1, 0), c: 0xff5a14 }, { g: Cone(7, 9, 6, 12, 4.5, 4), c: 0x352424 }]);
   return merge([{ g: Sph(12, 10, 6, 0, -3, 0).scale(1.4, .7, 1), c: 0x5f9a48 }, { g: Sph(9, 10, 6, 13, -3, 4).scale(1.3, .6, 1), c: 0x6aa850 }]);
 }
+const own = m => { m.userData.own = true; return m; };
 const ENVX = { ims: [], pd: [], far: null, fd: [], sky: null, pts: null, pv: null, lava: null, ld: [], rut: [], gate: null, torch: null, fx: null, theme: null };
 function buildEnv(theme) {
-  if (ENV.group) { scene.remove(ENV.group); ENV.group.traverse(o => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); }); }
-  const T = THEMES.find(t => t.name === theme.name) || THEMES[0]; ENVX.theme = T;
+  if (ENV.group) { scene.remove(ENV.group); ENV.group.traverse(o => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); if (o.material && o.material.userData.own) o.material.dispose(); }); } // libère la mémoire du décor précédent
+  const T = THEMES.find(t => t.name === theme.name) || THEMES[0]; ENVX.theme = T; ENVX.zone = undefined;
   const W = new THREE.Group(); scene.add(W); ENV.group = W;
   scene.background = new THREE.Color(T.skyB); scene.fog = new THREE.Fog(T.fog, 55, 150);
   hemiL.color.setHex(T.hemi[0]); hemiL.groundColor.setHex(T.hemi[1]); sun.color.setHex(T.sun);
@@ -3726,14 +3730,14 @@ function buildEnv(theme) {
   const sg = new THREE.SphereGeometry(210, 18, 12), cols = [], ct = new THREE.Color(T.skyT), cb = new THREE.Color(T.skyB), tmp = new THREE.Color();
   for (let i = 0; i < sg.attributes.position.count; i++) { const y = sg.attributes.position.getY(i) / 210; tmp.copy(cb).lerp(ct, Math.max(0, Math.min(1, y * 1.6 + .05))); cols.push(tmp.r, tmp.g, tmp.b); }
   sg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  ENVX.sky = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); W.add(ENVX.sky);
+  ENVX.sky = new THREE.Mesh(sg, own(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }))); W.add(ENVX.sky);
   ENV.ground = new THREE.Mesh(bx(340, .1, 300), mat(T.ground)); ENV.ground.position.y = -.08; W.add(ENV.ground);
   ENV.road = new THREE.Mesh(bx(HW * 2, .1, 300), mat(T.road)); ENV.road.position.y = -.05; W.add(ENV.road);
   ENVX.rut = [-2.7, 2.7].map(x => { const r = new THREE.Mesh(bx(.8, .02, 300), mat(T.rut)); r.position.set(x, .005, 0); W.add(r); return r; });
   ENV.edges = [-1, 1].map(s => { const e = new THREE.Mesh(bx(.36, .3, 300), mat(T.edge)); e.position.set(s * (HW + .1), .12, 0); W.add(e); return e; });
   ENV.dash = new THREE.InstancedMesh(bx(.7, .03, .9), mat(0xd9cbb0), 30); W.add(ENV.dash);
   // taches de sol
-  const pm = new THREE.MeshLambertMaterial({ color: 0xffffff }); ENVX.patch = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), pm, 70); W.add(ENVX.patch); ENVX.patchD = [];
+  const pm = own(new THREE.MeshLambertMaterial({ color: 0xffffff })); ENVX.patch = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), pm, 70); W.add(ENVX.patch); ENVX.patchD = [];
   for (let i = 0; i < 70; i++) { const s = i % 2 ? 1 : -1; ENVX.patchD.push({ x: s * (HW + 2 + Math.random() * 30), d: Math.random() * ENV.span, r: 1.5 + Math.random() * 4, ry: Math.random() * 6 }); tmp.setHex(T.patch[i % T.patch.length]); ENVX.patch.setColorAt(i, tmp); }
   // décor : plusieurs sortes d'objets, côté proche et côté lointain
   const sideL = G.run === 'duel' || G.run === 'mp', sideR = G.run === 'mp';
@@ -3756,7 +3760,7 @@ function buildEnv(theme) {
   // champs de lave
   ENVX.lava = null; ENVX.ld = [];
   if (T.lava) {
-    ENVX.lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5a14 }); ENVX.lava = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2), ENVX.lavaMat, 26); W.add(ENVX.lava);
+    ENVX.lavaMat = own(new THREE.MeshBasicMaterial({ color: 0xff5a14 })); ENVX.lava = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2), ENVX.lavaMat, 26); W.add(ENVX.lava);
     for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1; ENVX.ld.push({ x: s * ((s < 0 ? sideL : sideR) ? 16 : HW + 3) * 1 + s * Math.random() * 22, d: Math.random() * ENV.span, r: 1.2 + Math.random() * 3.2, sx: .6 + Math.random() * .9, ry: Math.random() * 6 }); }
   }
   // particules : pollen, sable, neige, braises
@@ -3764,14 +3768,14 @@ function buildEnv(theme) {
   for (let i = 0; i < NP; i++) { pos[i * 3] = (Math.random() - .5) * 46; pos[i * 3 + 1] = Math.random() * 14; pos[i * 3 + 2] = -Math.random() * 80; ENVX.pv.push(Math.random()); }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const PC = { pollen: [0xfff6c0, .16, .7], dust: [0xf0d8a8, .14, .55], snow: [0xffffff, .2, .95], embers: [0xff8a2a, .17, .95] }[T.fx];
-  ENVX.pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: PC[0], size: PC[1], transparent: true, opacity: PC[2], depthWrite: false })); ENVX.pts.frustumCulled = false; W.add(ENVX.pts); ENVX.fx = T.fx;
+  ENVX.pts = new THREE.Points(pg, own(new THREE.PointsMaterial({ color: PC[0], size: PC[1], transparent: true, opacity: PC[2], depthWrite: false }))); ENVX.pts.frustumCulled = false; W.add(ENVX.pts); ENVX.fx = T.fx;
   // pistes des rivaux : bordures, portes fantômes, torches
   ENVX.side = []; if (sideL) ENVX.side.push(-10.5); if (sideR) ENVX.side.push(10.5);
   ENVX.post = null; ENVX.torch = null;
   if (ENVX.side.length) {
     for (const x of ENVX.side) for (const s of [-1, 1]) { const e = new THREE.Mesh(bx(.3, .26, 300), mat(T.edge)); e.position.set(x + s * 3.6, .1, 0); e.userData.side = 1; W.add(e); ENV.edges.push(e); }
     ENVX.post = new THREE.InstancedMesh(merge([{ g: Box(.45, 3.2, .45, 0, 1.6, 0), c: 0xe0a01e }]), vcMat, 80); ENVX.bar = new THREE.InstancedMesh(merge([{ g: Box(7.2, .5, .45, 0, 3.3, 0), c: 0xf2b233 }]), vcMat, 40);
-    ENVX.pane = new THREE.InstancedMesh(new THREE.BoxGeometry(6.4, 2.9, .05).translate(0, 1.5, 0), new THREE.MeshBasicMaterial({ color: 0x6fb4ff, transparent: true, opacity: .28, depthWrite: false }), 40);
+    ENVX.pane = new THREE.InstancedMesh(new THREE.BoxGeometry(6.4, 2.9, .05).translate(0, 1.5, 0), own(new THREE.MeshBasicMaterial({ color: 0x6fb4ff, transparent: true, opacity: .28, depthWrite: false })), 40);
     ENVX.torch = new THREE.InstancedMesh(merge([{ g: Cyl(.07, .09, 1.6, 5, 0, .8, 0), c: 0x5a3a1c }, { g: Cone(.18, .45, 6, 0, 1.85, 0), c: 0xffa030 }, { g: Cone(.1, .3, 6, 0, 1.95, 0), c: 0xfff0a0 }]), vcMat, 40);
     for (const im of [ENVX.post, ENVX.bar, ENVX.pane, ENVX.torch]) { im.frustumCulled = false; if (im.instanceColor === null && im.material === vcMat) { for (let i = 0; i < im.count; i++) im.setColorAt(i, tmp.setRGB(1, 1, 1)); } W.add(im); }
   }
@@ -3788,6 +3792,7 @@ function updateEnv() {
   updateFx();
   if (ENVX.post) ghostGates();
   if (!G.sim && every('armyHud', 300)) armyHud();
+  if (G.run === 'endless' && !G.sim && G.mode === 'run') { const k = Math.floor(G.d / 600); if (k !== ENVX.zone) { if (ENVX.zone !== undefined) { const t = THEMES[(THEMES.indexOf(ENVX.theme) + 1) % THEMES.length]; flash('#ffffff', .35); buildEnv(t); } ENVX.zone = k; } } // la course infinie traverse les régions
   if (Math.abs(G.d - ENV.lastD) < 1) return; ENV.lastD = G.d;
   const wrap = p => { while (p.d < G.d - 30) p.d += ENV.span; while (p.d > G.d - 30 + ENV.span) p.d -= ENV.span; };
   ENVX.ims.forEach((im, j) => { ENVX.pd[j].forEach((p, i) => { wrap(p); D.position.set(p.x + Math.sign(p.x) * (hw - HW), 0, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.sc, p.sc, p.sc); D.updateMatrix(); im.setMatrixAt(i, D.matrix); }); im.instanceMatrix.needsUpdate = true; });

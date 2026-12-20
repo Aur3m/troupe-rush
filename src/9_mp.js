@@ -36,9 +36,9 @@ const MP = {
     let r = this.racers();
     while (r.length > keep) {
       const last = r[r.length - 1];
-      if (last.me) { floatText('Éliminé au point ' + this.ci + ' !', G.x, 2.8, G.d + 3, 'bad'); this.meCp = this.ci; return this.finish(false); }
+      if (last.me) { floatText('☠', G.x, 2.8, G.d + 3, 'bad'); this.meCp = this.ci; return this.finish(false); }
       last.alive = false; last.N = 0; last.cp = this.ci; last.out = ++this.out;
-      if (!G.sim) { floatText(last.name + ' éliminé (dernier)', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
+      if (!G.sim) { floatText('☠ ' + last.name, G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
       r = this.racers();
     }
   },
@@ -80,17 +80,17 @@ const MP = {
   steal(src, v) { // vole une part des soldats du rival juste devant
     const t = this.ahead(src); if (!t) return; const k = Math.max(1, Math.round(t.N * v / 100));
     if (t.me) {
-      if (protectedNow() || useShield()) { floatText(src.name + ' tente un vol, bouclier !', G.x, 2.8, G.d + 3, 'good'); return; }
-      loseTroops(k); src.N += k; G.deathCause = 'attack'; floatText('🧲 ' + src.name + ' te vole ' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad(); return;
+      if (protectedNow() || useShield()) { floatText('🛡', G.x, 2.8, G.d + 3, 'good'); return; }
+      loseTroops(k); src.N += k; G.deathCause = 'attack'; floatText('🧲 −' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad(); return;
     }
-    t.N -= k; if (src === 'player') { addTroops(k); floatText('🧲 +' + k + ' volés à ' + t.name, G.x, 2.8, G.d + 3, 'gold'); } else src.N += k;
+    t.N -= k; if (src === 'player') { addTroops(k); floatText('🧲 +' + k, G.x, 2.8, G.d + 3, 'gold'); } else src.N += k;
   },
   attack(src, v) {
     const t = this.ahead(src); if (!t) return;
-    if (!t.me) { t.N = Math.round(t.N * (1 - v / 100)); if (src === 'player') { floatText('⚔ ' + t.name + ' −' + v + ' %', G.x, 2.8, G.d + 3, 'gold'); SFX.boom(false); } return; }
+    if (!t.me) { t.N = Math.round(t.N * (1 - v / 100)); if (src === 'player') { floatText('⚔ −' + v + ' %', G.x, 2.8, G.d + 3, 'gold'); SFX.boom(false); } return; }
     const k = Math.round(G.N * v / 100);
-    if (protectedNow() || useShield()) { floatText(src.name + ' attaque, bouclier !', G.x, 2.8, G.d + 3, 'good'); return; }
-    loseTroops(k); G.deathCause = 'attack'; floatText('⚔ ' + src.name + ' t\u2019attaque : −' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad();
+    if (protectedNow() || useShield()) { floatText('🛡', G.x, 2.8, G.d + 3, 'good'); return; }
+    loseTroops(k); G.deathCause = 'attack'; floatText('⚔ −' + k, G.x, 2.8, G.d + 3, 'bad'); flash('#d04dff', .3); SFX.bad();
   },
   update(dt) {
     const items = G.plan.items;
@@ -110,7 +110,7 @@ const MP = {
       const r = this.racers(), out = this.bots.filter(b => !b.alive), cp = this.cps && G.run === 'mp' ? this.cps[this.ci] : null;
       const head = G.run !== 'mp' ? '' : cp ? `<div class="warn">${ic('skull')} ${Math.max(0, Math.ceil(cp - G.d))} m</div>` : `<div class="warn">${ic('duel')}</div>`;
       $('mpBoard').innerHTML = head + r.map((x, i) => `<div class="${x.me ? 'me' : ''}${cp && i === r.length - 1 && r.length > 4 - this.ci - 1 ? ' last' : ''}">${i + 1}. ${x.name} <b>${fmtN(x.N)}</b></div>`).join('') + out.map(b => `<div class="out">${b.name} ✖</div>`).join('');
-      const t = this.ahead('player'); for (const g of G.gates) for (const s of g.sides) if (s.o.op === 'atk' && s.lab) s.lab.set(t ? '⚔ −' + s.o.v + ' %\nà ' + t.name : opText(s.o)); else if (s.o.op === 'steal' && s.lab) s.lab.set(t ? '🧲 Vole ' + Math.max(1, Math.round(t.N * s.o.v / 100)) + '\nà ' + t.name : opText(s.o));
+      const t = this.ahead('player'); for (const g of G.gates) for (const s of g.sides) if (s.o.op === 'atk' && s.lab) s.lab.set(opText(s.o)); else if (s.o.op === 'steal' && s.lab) s.lab.set(t ? '🧲 Vole ' + Math.max(1, Math.round(t.N * s.o.v / 100)) + '\nà ' + t.name : opText(s.o));
     }
   },
   finish(win, opp) { // opp : rival de la finale (combat final), sinon classement à la valeur d'armée

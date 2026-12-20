@@ -81,7 +81,7 @@ function updateHUD() {
   const p = G.run === 'endless' ? (G.d % 450) / 450 : clamp(G.d / G.endD, 0, 1); if (Math.abs((hudCache.prog || 0) - p) > .004) { hudCache.prog = p; $('prog').firstElementChild.style.width = (p * 100).toFixed(1) + '%'; }
   const sk = $('skill'), on = heroOn() && G.run !== 'master';
   sk.classList.toggle('hide', !on);
-  if (on) { const pc = Math.floor(G.hero.charge * 100); if (pc >= 100) Tips.on('skill'); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); sk.firstChild.textContent = CONFIG.heroes[SAVE.hero].icon; sk.lastElementChild.textContent = ''; } }
+  if (on) { const pc = Math.floor(G.hero.charge * 100); if (pc >= 100) Tips.on('skill'); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); if (sk.dataset.h !== SAVE.hero) { sk.dataset.h = SAVE.hero; sk.innerHTML = icx(CONFIG.heroes[SAVE.hero].icon) || ic('helmet'); } } } // icône du héros, posée une seule fois
   const pw = Object.keys(G.pw).filter(k => G.pw[k] > 0).map(k => POWERS[k].icon + ' ' + Math.ceil(G.pw[k])).join('|') + (G.hero.rage > 0 ? '|🔥 ' + Math.ceil(G.hero.rage) : '');
   if (hudCache.pw !== pw) { hudCache.pw = pw; $('powers').innerHTML = pw ? pw.split('|').filter(Boolean).map(s => '<span>' + s + '</span>').join('') : ''; }
 }
@@ -148,11 +148,11 @@ function openPanel(f, sub) {
     for (const h in CONFIG.heroes) {
       const H_ = CONFIG.heroes[h], lv = SAVE.heroes[h] || 0, sel = SAVE.hero === h, cost = heroCost(h);
       if (!lv) { box.appendChild(card(H_.icon, H_.name, H_.skill + ' · Rejoint la troupe au niveau ' + H_.unlock, '🔒', 'no')); continue; }
-      const c = card(H_.icon, H_.name + (sel ? ' ✓' : ''), H_.skill + ' · Puissance +' + (lv - 1) * 20 + ' %, dégâts de la troupe +' + lv * 3 + ' %', lv >= 10 ? 'Niv. max' : `Niv. ${lv}<span class="pr">● ${cost}</span>`, sel ? 'done' : '');
+      const c = card(H_.icon, H_.name + (sel ? ' ✓' : ''), `<span>${H_.skill}</span> · ${ic('bolt')} +${(lv - 1) * 20} % · ${ic('sword')} +${lv * 3} %`, lv >= 10 ? 'Niv. max' : `Niv. ${lv}<span class="pr">● ${cost}</span>`, sel ? 'done' : '');
       c.onclick = () => { if (!sel) { SAVE.hero = h; Store.save(SAVE); buildHeroMesh(); SFX.click(); re(); return; } if (lv >= 10 || SAVE.coins < cost) { SFX.bad(); return; } SAVE.coins -= cost; SAVE.heroes[h]++; Store.save(SAVE); SFX.pick(); re(); };
       box.appendChild(c);
     }
-    const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'La compétence se charge en éliminant des ennemis. Bouton en bas à droite ou barre d\u2019espace.'; body.appendChild(h);
+    const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Se charge en éliminant des ennemis.'; body.appendChild(h);
   } else if (f === 'quests') {
     const s = Daily.state(), cal = document.createElement('div'); cal.className = 'cal';
     DAILY.forEach((r, i) => { const d = document.createElement('div'); d.className = i < s.idx || (!s.can && i === s.idx) ? 'ok' : (s.can && i === s.idx ? 'now' : ''); d.innerHTML = 'J' + (i + 1) + '<span>' + rewardIcon(r) + '</span>' + rewardTxt(r); cal.appendChild(d); });
@@ -163,7 +163,7 @@ function openPanel(f, sub) {
     for (const m of SAVE.missions.list) { const P = MISSION_POOL.find(p => p.id === m.id), done = m.prog >= m.goal; box.appendChild(card(m.claimed ? '✅' : done ? '🎁' : '📌', P.t(m.goal), m.claimed ? 'Récupérée' : `${m.prog}/${m.goal} · ${60 + SAVE.level * 5} pièces + 15 XP`, done && !m.claimed ? 'Récupérer' : '', m.claimed ? 'done' : done ? 'gold' : '', () => { Missions.claim(m); re(); })); }
     if (unlocked('road')) {
       const ci = challengeInfo(), done = SAVE.challenge.date === today();
-      box.appendChild(card('🎯', 'Défi du jour : ' + ci.mod.name, done ? 'Réussi aujourd\u2019hui, reviens demain' : 'Niveau spécial du jour · 150 pièces + 1 clé + 25 XP', done ? '✓' : 'Jouer', done ? 'done' : 'gold', () => { if (!done) startLevel(ci.L, 'challenge'); }));
+      box.appendChild(card('🎯', ci.mod.name, done ? 'Réussi aujourd\u2019hui, reviens demain' : `+150 ${ic('coin')} · +1 ${ic('key')} · +25 XP`, done ? '✓' : 'Jouer', done ? 'done' : 'gold', () => { if (!done) startLevel(ci.L, 'challenge'); }));
     }
   } else if (f === 'chests') {
     const room = G.chestRoom;
@@ -217,12 +217,13 @@ function showEnd() {
   $('eTitle').textContent = mp ? ['1er !', '2e', '3e', '4e'][mp.rank - 1] : end ? 'Fin de course' : win ? 'Victoire !' : 'Défaite';
   $('eNear').textContent = r.near || r.extra || '';
   const mult = win && G.bonus ? fmt(G.bonus.mult) : null;
-  $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win && G.bonus ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
-  if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum + '<br>' : '') + mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.txt || fmtN(x.N)}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
-  if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = (du.sum ? du.sum + '<br>' : '') + `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
-  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = ms.quiz ? `Bonnes réponses <b>${ms.quiz[0]} / ${ms.quiz[1]}</b><br>Soldats <b>${fmtN(G.N)}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : '') : `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
-  $('eGoal').textContent = ms ? '' : nextGoal();
-  const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv ? 'Niveau suivant : ' + nv : '';
+  const chip = (i, v) => `<span class="echip">${ic(i)}${v}</span>`, row = a => '<div class="erow">' + a.join('') + '</div>'; // fin de partie : des chiffres, pas de phrases
+  $('eStats').innerHTML = row([end ? chip('flag', fmtN(G.score)) + chip('crown', fmtN(SAVE.endless.best)) : win && G.bonus ? chip('star', '×' + mult) : '', chip('skull', G.kills), chip('coin', '+' + r.coins), r.key ? chip('key', '') : '']);
+  if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum : '') + '<div class="rank">' + mp.rows.map((x, i) => `<div class="${x.me ? 'me' : ''}">${i + 1}. ${x.me ? 'Toi' : x.name} <b>${x.txt || fmtN(x.N)}</b></div>`).join('') + '</div>' + row([chip('trophy', (mp.delta > 0 ? '+' : '') + mp.delta), chip('coin', '+' + r.coins)]);
+  if (du) { $('eTitle').textContent = win ? 'Victoire !' : 'Défaite'; $('eNear').textContent = ''; $('eStats').innerHTML = (du.sum || '') + row([chip('trophy', win ? '+25' : '−10'), chip('coin', '+' + r.coins)]); }
+  if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Record !' : ''; $('eStats').innerHTML = ms.quiz ? row([chip('check', ms.quiz[0] + ' / ' + ms.quiz[1]), r.coins ? chip('coin', '+' + r.coins) : '']) : row([chip('target', Math.round(ms.pct * 100) + ' %'), chip('star', '×' + Master.maxStreak), r.coins ? chip('coin', '+' + r.coins) : '']); }
+  $('eGoal').textContent = '';
+  const nv = win && G.run === 'level' ? noveltyFor(SAVE.level) : ''; $('eNext').textContent = nv || '';
   $('bNext').textContent = du ? 'Rejouer' : ms ? (win && !Master.opt.labo && !Master.opt.daily ? 'Niveau suivant' : 'Rejouer') : end || mp ? 'Rejouer' : win ? (G.run === 'level' ? 'Niveau suivant' : 'Menu') : 'Réessayer';
   const ad = Platform.rewardedAvailable();
   $('bRevive').classList.toggle('hide', !(ad && !win && !G.revived && !mp && !ms && !du));

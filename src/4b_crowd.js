@@ -19,7 +19,7 @@ function syncCrowd(pop) {
   for (const u of G.units) have[u.c][u.k]++;
   for (const c of CLS) for (let k = 3; k >= 0; k--) {
     while (have[c][k] > want[c][k]) { let i = -1; for (let j = G.units.length - 1; j >= 0; j--) if (G.units[j].k === k && G.units[j].c === c) { i = j; break; } G.units.splice(i, 1); have[c][k]--; }
-    if (have[c][k] < want[c][k] && k > 0 && pop && !G.sim) { if (k === 3) superFx(c); else { floatText(k === 2 ? 'COLOSSE' : 'VÉTÉRAN', G.x, 2.8, G.d + 1, 'gold'); burst(G.x, 1, G.d, 0xffd84a, 14, 5); } }
+    if (have[c][k] < want[c][k] && k > 0 && pop && !G.sim) { if (k === 3) superFx(c); else { burst(G.x, 1, G.d, 0xffd84a, 14, 5); } }
     while (have[c][k] < want[c][k]) { G.units.push({ c, k, x: (Math.random() - .5) * .3, z: (Math.random() - .5) * .3, tx: 0, tz: 0, s: pop ? 0 : 1, ph: Math.random() * 6.28, wx: G.x, wd: G.d }); have[c][k]++; }
   }
   G.units.sort((a, b) => b.k - a.k);
@@ -120,5 +120,5 @@ function makeEnd(it) {
 }
 
 function superFx(c) { // fusion en super-troupe : lumière, son, texte
-  floatText(SUPER[c], G.x, 3.2, G.d + 1, 'big'); burst(G.x, 1.4, G.d, 0xffd84a, 40, 8); burst(G.x, 1.4, G.d, parseInt(CL[c].col.slice(1), 16), 30, 6); flash('#fff2c0', .35); SFX.win && SFX.good(); G.shake = .25;
+  G.superSeen = G.superSeen || {}; if (!G.superSeen[c]) { G.superSeen[c] = 1; floatText(SUPER[c], G.x, 3.2, G.d + 1, 'big'); } burst(G.x, 1.4, G.d, 0xffd84a, 40, 8); burst(G.x, 1.4, G.d, parseInt(CL[c].col.slice(1), 16), 30, 6); flash('#fff2c0', .35); SFX.win && SFX.good(); G.shake = .25;
 }

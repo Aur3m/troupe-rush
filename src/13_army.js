@@ -63,7 +63,7 @@ const missTxt = m => m ? `Il te manquait ${m.n} ${m.n > 1 ? CL[m.c].name.toLower
 /* Jauge des proportions (puissance brute) */
 function gauge(a) {
   const s = Math.max(1, armyN(a));
-  return '<div class="gbar">' + CLS.filter(k => a[k] > 0).map(k => { const w = a[k] / s * 100; return `<i class="cl-${k}" style="width:${w}%">${w >= 16 ? ic(CL[k].ic) + Math.round(w) + '%' : ''}</i>`; }).join('') + '</div>';
+  return '<div class="gbar">' + CLS.filter(k => a[k] > 0).map(k => { const w = a[k] / s * 100; return `<i class="cl-${k}" style="width:${w}%">${w >= 14 ? ic(CL[k].ic) : ''}</i>`; }).join('') + '</div>';
 }
 const armyChips = a => CLS.filter(k => a[k] > 0).map(k => `<span class="chip cl-${k}">${ic(CL[k].ic)}${fmtN(Math.round(a[k]))}</span>`).join('');
 /* Modèles des trois classes (joueur en bleu, adversaire en rouge) */

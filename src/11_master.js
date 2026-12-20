@@ -105,7 +105,7 @@ const Master = {
       const el = $('quiz'), sp = el.querySelectorAll('.ans span');
       if (q && q !== this.qShown) {
         this.qShown = q; this.qAns = false; el.querySelector('.q').textContent = '❓ ' + q.q.q + (q.ops ? '' : '  (bonne réponse ×2, mauvaise ÷2)');
-        q.ans.forEach((a, l) => { sp[l].textContent = a + (q.ops ? ' (' + opText(q.ops[l]) + ')' : ''); sp[l].className = ''; });
+        q.ans.forEach((a, l) => { setRich(sp[l], a + (q.ops ? ' (' + opText(q.ops[l]) + ')' : '')); sp[l].className = ''; });
         el.classList.remove('hide'); $('toast').classList.add('hide');
       }
       if (q && !this.qAns) { const rq = qi === this.ri ? reach : [0, 1, 2]; sp.forEach((s, l) => s.classList.toggle('off', !rq.includes(l))); }
@@ -118,7 +118,7 @@ const Master = {
     if (row.t === 'wall') {
       const after = this.applyRow(row, this.lane, N);
       this.path.push(this.lane < 0 ? 1 : this.lane);
-      if (after < N) { loseTroops(N - after); floatText('Mur : il en fallait ' + row.req, G.x, 2.6, G.d + 2, 'bad'); SFX.bad(); } else { floatText('Mur passé', G.x, 2.6, G.d + 2, 'good'); SFX.good(); }
+      if (after < N) { loseTroops(N - after); floatText('🔒 ' + row.req, G.x, 2.6, G.d + 2, 'bad'); SFX.bad(); } else { floatText('✓', G.x, 2.6, G.d + 2, 'good'); SFX.good(); }
       this.ri++; return;
     }
     const reach = this.reach(this.lane), l = reach.reduce((a, b) => Math.abs(LANES[b] - G.x) < Math.abs(LANES[a] - G.x) ? b : a, reach[0]);
@@ -129,8 +129,8 @@ const Master = {
       const ok = l === row.right; this.qTot++; if (ok) this.qRight++; if (!G.sim) { const el = $('quiz'), sp = el.querySelectorAll('.ans span'); this.qAns = true; sp.forEach((s, k) => { s.classList.remove('off'); s.className = k === row.right ? 'ok' : k === l ? 'ko' : 'off'; }); el.querySelector('.q').textContent = (ok ? '✓ Bonne réponse : ' : '✗ La réponse était : ') + row.q.r; clearTimeout(this.qT); this.qT = setTimeout(() => { el.classList.add('hide'); this.qAns = false; this.qShown = null; }, 1600); }
       if (!this.opt.daily) { SAVE.quizSeen = (SAVE.quizSeen || []).concat(row.q.id); const cat = QUIZ.filter(x => x.c === row.q.c); if (cat.every(x => SAVE.quizSeen.includes(x.id))) SAVE.quizSeen = SAVE.quizSeen.filter(id => QUIZ[id].c !== row.q.c); }
     }
-    if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.streak && this.streak === 2) Tips.on('mstreak'); if (this.mechs.feedback) floatText(this.streak >= 3 ? 'Parfait ×' + this.streak : 'Parfait', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
-    else { this.streak = 0; if (this.mechs.feedback) floatText('−' + (best - mine) + ' sur l\u2019optimal', G.x, 2.8, G.d + 3, 'bad'); SFX.bad(); }
+    if (mine >= best) { this.streak++; this.perfect++; this.maxStreak = Math.max(this.maxStreak, this.streak); if (this.mechs.streak && this.streak === 2) Tips.on('mstreak'); if (this.mechs.feedback) floatText(this.streak >= 3 ? '★ ×' + this.streak : '★', G.x, 2.8, G.d + 3, 'gold'); SFX.good(); }
+    else { this.streak = 0; if (this.mechs.feedback) floatText('−' + (best - mine), G.x, 2.8, G.d + 3, 'bad'); SFX.bad(); }
     flash(after >= N ? '#2b8cff' : '#ff3344', .2);
   },
   finish() {

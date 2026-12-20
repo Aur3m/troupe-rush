@@ -32,7 +32,7 @@ function newRunState() {
   G.N = n0; G.peakN = n0; G.units = []; G.army = newArmy(n0); G.armyScale = 0; G.addCls = null; syncCrowd(false); for (const u of G.units) { u.x = u.tx; u.z = u.tz; }
   soldierIM.geometry = soldierGeo[G.weapon]; G.Wc = null; bulletMat.color.setHex(bulletColor());
 }
-function buildLevel(L, run, opt) {
+function buildLevel(L, run, opt) { G.superSeen = {};
   G.run = run || 'level'; G.L = L;
   clearLevel();
   let plan;

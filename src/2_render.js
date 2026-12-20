@@ -132,7 +132,7 @@ class Label {
   place(x, y, d, k) {
     if (G.sim) return;
     const dist = d - G.camD, p = project(x, y, d);
-    if (p.z > 1 || dist > 80 || dist < 1) { this.hide(); return; }
+    if (p.z > 1 || dist > 80 || dist < 1 || (/crate|gate/.test(this.el.className) && (d < G.d - 1 || G.mode === 'battle'))) { this.hide(); return; } // pas d'étiquette pour un objet déjà dépassé
     if (!this.vis) { this.el.style.display = ''; this.vis = true; }
     const s = clamp(14 / dist, .3, 1.25) * (k || 1) * (1 + this.bump * .35); this.bump *= .85;
     this.el.style.transform = `translate3d(${((p.x + 1) / 2 * VW) | 0}px,${((1 - p.y) / 2 * VH) | 0}px,0) scale(${s.toFixed(3)})`;
@@ -140,10 +140,12 @@ class Label {
   hide() { if (this.vis) { this.el.style.display = 'none'; this.vis = false; } }
   remove() { this.el.remove(); }
 }
+function setRich(e, t) { t = String(t); if (t.includes('<')) e.innerHTML = t.replace(/\n/g, '<br>'); else e.textContent = t; } // icônes SVG rendues, jamais affichées en texte brut
 function floatText(txt, x, y, d, cls) {
-  if (G.sim || fxEl.childElementCount > 40) return;
+  if (G.sim || fxEl.childElementCount > 7) return; // jamais plus de quelques textes à la fois
+  const now = performance.now(); floatText.last = floatText.last || {}; if (now - (floatText.last[txt] || 0) < 700 || (/big/.test(cls) && now - (floatText.big || 0) < 1200)) return; floatText.last[txt] = now; if (/big/.test(cls)) floatText.big = now;
   const p = project(x, y, d); if (p.z > 1) return;
-  const e = document.createElement('div'); e.className = 'ft ' + (cls || ''); e.textContent = txt;
+  const e = document.createElement('div'); e.className = 'ft ' + (cls || ''); setRich(e, txt);
   e.style.left = ((p.x + 1) / 2 * VW) + 'px'; e.style.top = ((1 - p.y) / 2 * VH) + 'px';
   fxEl.appendChild(e); setTimeout(() => e.remove(), 950);
 }
@@ -154,7 +156,7 @@ function flash(color, op) {
   requestAnimationFrame(() => { flashEl.style.transition = 'opacity .35s'; flashEl.style.opacity = 0; });
 }
 let toastT = 0;
-function toast(msg, ms) { if (G.sim) return; const t = $('toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hide'), ms || 2600); }
+function toast(msg, ms) { if (G.sim) return; const t = $('toast'); setRich(t, msg); t.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hide'), ms || 2600); }
 
 /* ================= Particules ================= */
 const PS = []; for (let i = 0; i < MAXP; i++) PS.push({ on: false, x: 0, y: 0, d: 0, vx: 0, vy: 0, vd: 0, life: 0, s: 1, r: 0 });

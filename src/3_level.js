@@ -12,11 +12,11 @@ function applyOp(N, o, cap) {
 }
 function opText(o) {
   if (o.mystery || o.hidden) return '?';
-  if (o.op === 'stat') return STATS[o.stat].t + '\n+' + o.v + STATS[o.stat].u;
+  if (o.op === 'stat') return STATS[o.stat].icon + ' +' + o.v + STATS[o.stat].u;
   if (o.op === 'conv') return `${o.v} ${clsIc(o.from)}<span class="arr">›</span>${clsIc(o.to)}`;
   if (o.op === '+' && o.cls) return `+${o.v} ${clsIc(o.cls)}`;
-  if (o.op === 'atk') return '⚔ −' + o.v + ' %\naux rivaux';
-  if (o.op === 'steal') return '🧲 Vole ' + o.v + ' %\nau rival';
+  if (o.op === 'atk') return '⚔ −' + o.v + ' %';
+  if (o.op === 'steal') return '🧲 ' + o.v + ' %';
   if (o.op === '+') return o.v < 0 ? '−' + (-o.v) : '+' + o.v;
   if (o.op === '-') return '−' + o.v;
   if (o.op === 'x') return '×' + o.v;

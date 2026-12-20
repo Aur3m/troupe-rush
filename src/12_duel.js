@@ -108,7 +108,7 @@ const Duel = {
     G.battleKeep = b.S.win ? armyN(G.army) / Math.max(1, armyN(b.A)) : 0;
     G.mode = 'run'; if (G.run === 'duel') this.finish(b.S.win); else if (G.run === 'army') finishLevel(b.S.win); else MP.finish(b.S.win, b.opp);
   },
-  summary() { const b = this.bt; if (!b) return ''; return `Toi ${armyChips(b.A)}<br>${b.opp.name} ${armyChips(b.B)}` + (b.miss ? `<br><b>${missTxt(b.miss)}</b>` : ''); },
+  summary() { const b = this.bt; if (!b) return ''; return `<div class="erow me">${armyChips(b.A)}</div><div class="erow op">${armyChips(b.B)}</div>` + (b.miss ? `<b>${missTxt(b.miss)}</b>` : ''); },
   finish(win) {
     if (G.mode === 'end') return; G.mode = 'end';
     const lg = LEAGUES.indexOf(MP.league()), coins = Math.round((win ? 200 : 50) * (1 + lg * .25) * (1 + SAVE.up.income * .15)) + G.runCoins;

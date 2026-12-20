@@ -57,8 +57,8 @@ const WUPS = { dmg: { icon: '💥', t: 'Dégâts', v: 30, u: ' %' }, rate: { ico
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const PERKS = [
   { id: 'dmg',     icon: '💥', name: 'Puissance',        desc: '+20 % de dégâts' },
-  { id: 'rate',    icon: '⚡', name: 'Gâchette rapide',  desc: '+25 % de cadence' },
-  { id: 'pierce',  icon: '➶',  name: 'Balles perçantes', desc: 'Chaque balle traverse une cible de plus' },
+  { id: 'rate',    icon: '⚡', name: 'Tir rapide',  desc: '+25 % de cadence' },
+  { id: 'pierce',  icon: '➶',  name: 'Flèches perçantes', desc: 'Traverse une cible de plus' },
   { id: 'recruit', icon: '➕', name: 'Recrutement',      desc: '+1 soldat toutes les 2 s' },
   { id: 'shield',  icon: '🛡', name: 'Bouclier',         desc: 'Absorbe le prochain contact' },
   { id: 'reinf',   icon: '👥', name: 'Renforts',         desc: '+30 % de soldats tout de suite' },
@@ -71,7 +71,7 @@ const POWERS = {
 // Skins : aucun effet sur les statistiques
 const SKINS = [
   { id: 'bleu', t: 'color', name: 'Bleu', c: 0x2f7bff, h: 0x24508f, l: 0x1d3f8a },
-  { id: 'vert', t: 'color', name: 'Commando', c: 0x3f8f3a, h: 0x2a5a26, l: 0x23451f },
+  { id: 'vert', t: 'color', name: 'Forêt', c: 0x3f8f3a, h: 0x2a5a26, l: 0x23451f },
   { id: 'orange', t: 'color', name: 'Orange', c: 0xff8a1f, h: 0xb85a10, l: 0x7a3a08 },
   { id: 'violet', t: 'color', name: 'Violet', c: 0x8a4cff, h: 0x5a2aa8, l: 0x3a1a70 },
   { id: 'rose', t: 'color', name: 'Rose', c: 0xff5fa8, h: 0xc0306f, l: 0x80204a },

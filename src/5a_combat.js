@@ -16,7 +16,7 @@ function refreshWeaponHud() {
 }
 function upgradeWeapon(u, x, d) {
   G.wup[u]++; G.Wc = null; refreshWeaponHud(); SFX.pick();
-  floatText(WUPS[u].icon + ' ' + WUPS[u].t + ' +' + WUPS[u].v + WUPS[u].u, G.x, 2.6, G.d + 2, 'gold');
+  floatText(WUPS[u].icon + ' +' + WUPS[u].v + WUPS[u].u, G.x, 2.6, G.d + 2, 'gold');
   burst(x, 1, d, 0xffd84a, 12, 5);
 }
 
@@ -144,7 +144,7 @@ function openCrate(c) {
 }
 function openCage(c) {
   if (!c.alive) return; c.alive = false; c.g.visible = false; c.lab.hide();
-  burst(c.x, 1, c.d, 0x2f7bff, 20, 6); addTroops(c.n); floatText('Prisonniers +' + c.n, G.x, 2.6, G.d + 2, 'good'); SFX.good(); Missions.ev('cage');
+  burst(c.x, 1, c.d, 0x2f7bff, 20, 6); addTroops(c.n); floatText('+' + c.n, G.x, 2.6, G.d + 2, 'good'); SFX.good(); Missions.ev('cage');
 }
 function openCBarrel(c) {
   if (!c.alive) return; c.alive = false; c.g.visible = false; c.lab.hide(); burst(c.x, 1, c.d, 0x1f8fd0, 14, 6);
@@ -180,11 +180,11 @@ function passGate(g) {
   else if (o.op === 'steal') MP.steal('player', o.v);
   else if (o.op === 'conv') {
     const t = Math.min(o.v, G.army[o.from]); G.army[o.from] -= t; G.army[o.to] += t; syncCrowd(true); convFx(o.to, t);
-    if (!t) { good = false; floatText('Aucune ' + CL[o.from].one + ' à convertir', G.x, 2.6, G.d + 2, 'bad'); }
+    if (!t) { good = false; floatText('0 ' + clsIc(o.from), G.x, 2.6, G.d + 2, 'bad'); }
   }
   else if (o.op === 'lock') {
     if (G.N >= o.req) { const a = applyOp(G.N, o.reward); addTroops(a - G.N); floatText('🔓 ×2', G.x, 2.6, G.d + 2, 'good'); }
-    else { good = false; const k = Math.max(5, Math.round(G.N * .35)); loseTroops(k); G.deathCause = 'lock'; floatText('🔒 Il en fallait ' + o.req, G.x, 2.6, G.d + 2, 'bad'); G.shake = .4; }
+    else { good = false; const k = Math.max(5, Math.round(G.N * .35)); loseTroops(k); G.deathCause = 'lock'; floatText('🔒 ' + o.req, G.x, 2.6, G.d + 2, 'bad'); G.shake = .4; }
   } else {
     const before = G.N, after = applyOp(G.N, o, capN()); good = after >= before;
     if (o.op === 'x' || o.op === '/') G.armyScale = 1; if (o.op === '+' && o.cls) G.addCls = o.cls;
@@ -197,7 +197,7 @@ function passGate(g) {
   burst(side.x, 1.5, g.d, good ? 0x2b8cff : 0xff3344, 24, 6); side.g.visible = false; side.lab.hide(); side.dead = true;
   choiceMade(g, side, goodChoice);
 }
-function showCombo(t) { if (G.sim) return; const el = $('combo'); el.textContent = t; el.style.opacity = 1; clearTimeout(showCombo.t); showCombo.t = setTimeout(() => el.style.opacity = 0, 1100); }
+function showCombo(t) { if (G.sim) return; const el = $('combo'); setRich(el, t); el.style.opacity = 1; clearTimeout(showCombo.t); showCombo.t = setTimeout(() => el.style.opacity = 0, 1100); }
 function updateGates(dt) {
   for (const g of G.gates) {
     if (g.done) continue;
@@ -298,6 +298,6 @@ function updateStrikes(dt) {
 }
 
 function convFx(c, t) { // conversion : les unités changent d'arme en vague
-  if (G.sim || !t) return; floatText(clsIc(c) + ' +' + t + ' ' + CL[c].name.toLowerCase(), G.x, 2.8, G.d + 2, 'good');
+  if (G.sim || !t) return; floatText('+' + t + ' ' + clsIc(c), G.x, 2.8, G.d + 2, 'good');
   const col = parseInt(CL[c].col.slice(1), 16); G.units.filter(u => u.c === c).slice(0, 40).forEach((u, i) => { u.s = .35; setTimeout(() => burst(u.wx, 1, u.wd, col, 2, 2.5), i * 18); });
 }

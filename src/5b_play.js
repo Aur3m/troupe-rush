@@ -73,7 +73,7 @@ function updateRivals(dt) {
     if (r.rd >= r.d0 + r.len && !r.merged) {
       r.merged = true; r.dead = true; G.world.remove(r.g); r.lab.remove(); for (const gt of r.gates) { G.world.remove(gt.g); gt.lab.remove(); }
       const grp_ = G.groups.find(g => g.rivalOf && g.count === 0 && g.alive); if (grp_) { grp_.count = r.count; grp_.lab.set(r.count); grp_.lab.bump = 1; }
-      floatText('La foule rivale arrive !', G.x, 3, G.d + 6, 'bad'); SFX.warn();
+      floatText('⚔', G.x, 3, G.d + 6, 'bad'); SFX.warn();
     }
   }
 }
@@ -236,7 +236,7 @@ function updateBonus(dt) {
       G.N -= k; E.hp -= k; syncCrowd(false); burst((Math.random() - .5) * 4, 2 + Math.random() * 2, E.castleD - 1.5, Math.random() < .5 ? 0x2f7bff : 0x9aa0ab, 3, 4); SFX.hit();
       E.g.position.x = (Math.random() - .5) * .15; E.lab.set('🏰 ' + Math.max(0, Math.ceil(E.hp)));
     }
-    if (E.hp <= 0) { B.mult = 3; B.done = true; B.wait = 1.6; E.g.scale.y = .25; explode(0, E.castleD, 5, 0, true); flash('#ffd84a', .5); SFX.win(); B.castle = true; floatText('CHÂTEAU PRIS ! ×3', 0, 5, E.castleD - 2, 'gold big'); }
+    if (E.hp <= 0) { B.mult = 3; B.done = true; B.wait = 1.6; E.g.scale.y = .25; explode(0, E.castleD, 5, 0, true); flash('#ffd84a', .5); SFX.win(); B.castle = true; floatText('🏰 ×3', 0, 5, E.castleD - 2, 'gold big'); }
     else if (G.N <= 0) { B.mult = Math.round((1 + 2 * (1 - E.hp / E.max)) * 10) / 10; B.done = true; B.wait = 1.2; floatText('×' + fmt(B.mult), 0, 5, E.castleD - 2, 'gold big'); }
   } else {
     const stop = E.d - 1 - G.R;
@@ -319,7 +319,7 @@ function updateRun(dt) {
     buildHittables(); updateGates(dt); updatePickups(dt);
     for (const p of G.perks) if (!p.done && G.d >= p.d) { p.done = true; p.lab.hide(); p.g.visible = false; openPerk(); return; }
     if (G.run === 'endless' && G.d > 250) { Tips.on('wear'); // usure : la troupe s'épuise, il faut sans cesse regagner des soldats
-      G.wearT = (G.wearT || 0) + dt; if (G.wearT >= 2) { G.wearT = 0; const k = Math.ceil(G.N * Math.min(.06, .02 + G.d / 40000)); loseTroops(k); G.deathCause = 'wear'; if (every('wear', 6000)) floatText('☠ Usure −' + k, G.x, 2.4, G.d + 2, 'bad'); }
+      G.wearT = (G.wearT || 0) + dt; if (G.wearT >= 2) { G.wearT = 0; const k = Math.ceil(G.N * Math.min(.06, .02 + G.d / 40000)); loseTroops(k); G.deathCause = 'wear'; if (every('wear', 6000)) floatText('−' + k, G.x, 2.4, G.d + 2, 'bad'); }
     }
     if (G.P.recruit > 0) { G.recT += dt * G.P.recruit; while (G.recT >= 2) { G.recT -= 2; addTroops(1); } }
     if (G.run === 'mp' || G.run === 'duel') { MP.update(dt); Duel.update(dt); if (G.mode === 'run' && G.d >= G.endD) startBonus(); }

@@ -25,7 +25,7 @@ const Missions = {
     for (const m of SAVE.missions.list) {
       const P = MISSION_POOL.find(p => p.id === m.id); if (!P || P.ev !== type || m.prog >= m.goal) continue;
       m.prog = Math.min(m.goal, P.max ? Math.max(m.prog, n || 1) : m.prog + (n || 1));
-      if (m.prog >= m.goal) toast('Mission terminée : ' + P.t(m.goal));
+      if (m.prog >= m.goal) toast('✓ ' + P.t(m.goal));
     }
   },
   claimable() { if (!unlocked('quests')) return 0; this.ensure(); return SAVE.missions.list.filter(m => m.prog >= m.goal && !m.claimed).length; },
