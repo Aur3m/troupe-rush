@@ -1,27 +1,36 @@
-/* ================= Foule : soldats, Vétérans, Colosses ================= */
-const UW = [1, 2.6, 6], US = [1, 1.55, 2.3], UK = [1, 5, 12];
-const UCOL = [[1, 1, 1], [1.35, 1.15, .5], [.72, .76, .9]];
-function composition(N) {
-  const f = CONFIG.fuse; let c = 0, v = 0, s = N;
-  if (N > f.base) { c = Math.floor((N - f.base) / f.col); const rest = N - c * f.col; v = Math.floor(Math.max(0, rest - f.base) / f.vet); s = rest - v * f.vet; }
+/* ================= Foule : trois classes, Vétérans (25), Colosses (125), super-troupes (1000) ================= */
+const UW = [1, 2.6, 6, 14], US = [1, 1.55, 2.3, 3.4], UK = [1, 5, 12, 40];
+const UCOL = [[1, 1, 1], [1.3, 1.15, .6], [.85, .88, 1], [1.6, 1.3, .45]];
+const SUPER = { sw: 'CHAMPION', ar: 'GRAND ARC', sh: 'REMPART' };
+function composition(N, base) {
+  const f = CONFIG.fuse; base = base || f.base; let c = 0, v = 0, s = N;
+  if (N > base) { c = Math.floor((N - base) / f.col); const rest = N - c * f.col; v = Math.floor(Math.max(0, rest - base) / f.vet); s = rest - v * f.vet; }
   return [s, v, c];
 }
-function effN() { const c = composition(G.N); return G.N + c[1] * CONFIG.fuse.vet * CONFIG.fuse.vetBonus + c[2] * CONFIG.fuse.col * CONFIG.fuse.colBonus; }
+function effN() { const c = composition(Math.min(G.N, 99999)); return G.N + c[1] * CONFIG.fuse.vet * CONFIG.fuse.vetBonus + c[2] * CONFIG.fuse.col * CONFIG.fuse.colBonus; }
 function syncCrowd(pop) {
-  const want = composition(Math.min(CONFIG.maxTroops, Math.max(0, G.N))), have = [0, 0, 0]; // au-delà de 999, l'affichage reste plein et le compteur fait foi
-  for (const u of G.units) have[u.k]++;
-  for (let k = 2; k >= 0; k--) {
-    while (have[k] > want[k]) { let i = -1; for (let j = G.units.length - 1; j >= 0; j--) if (G.units[j].k === k) { i = j; break; } G.units.splice(i, 1); have[k]--; }
-    if (have[k] < want[k] && k > 0 && pop && !G.sim) { floatText(k === 2 ? 'COLOSSE !' : 'VÉTÉRAN !', G.x, 2.8, G.d + 1, 'gold'); burst(G.x, 1, G.d, 0xffd84a, 14, 5); }
-    while (have[k] < want[k]) { G.units.push({ k, x: (Math.random() - .5) * .3, z: (Math.random() - .5) * .3, tx: 0, tz: 0, s: pop ? 0 : 1, ph: Math.random() * 6.28, wx: G.x, wd: G.d }); have[k]++; }
+  reconcileArmy(); G.armyScale = 0; G.addCls = null;
+  const A = G.army || newArmy(G.N), N = Math.max(1, armyN(A)), want = {}, have = {};
+  for (const c of CLS) {
+    const n = Math.max(0, A[c]), sup = Math.floor(n / 1000), rest = n - sup * 1000;
+    const cm = rest > 0 ? composition(Math.min(rest, 999), Math.max(12, Math.round(CONFIG.fuse.base * n / N))) : [0, 0, 0];
+    want[c] = [cm[0], cm[1], cm[2], sup]; have[c] = [0, 0, 0, 0];
+  }
+  for (const u of G.units) have[u.c][u.k]++;
+  for (const c of CLS) for (let k = 3; k >= 0; k--) {
+    while (have[c][k] > want[c][k]) { let i = -1; for (let j = G.units.length - 1; j >= 0; j--) if (G.units[j].k === k && G.units[j].c === c) { i = j; break; } G.units.splice(i, 1); have[c][k]--; }
+    if (have[c][k] < want[c][k] && k > 0 && pop && !G.sim) { if (k === 3) superFx(c); else { floatText(k === 2 ? 'COLOSSE' : 'VÉTÉRAN', G.x, 2.8, G.d + 1, 'gold'); burst(G.x, 1, G.d, 0xffd84a, 14, 5); } }
+    while (have[c][k] < want[c][k]) { G.units.push({ c, k, x: (Math.random() - .5) * .3, z: (Math.random() - .5) * .3, tx: 0, tz: 0, s: pop ? 0 : 1, ph: Math.random() * 6.28, wx: G.x, wd: G.d }); have[c][k]++; }
   }
   G.units.sort((a, b) => b.k - a.k);
   const sp = CONFIG.spacing; let cum = 0;
   G.units.forEach((u, i) => { const r = sp * Math.sqrt(cum + UW[u.k] * .5), a = i * 2.39996; u.tx = Math.cos(a) * r; u.tz = Math.sin(a) * r; cum += UW[u.k]; });
+  const ORD = { sh: 0, sw: 1, ar: 2 }; // formation : boucliers devant, épées au milieu, archers derrière
+  for (let k = 0; k < 4; k++) { const us = G.units.filter(u => u.k === k); if (us.length < 2) continue; const slots = us.map(u => [u.tx, u.tz]).sort((a, b) => b[1] - a[1]); us.sort((a, b) => ORD[a.c] - ORD[b.c]).forEach((u, i) => { u.tx = slots[i][0]; u.tz = slots[i][1]; }); }
   G.R = sp * Math.sqrt(cum + .4) + .25;
   G.front = G.units.slice().sort((a, b) => b.tz - a.tz);
   G.peakN = Math.max(G.peakN, G.N);
-  if (G.cnt) { G.cnt.set(fmtN(G.N) + (G.N >= CONFIG.maxTroops && capN() === CONFIG.maxTroops ? ' MAX' : '')); G.cnt.bump = 1; }
+  if (G.cnt) { G.cnt.set(fmtN(G.N)); G.cnt.bump = 1; }
 }
 function addTroops(k) { k = Math.min(k, capN() - G.N); if (k <= 0 && G.N >= capN() && every('maxTxt', 800)) floatText('MAX', G.x, 2.4, G.d + 2, 'gold'); if (k <= 0) return; G.N += k; syncCrowd(true); }
 function loseTroops(k) {
@@ -48,25 +57,26 @@ function useShield() {
 /* ================= Boss (5 modèles) ================= */
 function makeBoss(it) {
   const g = grp(0, it.d), type = it.type, own = c => new THREE.MeshLambertMaterial({ color: c });
-  const main = own({ brute: 0x9a2020, tank: 0x4a5a2a, helico: 0x2a3550, spider: 0x2a2a30, golem: 0x5a3a2a }[type]);
+  const main = own({ brute: 0x6f8a3a, tank: 0x8a5a2b, helico: 0x8e2a22, spider: 0x2a2a30, golem: 0x7a7468 }[type]);
   const dark = own(0x1e1e22), eye = new THREE.MeshBasicMaterial({ color: 0xffe030 }), hot = new THREE.MeshBasicMaterial({ color: 0xff6a1a });
   const A = (geom, m, x, y, z, rz) => { const o = addMesh(geom, m, x, y, z, g); if (rz) o.rotation.z = rz; return o; }; // z < 0 : face tournée vers la troupe
   let name = 'BOSS';
   if (type === 'brute') {
-    name = 'LA BRUTE';
+    name = "L'OGRE";
     for (const s of [-1, 1]) { A(bx(.85, 1.3, .95), dark, s * .7, .65, 0); A(bx(.75, 2, .75), main, s * 1.75, 2.3, 0); A(bx(.95, .9, .95), dark, s * 1.75, 1.05, -.1); A(new THREE.ConeGeometry(.22, .8, 6), mat(0xf0e0c0), s * .5, 4.85, 0, -s * .35); A(bx(.28, .18, .05), eye, s * .3, 4.05, -.62); }
     A(bx(2.7, 2.4, 1.7), main, 0, 2.5, 0); A(bx(1.4, 1.1, 1.2), main, 0, 4.15, 0);
   } else if (type === 'tank') {
-    name = 'LE CHAR';
+    name = 'LE BÉLIER';
     for (const s of [-1, 1]) A(bx(.8, .9, 4), dark, s * 1.6, .45, 0);
     A(bx(2.6, 1, 3.4), main, 0, 1.2, 0); A(bx(1.8, .9, 1.8), main, 0, 2.1, .2);
     const b = A(geo('tankb', () => Cyl(.18, .18, 2.6, 10).rotateX(Math.PI / 2)), dark, 0, 2.15, -1.6); b.position.z = 1.6;
     A(bx(.5, .14, .05), eye, 0, 2.3, -1.12);
   } else if (type === 'helico') {
-    name = "L'HÉLICO";
-    A(bx(2, 1.4, 3.2), main, 0, 0, 0); A(bx(.5, .5, 2.6), main, 0, .2, 2.6); A(bx(1.6, .6, .1), eye, 0, .1, -1.62);
-    const rot = new THREE.Group(); rot.position.set(0, .95, 0); g.add(rot); rot.add(new THREE.Mesh(bx(6, .06, .35), dark)); rot.add(new THREE.Mesh(bx(.35, .06, 6), dark)); g.userData.rotor = rot;
-    for (const s of [-1, 1]) A(bx(.12, .5, 2.2), dark, s * .9, -.95, 0);
+    name = 'LE DRAGON';
+    A(bx(1.8, 1.4, 3.2), main, 0, 0, 0); A(bx(.9, .8, 1.3), main, 0, .55, -2); A(bx(.6, .3, .8), main, 0, .35, -2.8); A(bx(.5, .5, 2.8), main, 0, .1, 2.8);
+    for (const s of [-1, 1]) { A(bx(.16, .14, .05), eye, s * .3, .75, -2.66); A(new THREE.ConeGeometry(.12, .5, 5), mat(0xf0e0c0), s * .3, 1.1, -1.9, -s * .4); A(bx(.25, .8, .25), dark, s * .6, -.9, -.6); A(bx(.25, .8, .25), dark, s * .6, -.9, 1); }
+    const wings = [-1, 1].map(s => { const w = new THREE.Group(); w.position.set(s * .8, .5, 0); g.add(w); const m = new THREE.Mesh(bx(3.4, .08, 2.2), own(0xc24a32)); m.position.x = s * 1.7; w.add(m); const b = new THREE.Mesh(bx(3.4, .16, .16), dark); b.position.set(s * 1.7, .05, -1); w.add(b); w.userData.s = s; return w; });
+    g.userData.rotor = { rotation: {}, wings };
   } else if (type === 'spider') {
     name = "L'ARAIGNÉE";
     A(Sph(1.3, 12, 10), main, 0, 1.9, .3); A(Sph(.8, 10, 8), main, 0, 1.9, -1);
@@ -107,4 +117,8 @@ function makeEnd(it) {
     E.stack = [];
   }
   G.end = E;
+}
+
+function superFx(c) { // fusion en super-troupe : lumière, son, texte
+  floatText(SUPER[c], G.x, 3.2, G.d + 1, 'big'); burst(G.x, 1.4, G.d, 0xffd84a, 40, 8); burst(G.x, 1.4, G.d, parseInt(CL[c].col.slice(1), 16), 30, 6); flash('#fff2c0', .35); SFX.win && SFX.good(); G.shake = .25;
 }

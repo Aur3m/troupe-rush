@@ -144,7 +144,7 @@ function openCrate(c) {
 }
 function openCage(c) {
   if (!c.alive) return; c.alive = false; c.g.visible = false; c.lab.hide();
-  burst(c.x, 1, c.d, 0x2f7bff, 20, 6); addTroops(c.n); floatText('Otages +' + c.n, G.x, 2.6, G.d + 2, 'good'); SFX.good(); Missions.ev('cage');
+  burst(c.x, 1, c.d, 0x2f7bff, 20, 6); addTroops(c.n); floatText('Prisonniers +' + c.n, G.x, 2.6, G.d + 2, 'good'); SFX.good(); Missions.ev('cage');
 }
 function openCBarrel(c) {
   if (!c.alive) return; c.alive = false; c.g.visible = false; c.lab.hide(); burst(c.x, 1, c.d, 0x1f8fd0, 14, 6);
@@ -163,7 +163,7 @@ function groupDead(g) {
 }
 
 /* ================= Portes ================= */
-function sideValue(o, N) { if (o.op === 'atk' || o.op === 'steal') { const t = MP.ahead('player'); return N + (t ? t.N * o.v / 100 * (o.op === 'steal' ? 1 : .5) : 0); } return o.op === 'buy' ? N + UNITS[o.u].cost * (o.q || 1) * .5 : o.op === 'stat' ? N + 8 : o.op === 'lock' ? (N >= o.req ? N * 2 : N * .65) : o.mystery ? N + 10 : applyOp(N, o); }
+function sideValue(o, N) { if (o.op === 'conv') return N; if (o.op === '+' && o.cls) return N + o.v; if (o.op === 'atk' || o.op === 'steal') { const t = MP.ahead('player'); return N + (t ? t.N * o.v / 100 * (o.op === 'steal' ? 1 : .5) : 0); } return o.op === 'buy' ? N + UNITS[o.u].cost * (o.q || 1) * .5 : o.op === 'stat' ? N + 8 : o.op === 'lock' ? (N >= o.req ? N * 2 : N * .65) : o.mystery ? N + 10 : applyOp(N, o); }
 function passGate(g) {
   g.done = true; let side = null;
   if (g.kind === 'moving') { const s = g.sides[0]; if (Math.abs(G.x - s.x) < s.w / 2 + .3) side = s; }
@@ -171,27 +171,31 @@ function passGate(g) {
   for (const s of g.sides) if (s !== side) { s.g.visible = false; s.lab.hide(); s.dead = true; }
   if (!side) { G.combo = 0; return; }
   const other = g.sides.find(s => s !== side);
-  const goodChoice = g.sides.every(s => s === side || sideValue(side.o, G.N) >= sideValue(s.o, G.N));
+  const goodChoice = g.sides.every(s => s === side || sideValue(side.o, G.N) >= sideValue(s.o, G.N)); G.chBefore = G.N;
   let o = side.o;
   if (o.mystery) { const r = Math.random(); o = r < .3 ? { op: 'x', v: 2 } : r < .55 ? { op: '+', v: 5 * Math.ceil(Math.random() * 6) } : r < .8 ? { op: '-', v: 5 * Math.ceil(Math.random() * 4) } : { op: '/', v: 2 }; }
   let good = true;
   if (o.op === 'stat') upgradeWeapon(o.stat, side.x, g.d);
   else if (o.op === 'atk') MP.attack('player', o.v);
   else if (o.op === 'steal') MP.steal('player', o.v);
-  else if (o.op === 'buy') Duel.buy('player', o.u, o.q);
+  else if (o.op === 'conv') {
+    const t = Math.min(o.v, G.army[o.from]); G.army[o.from] -= t; G.army[o.to] += t; syncCrowd(true); convFx(o.to, t);
+    if (!t) { good = false; floatText('Aucune ' + CL[o.from].one + ' à convertir', G.x, 2.6, G.d + 2, 'bad'); }
+  }
   else if (o.op === 'lock') {
     if (G.N >= o.req) { const a = applyOp(G.N, o.reward); addTroops(a - G.N); floatText('🔓 ×2', G.x, 2.6, G.d + 2, 'good'); }
     else { good = false; const k = Math.max(5, Math.round(G.N * .35)); loseTroops(k); G.deathCause = 'lock'; floatText('🔒 Il en fallait ' + o.req, G.x, 2.6, G.d + 2, 'bad'); G.shake = .4; }
   } else {
     const before = G.N, after = applyOp(G.N, o, capN()); good = after >= before;
+    if (o.op === 'x' || o.op === '/') G.armyScale = 1; if (o.op === '+' && o.cls) G.addCls = o.cls;
     if (after > before) addTroops(after - before); else { loseTroops(before - after); G.deathCause = 'gate'; }
+    G.armyScale = 0; G.addCls = null;
     floatText(opText(Object.assign({}, o, { hidden: false })), G.x, 2.6, G.d + 2, good ? 'good' : 'bad');
     if (o.op === 'x' && good) Missions.ev('mult');
   }
   flash(good ? '#2b8cff' : '#ff3344', .25); if (good) SFX.good(); else { SFX.bad(); buzz(60); }
   burst(side.x, 1.5, g.d, good ? 0x2b8cff : 0xff3344, 24, 6); side.g.visible = false; side.lab.hide(); side.dead = true;
-  if (goodChoice && good) { G.combo++; Missions.ev('combo', G.combo); if (G.combo >= 3) { const c = 2 * G.combo; G.runCoins += c; showCombo('COMBO ×' + G.combo + '  +' + c + ' 🪙'); } }
-  else G.combo = 0;
+  choiceMade(g, side, goodChoice);
 }
 function showCombo(t) { if (G.sim) return; const el = $('combo'); el.textContent = t; el.style.opacity = 1; clearTimeout(showCombo.t); showCombo.t = setTimeout(() => el.style.opacity = 0, 1100); }
 function updateGates(dt) {
@@ -291,4 +295,9 @@ function updateStrikes(dt) {
     if (s.m) s.m.position.y = Math.max(.3, s.t * 25);
     if (s.t <= 0) { if (s.m) G.world.remove(s.m); explode(s.x, s.d, s.r, s.pow, !s.small); G.strikes.splice(i, 1); }
   }
+}
+
+function convFx(c, t) { // conversion : les unités changent d'arme en vague
+  if (G.sim || !t) return; floatText(clsIc(c) + ' +' + t + ' ' + CL[c].name.toLowerCase(), G.x, 2.8, G.d + 2, 'good');
+  const col = parseInt(CL[c].col.slice(1), 16); G.units.filter(u => u.c === c).slice(0, 40).forEach((u, i) => { u.s = .35; setTimeout(() => burst(u.wx, 1, u.wd, col, 2, 2.5), i * 18); });
 }

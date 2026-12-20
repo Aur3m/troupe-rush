@@ -72,4 +72,4 @@ const Sim = {
 
 /* ================= Démarrage ================= */
 try { Platform.init(); AN.session(); } catch (e) { }
-setMuteIcon(); $('loading').classList.add('hide'); goMenu(); requestAnimationFrame(frame);
+setMuteIcon(); $('loading').classList.add('hide'); if (!SAVE.played) playCampaign(1); else goMenu(); requestAnimationFrame(frame);

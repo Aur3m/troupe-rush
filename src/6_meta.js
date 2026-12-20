@@ -7,7 +7,7 @@ const MISSION_POOL = [
   { id: 'coin', ev: 'coin', t: n => `Ramasser ${n} pièces sur la route`, n: L => r5(60 + L * 5) },
   { id: 'skill', ev: 'skill', t: n => `Utiliser ${n} fois la compétence du héros`, n: () => 3, lvl: 4 },
   { id: 'crate', ev: 'crate', t: n => `Ouvrir ${n} caisses d'amélioration`, n: () => 5 },
-  { id: 'cage', ev: 'cage', t: n => `Libérer ${n} cages d'otages`, n: () => 3, lvl: 4 },
+  { id: 'cage', ev: 'cage', t: n => `Libérer ${n} cages d'prisonniers`, n: () => 3, lvl: 4 },
   { id: 'combo', ev: 'combo', t: n => `Atteindre un combo ×${n}`, n: () => 5, max: true },
   { id: 'boss', ev: 'boss', t: n => `Vaincre ${n} boss`, n: () => 2, lvl: 3 },
   { id: 'rocket', ev: 'winRocket', t: () => 'Gagner un niveau au lance-roquettes', n: () => 1, need: () => SAVE.weapons.rocket > 0 },
@@ -105,11 +105,10 @@ const weaponCost = w => SAVE.weapons[w] ? Math.round(60 * Math.pow(1.5, SAVE.wea
 function checkUnlocks() {
   const msgs = [];
   for (const h in CONFIG.heroes) if (SAVE.level >= CONFIG.heroes[h].unlock && !SAVE.heroes[h]) { SAVE.heroes[h] = 1; if (h === 'sarge' || !SAVE.heroes[SAVE.hero]) SAVE.hero = h; msgs.push('Nouveau héros : ' + CONFIG.heroes[h].name); SAVE.seen.heroes = false; }
-  for (const f in FEATURES) if (unlocked(f) && SAVE.seen[f] === undefined) { SAVE.seen[f] = false; msgs.push('Débloqué : ' + FEATURES[f].name); AN.ev('unlock', { f }); }
+  for (const f in FEATURES) if (SAVE.seen[f] === undefined) SAVE.seen[f] = true; // tout est ouvert dès le début : pas d'annonce
   if (msgs.length) { Store.save(SAVE); toast(msgs.slice(0, 3).join(' · ') + (msgs.length > 3 ? ' · …' : ''), 3500); }
 }
 function badgeFor(f) {
-  if (SAVE.seen[f] === false) return 'Nouveau';
   if (f === 'quests') { const n = Missions.claimable() + (Daily.state().can ? 1 : 0) + (unlocked('road') && SAVE.challenge.date !== today() ? 1 : 0); return n || ''; }
   if (f === 'chests') return SAVE.keys >= 3 ? '!' : '';
   if (f === 'road') return Road.claimable() || '';

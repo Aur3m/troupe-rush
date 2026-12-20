@@ -21,12 +21,12 @@ const CONFIG = {
     income: { name: 'Revenus',            desc: '+15 % de pièces',       icon: '💰', base: 60, growth: 1.5 },
   },
   weapons: {
-    pistol:  { name: 'Pistolet',        icon: '🔫', interval: .42, dmg: 1.0,  speed: 42, range: 26, pellets: 1, spread: 0,   color: 0xffe14d, unlock: 1, cost: 0, desc: 'Équilibré' },
-    assault: { name: "Fusil d'assaut",  icon: '🪖', interval: .16, dmg: .46,  speed: 52, range: 28, pellets: 1, spread: .03, color: 0xffa020, unlock: 2, cost: 80, desc: 'Cadence élevée, dégâts faibles' },
+    pistol:  { name: 'Pistolet',        icon: '🔫', interval: .42, dmg: 1.0,  speed: 42, range: 26, pellets: 1, spread: 0,   color: 0xf0dcb0, unlock: 1, cost: 0, desc: 'Équilibré' },
+    assault: { name: "Fusil d'assaut",  icon: '🪖', interval: .16, dmg: .46,  speed: 52, range: 28, pellets: 1, spread: .03, color: 0xf0dcb0, unlock: 2, cost: 80, desc: 'Cadence élevée, dégâts faibles' },
     shotgun: { name: 'Fusil à pompe',   icon: '💥', interval: .70, dmg: 2.3,  speed: 34, range: 16, pellets: 5, spread: .34, color: 0xff7a30, unlock: 2, cost: 80, desc: 'Éventail de 5 plombs, courte portée' },
     rocket:  { name: 'Lance-roquettes', icon: '🚀', interval: 1.1, dmg: 3.3,  speed: 22, range: 30, pellets: 1, spread: 0,   color: 0xff4040, splash: 2.6, unlock: 3, cost: 150, desc: 'Lent, explosion de zone' },
-    laser:   { name: 'Laser',           icon: '🔦', interval: .50, dmg: 1.45, speed: 80, range: 32, pellets: 1, spread: 0,   color: 0x40f0ff, pierce: true, unlock: 4, cost: 250, desc: 'Traverse les ennemis' },
-    minigun: { name: 'Minigun',         icon: '⚙', interval: .30, dmg: .36,  speed: 56, range: 26, pellets: 1, spread: .05, color: 0xfff07a, minInterval: .06, spin: 1.5, unlock: 5, cost: 350, desc: 'Cadence extrême après chauffe' },
+    laser:   { name: 'Laser',           icon: '🔦', interval: .50, dmg: 1.45, speed: 80, range: 32, pellets: 1, spread: 0,   color: 0xff7a1a, pierce: true, unlock: 4, cost: 250, desc: 'Traverse les ennemis' },
+    minigun: { name: 'Minigun',         icon: '⚙', interval: .30, dmg: .36,  speed: 56, range: 26, pellets: 1, spread: .05, color: 0xf0dcb0, minInterval: .06, spin: 1.5, unlock: 5, cost: 350, desc: 'Cadence extrême après chauffe' },
   },
   // Évolutions : arme + carte = arme évoluée
   evos: {
@@ -44,10 +44,10 @@ const CONFIG = {
     furie: { name: 'Furie',      icon: '🔥', skill: 'Rage',             unlock: 20, color: 0xc0272d },
   },
   themes: [
-    { name: 'Prairie', sky: 0x8fd3ff, ground: 0x5fb444, road: 0x8a8f99, prop: 'tree' },
-    { name: 'Désert',  sky: 0xffd6a0, ground: 0xe6bf76, road: 0xb08d61, prop: 'cactus' },
-    { name: 'Neige',   sky: 0xd2e8ff, ground: 0xf0f6ff, road: 0x95a3b6, prop: 'pine' },
-    { name: 'Ville',   sky: 0xa9b9d9, ground: 0x596070, road: 0x3c3f47, prop: 'building' },
+    { name: 'Prairie', sky: 0x9fd8f5, ground: 0x6cb24a, road: 0xc2a074, prop: 'tree' },
+    { name: 'Désert',  sky: 0xffdcae, ground: 0xe6c27e, road: 0xc49a62, prop: 'rock' },
+    { name: 'Neige',   sky: 0xd8e9f7, ground: 0xf2f6fa, road: 0xa89c8c, prop: 'pine' },
+    { name: 'Ville',   sky: 0xb7d3ea, ground: 0x7aa050, road: 0x9a8f82, prop: 'building' },
     { name: 'Volcan',  sky: 0x6a2c26, ground: 0x3b2b29, road: 0x4b3b38, prop: 'rock' },
   ],
 };
@@ -90,24 +90,20 @@ const SKINS = [
 ];
 // Nouveautés annoncées (niveau => texte), calendrier de déblocage des fonctions du menu
 const NOVELTY = {
-  2: "Caisses d'amélioration d'arme et armurerie", 3: 'Cartes bonus et premier boss', 4: "Ton premier héros et les cages d'otages",
-  5: 'Portes de statistiques, barils et missions du jour', 6: 'Nouvel ennemi : le Bombardier, et les coffres',
-  7: "Évolutions d'armes et bonus temporaires", 8: "Le Bouclier, l'assaut de château et le mode infini",
-  9: 'Nouvel ennemi : le Tireur, portes cadenas et la caserne', 10: 'La foule rivale, le défi du jour et la route des récompenses',
-  11: 'Nouvel ennemi : le Volant, rouleaux et marteaux', 12: 'Deuxième héros et la tour de soldats',
-  13: 'Le Porte-drapeau et les ponts qui s\u2019effondrent', 14: 'Mini-boss et tapis roulants', 15: 'Chaînes de portes et portes coulissantes',
-  16: 'Troisième héros', 20: 'Quatrième héros',
+  2: 'Caisses et tonneaux', 3: 'Premier boss : l\u2019ogre', 4: 'Première grille : une voie par rangée', 5: 'Portes vertes et prisonniers',
+  6: 'Bataille : épées, archers, boucliers', 7: 'Trois portes', 8: 'Premier duel', 9: 'Gobelins archers', 10: 'Armées rivales',
+  11: 'Chauves-souris et marteaux', 12: 'Battle royale et quatre portes', 13: 'Porte-étendards et ponts', 14: 'Trolls', 15: 'Brouillard', 18: 'Cinq portes',
 };
 const FEATURES = {
-  master:  { lvl: 1,  icon: '🧠', name: 'Maîtrise' }, labo: { lvl: 1, icon: '🧪', name: 'Labo' },
-  shop:    { lvl: 2,  icon: '🛒', name: 'Boutique' }, heroes: { lvl: 4, icon: '🎖', name: 'Héros' },
-  quests:  { lvl: 5,  icon: '📅', name: 'Quêtes' },   album:  { lvl: 5, icon: '🎨', name: 'Album' },
-  chests:  { lvl: 6,  icon: '🗝', name: 'Coffres' },  endless: { lvl: 8, icon: '♾', name: 'Infini' },
-  mp:      { lvl: 3,  icon: '👑', name: 'Battle royale' }, duel: { lvl: 3, icon: '🤺', name: 'Duel' },
-  barracks:{ lvl: 9,  icon: '🏰', name: 'Caserne' },  road:   { lvl: 10, icon: '🏁', name: 'Route' },
+  master: { lvl: 1,  icon: '🧠', name: 'Maîtrise' }, labo: { lvl: 1, icon: '🧪', name: 'Labo' },
+  shop: { lvl: 1,  icon: '🛒', name: 'Boutique' }, heroes: { lvl: 1, icon: '🎖', name: 'Héros' },
+  quests: { lvl: 1,  icon: '📅', name: 'Quêtes' },   album: { lvl: 1, icon: '🎨', name: 'Album' },
+  chests: { lvl: 1,  icon: '🗝', name: 'Coffres' },  endless: { lvl: 1, icon: '♾', name: 'Infini' },
+  mp: { lvl: 1,  icon: '👑', name: 'Battle royale' }, duel: { lvl: 1, icon: '🤺', name: 'Duel' },
+  barracks: { lvl: 1,  icon: '🏰', name: 'Caserne' },  road: { lvl: 1, icon: '🏁', name: 'Route' },
 };
 const INTRO = { // niveau d'apparition des éléments de partie
-  gate3: 7, gate4: 12, gate5: 18,
+  gate3: 7, gate4: 12, gate5: 18, classes: 6,
   crate: 2, xbarrel: 2, perk: 3, boss: 3, runner: 3, charge: 3, cage: 4, stat: 5, cbarrel: 5, saw: 5, mystery: 5,
   bomber: 6, cyclic: 6, bar: 6, power: 7, tank: 7, moving: 7, shield: 8, wall: 8, castle: 8, shooter: 9, lock: 9, pit: 9,
   rival: 10, flyer: 11, roller: 11, hammer: 11, tower: 12, flag: 13, bridge: 13, mini: 14, conv: 14, chain: 15, slider: 15,
@@ -124,7 +120,7 @@ function buzz(ms) { if (G.sim || !SAVE.vib) return; if (every('vib', 140)) { try
 const fmt = n => String(n).replace('.', ',');
 // compteur lisible : 1 250, puis 12,5 k
 const fmtN = n => n < 10000 ? Math.round(n).toLocaleString('fr-FR') : (Math.round(n / 100) / 10).toString().replace('.', ',') + ' k';
-const capN = () => typeof G !== 'undefined' && (G.run === 'master' || G.run === 'mp') ? 99999 : CONFIG.maxTroops;
+const capN = () => 99999;
 function dayStr(t) { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function dayNum(s) { const [y, m, d] = s.split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / 86400000); }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -194,19 +190,20 @@ const SFX = (() => {
     shoot(w) {
       if (!every('shot', w === 'minigun' || w === 'assault' ? 60 : 80)) return;
       if (w === 'laser') { tone(1800, .12, 'sawtooth', .035, 500); return; }
-      const c = shot[w]; noise(c[1], c[2], c[0]); if (w === 'rocket') tone(140, .3, 'sawtooth', .05, 60);
+      const c = shot[w]; noise(c[1] * .8, c[2] * .55, c[0] * 1.6 + Math.random() * 300); tone(900 + Math.random() * 120, .05, 'sine', .02, 500); if (w === 'rocket') tone(120, .3, 'triangle', .06, 60); // corde d'arc et sifflement
     },
-    good() { [523, 659, 784, 1046].forEach((f, i) => tone(f, .12, 'square', .06, null, i * .055)); },
-    bad() { [392, 311, 247].forEach((f, i) => tone(f, .16, 'sawtooth', .06, null, i * .08)); },
+    good() { const d = 1 + (Math.random() - .5) * .04; [523, 659, 784].forEach((f, i) => tone(f * d, .16, 'triangle', .08, null, i * .05)); tone(1046 * d, .22, 'sine', .05, null, .15); },
+    combo(n) { const f = 440 * Math.pow(2, Math.min(n, 14) / 12); tone(f, .14, 'triangle', .07); tone(f * 1.5, .12, 'triangle', .04, null, .06); },
+    bad() { [330, 262, 196].forEach((f, i) => tone(f, .18, 'triangle', .08, null, i * .07)); noise(.12, .05, 500); },
     boom(big) { if (!every('boom', 70)) return; noise(big ? .9 : .35, big ? .55 : .3, big ? 350 : 700); tone(big ? 70 : 110, big ? .7 : .3, 'sine', .3, 30); },
-    die() { if (!every('die', 50)) return; tone(260 + Math.random() * 160, .07, 'square', .04, 110); },
+    die() { if (!every('die', 50)) return; noise(.05, .05, 2600 + Math.random() * 1500); tone(1800 + Math.random() * 600, .05, 'sine', .015, 900); }, // choc de lames
     hit() { if (!every('hit', 45)) return; tone(180, .04, 'square', .03, 120); },
     coin() { if (!every('coin', 40)) return; tone(1320 + Math.random() * 200, .06, 'triangle', .05, 1900); },
     pick() { [660, 880, 1320].forEach((f, i) => tone(f, .1, 'triangle', .12, null, i * .05)); },
     step(i) { tone(400 + i * 70, .12, 'triangle', .12); },
     win() { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, .2, 'triangle', .13, null, i * .1)); },
     lose() { [440, 392, 349, 262].forEach((f, i) => tone(f, .28, 'triangle', .12, null, i * .15)); },
-    click() { tone(700, .05, 'square', .05); },
+    click() { tone(660, .05, 'triangle', .06); tone(990, .04, 'sine', .03, null, .02); },
     warn() { if (!every('warn', 250)) return; tone(220, .22, 'square', .05, 170); },
     evo() { [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, .16, 'sawtooth', .07, null, i * .07)); },
   };

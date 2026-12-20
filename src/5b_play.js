@@ -20,7 +20,7 @@ function updateEnemies(dt) {
       e.alive = false; burst(e.x, .7, e.d, 0xe3262f, 8, 4); if (e.lab) { e.lab.remove(); e.lab = null; } if (e.ring) { G.world.remove(e.ring); e.ring = null; }
       if (protectedNow() || useShield()) continue;
       if (e.T.blast) { explode(e.x, e.d, 1, 0, false, true); killSoldiers(G.units.filter(u => (u.wx - e.x) ** 2 + (u.wd - e.d) ** 2 < e.T.blast * e.T.blast).slice(0, Math.ceil(G.units.length * .3) + 2), 'bomber'); }
-      else killSoldiers(nearestUnits(e.x, e.d, Math.min(G.units.length, e.T.bite)), 'enemy');
+      else killSoldiers(nearestUnits(e.x, e.d, Math.min(G.units.length, randRound(e.T.bite * classLossMul(eCls(e.T), G.army) * defMul()))), 'enemy');
       G.shake = Math.max(G.shake, e.T.sc > 1.5 ? .45 : .12);
     } else if (rel < -6) { e.alive = false; if (e.lab) { e.lab.remove(); e.lab = null; } if (e.ring) { G.world.remove(e.ring); e.ring = null; } }
   }
@@ -56,7 +56,7 @@ function updateGroups(dt) {
   while (G.clashT <= 0 && g.alive && G.N > 0) {
     G.clashT += CONFIG.clashTick;
     const t = Math.min(Math.max(1, Math.ceil(Math.min(G.N, g.count) / 22)), G.N, g.count);
-    loseTroops(t); g.count -= t; onKill(t); g.lab.set(g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
+    loseTroops(Math.min(G.N, randRound(t * classLossMul(g.cls, G.army) * defMul()))); g.count -= t; onKill(t); g.lab.set(g.cls ? clsIc(g.cls) + ' ' + g.count : g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
     burst(G.x + (Math.random() - .5) * G.R, .6, (G.d + G.R * .5 + g.d - g.r) / 2, Math.random() < .5 ? 0xe3262f : 0x2f7bff, 3, 3); SFX.die();
     if (g.count <= 0) groupDead(g);
   }
@@ -143,7 +143,7 @@ function updateBoss(dt) {
   const t = G.time, ph2 = B.phase === 2;
   if (B.phase === 1 && B.hp < B.max * .5) { B.phase = 2; B.main.color.multiplyScalar(1.25); flash('#ff2020', .4); SFX.warn(); floatText('PHASE 2', B.x, 6, B.d - 2, 'bad'); G.shake = .6; }
   B.flash = Math.max(0, B.flash - dt); B.main.emissive.setHex(B.flash > 0 ? 0x772222 : ph2 ? 0x2a0000 : 0x000000);
-  if (B.type === 'helico') { B.x = Math.sin(t * .7) * 3.4; B.g.position.x = B.x; B.g.position.y = 5.5 + Math.sin(t * 2) * .3; B.g.userData.rotor.rotation.y += dt * 25; B.d = Math.max(G.d + 14, B.d - dt * 1.5); }
+  if (B.type === 'helico') { B.x = Math.sin(t * .7) * 3.4; B.g.position.x = B.x; B.g.position.y = 5.5 + Math.sin(t * 2) * .3; B.g.userData.rotor.wings.forEach(w => { w.rotation.z = w.userData.s * Math.sin(t * 6) * .45; }), B.g.userData.rotor.rotation.y += dt * 25; B.d = Math.max(G.d + 14, B.d - dt * 1.5); }
   else {
     if (B.d - G.d > G.R + 2.8) B.d -= (B.d - G.d > 15 ? 1.6 : .7) * dt * (ph2 ? 1.3 : 1);
     else { B.contactT -= dt; if (B.contactT <= 0) { B.contactT = .3; G.shake = .3; if (!protectedNow() && !useShield()) killSoldiers(nearestUnits(G.x, G.d + G.R, 3), 'boss'); } }
@@ -267,21 +267,21 @@ function finishLevel(win) {
     if (score > SAVE.endless.best) { SAVE.endless.best = score; extra = 'Nouveau record !'; }
     SAVE.endless.top = (SAVE.endless.top || []).concat({ s: score, m: Math.floor(G.d), d: today() }).sort((a, b) => b.s - a.s).slice(0, 10); xp = 8; AN.ev('endless_end', { score });
   } else if (win) {
-    coins = Math.round((10 + 5 * G.L + G.kills * .05 + G.bonus.start * .08) * G.bonus.mult * inc) + G.runCoins; xp = 10;
-    if (G.run === 'level') {
-      SAVE.level = G.L + 1; SAVE.wins++; SAVE.fails = { level: 0, count: 0 };
-      if (SAVE.level >= FEATURES.chests.lvl && (Math.random() < CONFIG.keyChance || (G.bonus.castle))) { SAVE.keys++; key = true; }
+    const bn = G.bonus || { start: G.N, mult: 1 }; coins = Math.round((10 + 5 * G.L + G.kills * .05 + bn.start * .08) * bn.mult * inc) + G.runCoins; xp = 10;
+    if (G.run === 'level' || G.run === 'army') {
+      G.stars = campWin(G.L, G.run === 'army' ? campStars('battle', G.battleKeep || 0) : campStars('choices', G.ch));
+      if (SAVE.level >= FEATURES.chests.lvl && (Math.random() < CONFIG.keyChance || (G.bonus && G.bonus.castle))) { SAVE.keys++; key = true; }
       AN.ev('level_done', { L: G.L, t: Math.round(G.time) });
     } else if (G.run === 'challenge' && SAVE.challenge.date !== today()) { SAVE.challenge = { date: today(), done: true }; coins += 150; SAVE.keys++; key = true; xp += 25; extra = 'Défi du jour réussi !'; }
     Missions.ev('win'); if (G.weapon === 'rocket') Missions.ev('winRocket');
     SFX.win();
   } else {
     coins = Math.round((4 + 2 * G.L + G.kills * .03) * inc) + Math.round(G.runCoins * .5); xp = 3;
-    if (G.run === 'level') { if (SAVE.fails.level === G.L) SAVE.fails.count++; else SAVE.fails = { level: G.L, count: 1 }; AN.ev('level_fail', { L: G.L, at: Math.round(G.d / G.endD * 100), cause: G.deathCause }); }
+    if (G.run === 'level' || G.run === 'army') { if (SAVE.fails.level === G.L) SAVE.fails.count++; else SAVE.fails = { level: G.L, count: 1 }; AN.ev('level_fail', { L: G.L, at: Math.round(G.d / G.endD * 100), cause: G.deathCause }); }
     SFX.lose(); flash('#ff2020', .45); buzz(200);
   }
   SAVE.coins += coins; Road.addXp(xp); Store.save(SAVE);
-  G.result = { win, coins, key, extra, near: win ? '' : nearMissText() };
+  G.result = { win, coins, key, extra, near: win ? '' : nearMissText(), stars: win ? G.stars : 0, err: G.ch ? errText(G.ch.err) : '', prec: G.ch && G.ch.n ? G.ch.ok / G.ch.n : null, sansFaute: G.ch && G.ch.sansFaute, miss: Duel.bt && Duel.bt.miss ? missTxt(Duel.bt.miss) : '' };
   if (G.sim) return;
   setTimeout(() => showEnd(), win ? 200 : 650);
 }
@@ -308,7 +308,7 @@ function updateRun(dt) {
   }
   if (G.mode === 'run') {
     const spd = CONFIG.speed * ((G.pw.speed || 0) > 0 ? 1.45 : 1) * (G.run === 'endless' ? 1 + Math.min(.8, G.d / 2500) : 1);
-    if (!G.clash && !G.bossHold) G.d += spd * dt;
+    if (!G.clash && !G.bossHold) G.d += spd * comboSpeed() * dt;
     spawnAhead();
     const w = W(); let iv = w.interval;
     if (w.spin) { G.spin = Math.min(1, G.spin + dt / w.spin); iv = lerp(w.interval, w.minInterval, G.spin); }
@@ -323,6 +323,7 @@ function updateRun(dt) {
     }
     if (G.P.recruit > 0) { G.recT += dt * G.P.recruit; while (G.recT >= 2) { G.recT -= 2; addTroops(1); } }
     if (G.run === 'mp' || G.run === 'duel') { MP.update(dt); Duel.update(dt); if (G.mode === 'run' && G.d >= G.endD) startBonus(); }
+    else if (G.run === 'army') { Duel.update(dt); if (G.mode === 'run' && G.d >= G.endD) Duel.battle(G.foe); }
     updateEnemies(dt); updateGroups(dt); updateRivals(dt); updateObstacles(dt); updateBoss(dt); updateBossFx(dt); updateEBullets(dt); updateStrikes(dt);
     if (G.N <= 0 && G.mode === 'run') { G.N = 0; finishLevel(false); }
   } else if (G.mode === 'bonus') { updateBoss(dt); updateBonus(dt); updateStrikes(dt); }

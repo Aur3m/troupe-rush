@@ -10,7 +10,7 @@ const MP = {
   lvl() { const lg = LEAGUES.indexOf(this.league()); return Math.max(4, Math.min(SAVE.level, 6 + lg * 3)); },
   init() {
     const lg = LEAGUES.indexOf(this.league()), names = MP_NAMES.slice().sort(() => Math.random() - .5);
-    this.bots = [0xffb020, 0x22c08a, 0xd04dff].map((col, i) => ({ name: names[i], p: clamp(.5 + lg * .09 + (Math.random() - .5) * .16, .42, .97), N: G.N, alive: true, col, out: 0, bouc: 0, assa: 0, tir: 0 })); Duel.units();
+    this.bots = [0xffb020, 0x22c08a, 0xd04dff].map((col, i) => ({ name: names[i], p: clamp(.5 + lg * .09 + (Math.random() - .5) * .16, .42, .97), N: G.N, alive: true, col, out: 0, army: newArmy(G.N) })); Duel.units();
     this.pi = 0; this.out = 0; this.meCp = 0; ENV.props.visible = false;
     this.side = [-10.5, 10.5].map(x => { const m = new THREE.Mesh(bx(7, .1, 300), mat(0x77808c)); m.position.set(x, -.04, 0); G.world.add(m); return m; });
     this.labs = this.bots.slice(0, 2).map(b => new Label('pill', b.name));
@@ -26,7 +26,7 @@ const MP = {
   },
   racers() { // coureurs encore en course, du premier au dernier (à égalité, le joueur passe devant)
     const r = this.bots.filter(b => b.alive); if (G.N > 0 && G.mode !== 'end') r.push(Duel.me());
-    return r.sort((a, b) => armyVal(b) - armyVal(a) || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+    return r.sort((a, b) => b.N - a.N || (b.me ? 1 : 0) - (a.me ? 1 : 0));
   },
   ahead(src) { // cible d'une porte ⚔ : le coureur juste devant, ou le 2e si on est 1er
     const r = this.racers(), i = r.findIndex(x => src === 'player' ? x.me : x === src);
@@ -45,7 +45,7 @@ const MP = {
   others(who) { return [{ me: true, N: G.N }].concat(this.bots).filter(x => x !== who && (x.me ? G.N > 0 : x.alive)); },
   value(o, N, b) {
     if (o.op === 'atk' || o.op === 'steal') { const t = this.ahead(b); return N + (t ? t.N * o.v / 100 * (o.op === 'steal' ? 1.2 : .8) : 0); }
-    if (o.op === 'buy') return Duel.value(o, N, b);
+    if (o.op === 'conv' || (o.op === '+' && o.cls)) return Duel.value(o, N, b);
     return Math.max(.1, sideValue(o, N));
   },
   apply(it) {
@@ -61,17 +61,20 @@ const MP = {
           else if (o.op === 'steal') this.steal(b, o.v);
           else if (o.op === 'lock') b.N = b.N >= o.req ? Math.min(capN(), b.N * 2) : Math.round(b.N * .65);
           else if (o.op === 'stat') b.N += 4;
-          else if (o.op === 'buy') Duel.buy(b, o.u, o.q);
+          else if (o.op === 'conv') { const t = Math.min(o.v, b.army[o.from]); b.army[o.from] -= t; b.army[o.to] += t; }
+          else if (o.op === '+' && o.cls) { b.N += o.v; b.army[o.cls] += o.v; }
+          else if (o.op === 'x' || o.op === '/') { b.N = applyOp(b.N, o, capN()); scaleArmy(b.army, b.N); }
           else { const nb = applyOp(b.N, o.mystery ? { op: '+', v: 10 } : o, capN()); b.N = G.run === 'mp' && nb > b.N ? Math.round(b.N + (nb - b.N) * (.82 + .18 * b.p)) : nb; } // en Battle royale, les bots profitent un peu moins des bonnes portes
           break;
         }
-        case 'group': b.N -= Math.round((it.count || 0) * (1.15 - b.p * .6)); break;
+        case 'group': b.N -= Math.round((it.count || 0) * (1.15 - b.p * .6) * classLossMul(it.cls, b.army)); break;
         case 'wave': b.N -= Math.round(b.N * (.12 - b.p * .08) + 2); break;
         case 'cage': b.N += Math.round(it.n * b.p); break;
         case 'cbarrel': if (it.c.k === 'troops') b.N += Math.round(it.c.n * b.p); break;
         case 'saw': case 'bar': case 'wall': case 'pit': case 'roller': case 'hammer': case 'bridge': case 'slider': b.N -= Math.round(b.N * (1 - b.p) * .35); break;
       }
-      b.N = Math.min(capN(), b.N); if (b.N <= 0) { b.N = 0; b.alive = false; b.out = ++this.out; }
+      b.N = Math.max(0, Math.min(capN(), b.N)); const s0 = armyN(b.army); if (b.N > s0) b.army.sw += b.N - s0; else if (b.N < s0) loseArmy(b.army, s0 - b.N);
+      if (b.N <= 0) { b.N = 0; b.alive = false; b.out = ++this.out; }
     }
   },
   steal(src, v) { // vole une part des soldats du rival juste devant
@@ -100,29 +103,30 @@ const MP = {
     this.bots.slice(0, 2).forEach((b, k) => {
       const x = k ? 10.5 : -10.5, d = G.d + 14, m = b.alive ? Math.min(b.N, 50) : 0, sp = .3; tmpC.setHex(b.col);
       for (let i = 0; i < m && n < 200; i++) { const r = sp * Math.sqrt(i + .4), a = i * 2.39996; setInst(mpIM, n, x + Math.cos(a) * r, Math.abs(Math.sin(G.time * 13 + i)) * .1, -(d + Math.sin(a) * r), 0, 1); mpIM.setColorAt(n++, tmpC); }
-      this.labs[k].set(b.alive ? b.name + ' ' + fmtN(armyVal(b)) : b.name + ' ✖'); this.labs[k].place(x, 1.8, d, 1);
+      this.labs[k].set(b.alive ? b.name + ' ' + fmtN(b.N) : b.name + ' ✖'); this.labs[k].place(x, 1.8, d, 1);
     });
     mpIM.count = n; mpIM.instanceMatrix.needsUpdate = true; mpIM.instanceColor.needsUpdate = true;
     if (every('mpb', 200)) {
       const r = this.racers(), out = this.bots.filter(b => !b.alive), cp = this.cps && G.run === 'mp' ? this.cps[this.ci] : null;
       const head = G.run !== 'mp' ? '' : cp ? `<div class="warn">⚠ Élimination dans ${Math.max(0, Math.ceil(cp - G.d))} m</div>` : '<div class="warn">🏁 Finale à ' + r.length + '</div>';
-      $('mpBoard').innerHTML = head + r.map((x, i) => `<div class="${x.me ? 'me' : ''}${cp && i === r.length - 1 && r.length > 4 - this.ci - 1 ? ' last' : ''}">${i + 1}. ${x.name} <b>${fmtN(armyVal(x))}</b>${UCL.map(k => x[k] ? ' ' + UNITS[k].icon + x[k] : '').join('')}</div>`).join('') + out.map(b => `<div class="out">${b.name} ✖</div>`).join('');
+      $('mpBoard').innerHTML = head + r.map((x, i) => `<div class="${x.me ? 'me' : ''}${cp && i === r.length - 1 && r.length > 4 - this.ci - 1 ? ' last' : ''}">${i + 1}. ${x.name} <b>${fmtN(x.N)}</b></div>`).join('') + out.map(b => `<div class="out">${b.name} ✖</div>`).join('');
       const t = this.ahead('player'); for (const g of G.gates) for (const s of g.sides) if (s.o.op === 'atk' && s.lab) s.lab.set(t ? '⚔ −' + s.o.v + ' %\nà ' + t.name : opText(s.o)); else if (s.o.op === 'steal' && s.lab) s.lab.set(t ? '🧲 Vole ' + Math.max(1, Math.round(t.N * s.o.v / 100)) + '\nà ' + t.name : opText(s.o));
     }
   },
   finish(win, opp) { // opp : rival de la finale (combat final), sinon classement à la valeur d'armée
     if (G.mode === 'end') return; G.mode = 'end'; let alive;
     if (opp) { const m = { me: true, name: 'Toi', N: win ? G.N : 0, txt: win ? null : '✖ finale' }, o = { name: opp.name, N: win ? 0 : opp.N, txt: win ? '✖ finale' : null }; alive = win ? [m, o] : [o, m]; }
-    else { alive = this.bots.filter(b => b.alive).map(b => ({ name: b.name, N: armyVal(b) })); if (win) alive.push({ me: true, name: 'Toi', N: armyVal(Duel.me()) }); alive.sort((a, b) => b.N - a.N || (b.me ? 1 : 0) - (a.me ? 1 : 0)); }
+    else { alive = this.bots.filter(b => b.alive).map(b => ({ name: b.name, N: b.N })); if (win) alive.push({ me: true, name: 'Toi', N: G.N }); alive.sort((a, b) => b.N - a.N || (b.me ? 1 : 0) - (a.me ? 1 : 0)); }
     const gone = this.bots.filter(b => !b.alive).map(b => ({ name: b.name, out: b.out, txt: b.cp ? '✖ point ' + b.cp : '✖' }));
     if (!win && !opp) gone.push({ me: true, name: 'Toi', out: ++this.out, txt: this.meCp ? '✖ point ' + this.meCp : '✖' });
     const rows = alive.concat(gone.sort((a, b) => b.out - a.out));
     const rank = rows.findIndex(r => r.me) + 1, lg = LEAGUES.indexOf(this.league()), delta = [30, 12, -6, -14][rank - 1];
     const coins = Math.round([220, 140, 80, 40][rank - 1] * (1 + lg * .25) * (1 + SAVE.up.income * .15)) + G.runCoins;
-    SAVE.mp.tr = Math.max(0, SAVE.mp.tr + delta); SAVE.mp.played++; if (rank === 1) SAVE.mp.wins++;
+    if (!G.camp) SAVE.mp.tr = Math.max(0, SAVE.mp.tr + delta); SAVE.mp.played++; if (rank === 1) SAVE.mp.wins++;
     SAVE.coins += coins; Road.addXp(rank <= 2 ? 10 : 4); if (rank === 1) Missions.ev('win'); Store.save(SAVE);
     AN.ev('mp_end', { rank }); if (rank === 1) SFX.win(); else SFX.lose();
-    G.result = { win: rank === 1, coins, mp: { rank, rows, delta, sum: opp ? Duel.summary() : '' } };
+    if (G.camp && rank <= 2) G.stars = campWin(G.camp, campStars('rank', rank));
+    G.result = { win: G.camp ? rank <= 2 : rank === 1, coins, stars: G.camp && rank <= 2 ? G.stars : 0, camp: G.camp, mp: { rank, rows, delta, sum: opp ? Duel.summary() : '' } };
     if (!G.sim) { $('mpBoard').classList.add('hide'); $('army').classList.add('hide'); setTimeout(showEnd, 300); }
   },
 };

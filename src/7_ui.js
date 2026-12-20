@@ -1,37 +1,41 @@
 /* ================= Affichage des entités ================= */
 function renderEntities(dt) {
   const k = Math.min(1, dt * 10), moving = (G.mode === 'run' && !G.clash && !G.bossHold) || G.mode === 'bonus', rage = G.hero.rage > 0;
-  G.units.forEach((u, i) => {
+  const cix = { sw: 0, ar: 0, sh: 0 };
+  G.units.forEach(u => {
     u.x += (u.tx - u.x) * k; u.z += (u.tz - u.z) * k; u.s += (1 - u.s) * Math.min(1, dt * 7);
     u.wx = G.x + u.x * G.sq; u.wd = G.d + u.z;
     if (G.sim) return;
-    setInst(soldierIM, i, u.wx, G.y + (moving ? Math.abs(Math.sin(G.time * 13 + u.ph)) * .1 : 0), -u.wd, 0, u.s * US[u.k]);
-    const c = UCOL[u.k]; tmpC.setRGB(c[0] * (rage ? 1.6 : 1), c[1] * (rage ? .6 : 1), c[2] * (rage ? .6 : 1)); soldierIM.setColorAt(i, tmpC);
+    const im = CLS_IM.me[u.c], i = cix[u.c]++; if (i >= MAXU) return;
+    setInst(im, i, u.wx, G.y + (moving ? Math.abs(Math.sin(G.time * 13 + u.ph)) * .1 : 0), -u.wd, 0, u.s * US[u.k]);
+    const c = UCOL[u.k]; tmpC.setRGB(c[0] * (rage ? 1.6 : 1), c[1] * (rage ? .6 : 1), c[2] * (rage ? .6 : 1)); im.setColorAt(i, tmpC);
   });
   if (G.sim) return;
-  soldierIM.count = G.units.length; soldierIM.instanceMatrix.needsUpdate = true; soldierIM.instanceColor.needsUpdate = true;
+  soldierIM.count = 0;
+  for (const c of CLS) { const im = CLS_IM.me[c]; im.count = Math.min(MAXU, cix[c]); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+  if (G.mode !== 'battle') for (const c of CLS) CLS_IM.op[c].count = 0;
   if (heroMesh) { heroMesh.visible = G.N > 0 && G.mode !== 'end'; heroMesh.position.set(G.x, G.y + (moving ? Math.abs(Math.sin(G.time * 11)) * .12 : 0), -(G.d + G.R * .9 + .7)); }
   blob.position.set(G.x, G.y + .02, -G.d); blob.scale.set(G.R * 1.1 * G.sq + .2, G.R * 1.1 + .2, 1); blob.visible = G.N > 0;
   shieldMesh.visible = G.N > 0 && (G.P && G.P.shield > 0 || protectedNow());
   if (shieldMesh.visible) { shieldMesh.position.set(G.x, G.y + .5, -G.d); shieldMesh.scale.set(G.R + .5, (G.R + .5) * .7, G.R + .5); shieldMesh.material.opacity = .14 + .06 * Math.sin(G.time * 5); }
-  let ei = 0, di = 0, si = 0, fi = 0;
+  let ei = 0, di = 0, si = 0, fi = 0; const emc = { sw: 0, ar: 0, sh: 0 };
   for (const e of G.enemies) {
     if (!e.alive || e.d - G.d > 85) continue;
     const bob = e.moving ? Math.abs(Math.sin(G.time * 12 + e.ph)) * .12 : 0, f = e.flash > 0 ? 2.4 : 1;
     if (e.T.fly) { if (di < 80) { setInst(droneIM, di, e.x, 2.4 + Math.sin(G.time * 4 + e.ph) * .2, -e.d, G.time * 3, 1); tmpC.setRGB(f, f, f); droneIM.setColorAt(di++, tmpC); } continue; }
     if (ei >= MAXE) continue;
-    setInst(enemyIM, ei, e.x, bob, -e.d, Math.PI, e.T.sc); const c = e.T.col; tmpC.setRGB(c[0] * f, c[1] * f, c[2] * f); enemyIM.setColorAt(ei++, tmpC);
+    { const ec = eCls(e.T), im = ENEMY_IM[ec], k = emc[ec]++; if (k < 320) { setInst(im, k, e.x, bob, -e.d, Math.PI, e.T.sc); const c = e.T.col; tmpC.setRGB(c[0] * f, c[1] * f, c[2] * f); im.setColorAt(k, tmpC); } ei++; }
     if (e.shieldHp > 0 && si < 120) setInst(shieldIM, si++, e.x, bob, -e.d, Math.PI, e.T.sc);
     if (e.T.aura && fi < 40) setInst(flagIM, fi++, e.x, bob, -e.d, Math.PI, e.T.sc);
   }
-  const crowd = (x, d, count, cap) => {
-    const m = Math.min(count, cap), sp = .3 * (count > cap ? Math.min(1.5, Math.pow(count / cap, .2)) : 1); tmpC.setRGB(1, 1, 1);
-    for (let i = 0; i < m && ei < MAXE; i++) { const r = sp * Math.sqrt(i + .4), a = i * 2.39996; setInst(enemyIM, ei, x + Math.cos(a) * r, Math.abs(Math.sin(G.time * 5 + i)) * .05, -(d + Math.sin(a) * r), Math.PI, 1); enemyIM.setColorAt(ei++, tmpC); }
+  const crowd = (x, d, count, cap, cls) => {
+    const m = Math.min(count, cap), sp = .3 * (count > cap ? Math.min(1.5, Math.pow(count / cap, .2)) : 1); tmpC.setRGB(1, 1, 1); const im = ENEMY_IM[cls || 'sw'];
+    for (let i = 0; i < m && emc[cls || 'sw'] < 320; i++) { const r = sp * Math.sqrt(i + .4), a = i * 2.39996, k = emc[cls || 'sw']++; setInst(im, k, x + Math.cos(a) * r, Math.abs(Math.sin(G.time * 5 + i)) * .05, -(d + Math.sin(a) * r), Math.PI, 1); im.setColorAt(k, tmpC); }
     return sp * Math.sqrt(m + .4) + .3;
   };
-  for (const g of G.groups) { if (!g.alive || g.count <= 0) continue; if (g.d - G.d < 85) crowd(g.final ? 0 : g.x, g.d, g.count, g.final ? 90 : 60); }
+  for (const g of G.groups) { if (!g.alive || g.count <= 0) continue; if (g.d - G.d < 85) crowd(g.final ? 0 : g.x, g.d, g.count, g.final ? 90 : 60, g.cls); }
   for (const r of G.rivals) if (!r.dead) crowd(10.5, r.rd, r.count, 40);
-  enemyIM.count = ei; droneIM.count = di; shieldIM.count = si; flagIM.count = fi;
+  enemyIM.count = 0; for (const c of CLS) { ENEMY_IM[c].count = Math.min(320, emc[c]); ENEMY_IM[c].instanceMatrix.needsUpdate = true; ENEMY_IM[c].instanceColor.needsUpdate = true; } droneIM.count = di; shieldIM.count = si; flagIM.count = fi;
   for (const im of [enemyIM, droneIM, shieldIM, flagIM]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   let ci = 0; for (const c of G.coins) { if (!c.alive || ci >= MAXC || c.d - G.d > 70) continue; setInst(coinIM, ci++, c.x, .7 + Math.sin(G.time * 4 + c.ph) * .1, -c.d, G.time * 4 + c.ph, 1); }
   coinIM.count = ci; coinIM.instanceMatrix.needsUpdate = true;
@@ -52,9 +56,9 @@ function updateCamera(dt) {
   camera.lookAt(G.camX * .7, G.y + .5 + (G.camLift || 0) * .6, -(G.d + 10));
 }
 function updateLabels() {
-  for (const g of G.gates) for (const s of g.sides) if (!s.dead) s.lab.place(s.x, 3.7, g.d, 1);
+  const fog = fogOn(); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if (fog && g.d - G.d > 26) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
   for (const c of G.crates) if (c.alive) { c.lab.set(c.name + '\n' + Math.max(1, Math.ceil(c.hp))); c.lab.place(c.x, 2.3, c.d, 1); }
-  for (const c of G.cages) if (c.alive) { c.lab.set('Otages +' + c.n + '\n' + Math.max(1, Math.ceil(c.hp))); c.lab.place(c.x, 2.9, c.d, 1); }
+  for (const c of G.cages) if (c.alive) { c.lab.set('Prisonniers +' + c.n + '\n' + Math.max(1, Math.ceil(c.hp))); c.lab.place(c.x, 2.9, c.d, 1); }
   for (const c of G.cbarrels) if (c.alive) { c.lab.set(c.txt + '\n' + Math.max(1, Math.ceil(c.hp))); c.lab.place(c.x, 1.9, c.d, 1); }
   for (const p of G.powers) if (p.alive) p.lab.place(p.x, 2.2, p.d, 1);
   for (const g of G.groups) if (g.alive && g.count > 0) g.lab.place(g.x, 1.6 + g.r * .15, g.d, 1); else if (g.alive) g.lab.hide();
@@ -113,7 +117,7 @@ function startLevel(L, run) {
   AN.ev('level_start', { L, run: G.run });
 }
 function openPanel(f, sub) {
-  const body = $('pBody'); body.innerHTML = ''; $('pTitle').textContent = FEATURES[f] ? FEATURES[f].icon + ' ' + FEATURES[f].name : '';
+  const body = $('pBody'); body.innerHTML = ''; $('pTitle').innerHTML = FEATURES[f] ? ic(FEATURES[f].ic || 'star') + ' ' + FEATURES[f].name : '';
   const card = (ic, title, desc, right, cls, onclick) => { const c = document.createElement('button'); c.className = 'card ' + (cls || ''); c.innerHTML = `<span class="ic">${ic}</span><span><b>${title}</b><small>${desc}</small></span><span class="lv">${right || ''}</span>`; if (onclick) c.onclick = onclick; return c; };
   const cards = () => { const d = document.createElement('div'); d.className = 'cards'; body.appendChild(d); return d; };
   const coinsTag = () => { const t = document.createElement('div'); t.className = 'coinTag'; t.textContent = SAVE.coins; body.appendChild(t); };
@@ -122,7 +126,7 @@ function openPanel(f, sub) {
     coinsTag(); const tabs = document.createElement('div'); tabs.className = 'tabs'; body.appendChild(tabs); sub = sub || 'up';
     for (const [id, n] of [['up', 'Améliorations'], ['arm', 'Armurerie'], ['prem', 'Premium']]) { const t = document.createElement('button'); t.className = 'tab' + (sub === id ? ' on' : ''); t.textContent = n; t.onclick = () => openPanel('shop', id); tabs.appendChild(t); }
     const box = cards();
-    if (sub === 'up') for (const k in CONFIG.upgrades) { const u = CONFIG.upgrades[k], c = upCost(k), ok = SAVE.coins >= c; box.appendChild(card(u.icon, u.name, u.desc, `Niv. ${SAVE.up[k]}<span class="pr">● ${c}</span>`, ok ? '' : 'no', () => { if (SAVE.coins < c) { SFX.bad(); return; } SAVE.coins -= c; SAVE.up[k]++; Store.save(SAVE); SFX.pick(); if (k === 'start') { G.N = CONFIG.startTroops + SAVE.up.start * 5; syncCrowd(true); } re(); })); }
+    if (sub === 'up') for (const k in CONFIG.upgrades) { const u = CONFIG.upgrades[k], c = upCost(k), ok = SAVE.coins >= c; box.appendChild(card(ic(u.ic), u.name, u.desc, `Niv. ${SAVE.up[k]}<span class="pr">● ${c}</span>`, ok ? '' : 'no', () => { if (SAVE.coins < c) { SFX.bad(); return; } SAVE.coins -= c; SAVE.up[k]++; Store.save(SAVE); SFX.pick(); if (k === 'start') { G.N = CONFIG.startTroops + SAVE.up.start * 5; syncCrowd(true); } re(); })); }
     if (sub === 'arm') for (const w in CONFIG.weapons) {
       const W_ = CONFIG.weapons[w], lv = SAVE.weapons[w] || 0, eq = SAVE.equip === w, cost = weaponCost(w);
       if (SAVE.level < W_.unlock) { box.appendChild(card(W_.icon, W_.name, 'Disponible au niveau ' + W_.unlock, '🔒', 'no')); continue; }
@@ -215,7 +219,7 @@ function showEnd() {
   $('eTitle').textContent = mp ? ['1er !', '2e', '3e', '4e'][mp.rank - 1] : end ? 'Fin de course' : win ? 'Victoire !' : 'Défaite';
   $('eNear').textContent = r.near || r.extra || '';
   const mult = win && G.bonus ? fmt(G.bonus.mult) : null;
-  $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
+  $('eStats').innerHTML = (end ? `Score <b>${G.score}</b> · record <b>${SAVE.endless.best}</b><br>` : win && G.bonus ? `Multiplicateur <b>×${mult}</b><br>` : '') + `Ennemis éliminés <b>${G.kills}</b><br>Pièces <b>+${r.coins}</b>` + (r.key ? '<br>🗝 Clé trouvée !' : '');
   if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum + '<br>' : '') + mp.rows.map((x, i) => `${i + 1}. ${x.me ? '<b>Toi</b>' : x.name} : ${x.txt || fmtN(x.N)}`).join('<br>') + `<br>Trophées <b>${mp.delta > 0 ? '+' : ''}${mp.delta}</b> (${SAVE.mp.tr} · ${MP.league()[2]} ${MP.league()[1]})<br>Pièces <b>+${r.coins}</b>`;
   if (du) { $('eTitle').textContent = win ? 'Duel gagné !' : 'Duel perdu'; $('eNear').textContent = win ? du.name + ' est battu' : du.name + ' t\u2019a battu'; $('eStats').innerHTML = (du.sum ? du.sum + '<br>' : '') + `Pièces <b>+${r.coins}</b><br>Trophées ${win ? '+25' : '−10'} (${SAVE.mp.tr})`; }
   if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Nouveau record !' : ''; $('eStats').innerHTML = ms.quiz ? `Bonnes réponses <b>${ms.quiz[0]} / ${ms.quiz[1]}</b><br>Soldats <b>${fmtN(G.N)}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : '') : `Toi <b>${fmtN(G.N)}</b> · optimal <b>${fmtN(ms.opt)}</b> (${Math.round(ms.pct * 100)} %)<br>Un joueur glouton aurait fait ${fmtN(ms.greedy)}<br>Série parfaite max <b>${Master.maxStreak}</b>` + (r.coins ? `<br>Pièces <b>+${r.coins}</b>` : ''); }
@@ -226,7 +230,7 @@ function showEnd() {
   $('bRevive').classList.toggle('hide', !(ad && !win && !G.revived && !mp && !ms && !du));
   $('bTriple').classList.toggle('hide', !(ad && (win || end) && !r.tripled && r.coins > 0));
   $('bKey').classList.toggle('hide', !(ad && win && !ms && !du && !mp && unlocked('chests') && !r.keyAd));
-  $('hud').classList.add('hide'); showScreen('end');
+  $('hud').classList.add('hide'); showScreen('end'); decorateEnd(r);
 }
 function pauseGame() { if (G.mode !== 'run' && G.mode !== 'bonus') return; G.prevMode = G.mode; G.mode = 'pause'; showScreen('pause'); AN.flush(); }
 function resumeGame() { if (G.mode !== 'pause') return; G.mode = G.prevMode || 'run'; hideScreens(); }
@@ -242,9 +246,11 @@ $('skill').onclick = e => { e.stopPropagation(); useSkill(); };
 $('bReroll').onclick = () => Platform.showRewarded(() => { dealPerks(); $('bReroll').classList.add('hide'); });
 $('bNext').onclick = () => {
   SFX.click(); const r = G.result;
+  if (r && r.camp) return Platform.showMidgame(() => playCampaign(r.win ? SAVE.level : r.camp));
+  if (G.run === 'army') return playCampaign(r && r.win ? SAVE.level : G.L);
   if (G.run === 'master') return startMaster(r && r.win && !Master.opt.labo && !Master.opt.daily && !Master.opt.cg ? { L: G.L + 1 } : Master.opt);
   if (G.run === 'endless' || G.run === 'mp' || G.run === 'duel') return startLevel(G.run === 'endless' ? G.L : MP.lvl(), G.run);
-  if (r && r.win && G.run === 'level') return Platform.showMidgame(() => startLevel(SAVE.level));
+  if (r && r.win && G.run === 'level') return Platform.showMidgame(() => playCampaign(SAVE.level));
   if (r && r.win) return goMenu();
   startLevel(G.L, G.run);
 };
@@ -257,6 +263,7 @@ $('mute').onclick = () => { SFX.init(); SAVE.muted = !SAVE.muted; Store.save(SAV
 /* ================= Contrôles ================= */
 let drag = null;
 wrap.addEventListener('pointerdown', e => {
+  if (G.mode === 'battle') { G.tapFast = 1; return; }
   if (e.target.closest('button') || e.target.closest('#debug')) return;
   SFX.init(); drag = { x: e.clientX, tx: G.tx, id: e.pointerId };
   if (G.mode === 'run' && !G.dragged) { G.dragged = true; $('hand').classList.add('hide'); }

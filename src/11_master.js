@@ -7,7 +7,7 @@ const MECHS = { fog: 'Visibilité limitée (3 rangées)', feedback: 'Retour «\u
 const LANES = [-4, 0, 4], ROWGAP = 28;
 const Master = {
   opt: {}, rows: [], objs: [], ri: 0, lane: -1, streak: 0, maxStreak: 0, best: 0, qShown: null,
-  mechsFor(L) { const m = { feedback: 1 }; if (L >= 2) m.streak = 1; if (L >= 3) m.fog = 1; if (L >= 4) m.walls = 1; if (L >= 5) m.quiz = 1; return m; },
+  mechsFor(L) { const m = { feedback: 1 }; if (L >= 2) m.streak = 1; if (L >= 3) m.fog = 1; if (L >= 5) m.quiz = 1; return m; },
   applyRow(row, l, N) {
     if (row.t === 'wall') return N >= row.req ? N : Math.ceil(N / 2);
     if (row.t === 'quiz' && row.ops) return applyOp(N, row.ops[l], 99999);
@@ -144,7 +144,8 @@ const Master = {
     if (this.ghost) { scene.remove(this.ghost); this.ghost = null; }
     const coins = this.opt.labo ? 0 : Math.round(20 + 60 * pct * pct + 5 * this.maxStreak); SAVE.coins += coins; Store.save(SAVE);
     AN.ev('master_end', { L: this.opt.L, pct: Math.round(pct * 100), labo: !!this.opt.labo });
-    G.result = { win: grade !== 'C', coins, master: { pct, grade, opt, greedy: this.opt.greedyN, rec, quiz: pure ? [this.qRight, this.qTot] : null } };
+    if (this.opt.camp) G.stars = campWin(this.opt.camp, campStars('pct', pct));
+    G.result = { win: this.opt.camp ? true : grade !== 'C', coins, stars: this.opt.camp ? G.stars : 0, camp: this.opt.camp, master: { pct, grade, opt, greedy: this.opt.greedyN, rec, quiz: pure ? [this.qRight, this.qTot] : null } };
     if (!G.sim) { $('quiz').classList.add('hide'); setTimeout(showEnd, 300); }
   },
 };

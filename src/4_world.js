@@ -29,7 +29,7 @@ function newRunState() {
   G.P = { dmg: (1 + SAVE.up.dmg * .1) * (1 + hl * .03) * (G.plan && G.plan.mod === 'noWeapons' ? 1.25 : 1), rate: 1 + SAVE.up.rate * .08, pierce: 0, recruit: 0, shield: 0, range: 1, list: [], ids: [] };
   let n0 = CONFIG.startTroops + SAVE.up.start * 5;
   if (G.run === 'level' && SAVE.fails.level === G.L) n0 = Math.round(n0 * (SAVE.fails.count >= 3 ? 1.3 : SAVE.fails.count >= 2 ? 1.15 : 1));
-  G.N = n0; G.peakN = n0; G.units = []; syncCrowd(false); for (const u of G.units) { u.x = u.tx; u.z = u.tz; }
+  G.N = n0; G.peakN = n0; G.units = []; G.army = newArmy(n0); G.armyScale = 0; G.addCls = null; syncCrowd(false); for (const u of G.units) { u.x = u.tx; u.z = u.tz; }
   soldierIM.geometry = soldierGeo[G.weapon]; G.Wc = null; bulletMat.color.setHex(bulletColor());
 }
 function buildLevel(L, run, opt) {
@@ -41,12 +41,14 @@ function buildLevel(L, run, opt) {
   else if (G.run === 'master') plan = Master.plan(Master.opt);
   else if (G.run === 'duel') plan = genLevel(L, { seed: (Math.random() * 1e9) | 0, mod: 'duel' });
   else if (G.run === 'mp') plan = genLevel(L, { seed: (Math.random() * 1e9) | 0, mod: 'mp' });
+  else if (G.run === 'army') plan = genLevel(L, { seed: L * 7919 + 3, mod: 'army' });
   else plan = genLevel(L);
   G.plan = plan; G.pi = 0; G.endD = plan.endD;
   buildEnv(plan.theme);
   newRunState();
   G.cnt = new Label('pill', G.N);
   if (G.run === 'mp') MP.init(); if (G.run === 'master') Master.start(); if (G.run === 'duel') Duel.init();
+  G.camp = 0; if (G.run === 'army') { G.foe = foeFor(plan, L); Duel.units(); } if (G.run !== 'master') initChoices(plan);
   buildHeroMesh();
   G.camX = 0; G.camD = -12; G.camY = 10;
   spawnAhead();
@@ -67,7 +69,7 @@ function spawnItem(it) {
     case 'barrel': return makeBarrel(it);
     case 'power': return makePower(it);
     case 'coins': return makeCoins(it);
-    case 'group': return G.groups.push({ d: it.d, x: it.x, count: it.count, unitHp: it.unitHp, acc: 0, final: it.final, rivalOf: it.rivalOf, alive: true, r: 1, lab: new Label('pill red', it.count) });
+    case 'group': return G.groups.push({ d: it.d, x: it.x, count: it.count, unitHp: it.unitHp, acc: 0, final: it.final, rivalOf: it.rivalOf, alive: true, r: 1, cls: it.cls, lab: new Label('pill red' + (it.cls ? ' cls cl-' + it.cls : ''), it.cls ? clsIc(it.cls) + ' ' + it.count : it.count) });
     case 'wave': return makeWave(it);
     case 'perk': return makePerk(it);
     case 'boss': return makeBoss(it);
@@ -146,14 +148,14 @@ function makeCoins(it) {
 }
 const ETYPES = {
   basic:   { hp: 1,   spd: 3.2, sc: 1,   bite: 2, steer: .5, col: [1, 1, 1] },
-  runner:  { hp: .45, spd: 6.8, sc: .85, bite: 1, steer: 1.5, col: [1.1, 2.6, 1.2] },
-  tank:    { hp: 9,   spd: 1.6, sc: 1.9, bite: 8, steer: .3, col: [.55, .55, .65], label: true },
-  bomber:  { hp: .6,  spd: 5.4, sc: .95, bite: 0, steer: 1.1, col: [1.1, 1.9, .3], blast: 2.3 },
-  shield:  { hp: 1.2, spd: 2.6, sc: 1.05, bite: 2, steer: .4, col: [.7, .85, 1.6], shield: 3 },
-  shooter: { hp: 1.3, spd: 2.6, sc: 1,   bite: 2, steer: .3, col: [.9, .5, 1.6], stopAt: 15 },
+  runner:  { hp: .45, spd: 6.8, sc: .85, bite: 1, steer: 1.5, col: [1.08, 1.08, 1.08] },
+  tank:    { hp: 9,   spd: 1.6, sc: 1.9, bite: 8, steer: .3, col: [.75, .8, .75], label: true },
+  bomber:  { hp: .6,  spd: 5.4, sc: .95, bite: 0, steer: 1.1, col: [1.35, 1.05, .7], blast: 2.3 },
+  shield:  { hp: 1.2, spd: 2.6, sc: 1.05, bite: 2, steer: .4, col: [1, 1, 1], shield: 3 },
+  shooter: { hp: 1.3, spd: 2.6, sc: 1,   bite: 2, steer: .3, col: [1, 1, 1], stopAt: 15 },
   flyer:   { hp: .8,  spd: 4,   sc: 1,   bite: 1, steer: 1.2, fly: true },
   flag:    { hp: 2.5, spd: 1.3, sc: 1.1, bite: 2, steer: .2, col: [1.2, 1.2, 1.2], aura: 4.5 },
-  mini:    { hp: 25,  spd: 1.2, sc: 2.7, bite: 12, steer: .4, col: [.4, .35, .4], label: true },
+  mini:    { hp: 25,  spd: 1.2, sc: 2.7, bite: 12, steer: .4, col: [.6, .7, .6], label: true },
 };
 function makeWave(it) {
   for (const e of it.enemies) {

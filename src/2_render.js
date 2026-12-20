@@ -78,6 +78,7 @@ function buildSoldierGeos() {
   for (const k in soldierGeo) soldierGeo[k].dispose();
   soldierGeo = {}; for (const k in CONFIG.weapons) soldierGeo[k] = humanGeo({ body: sk.c, legs: sk.l, helmC: sk.h, helm: SAVE.skins.helm, w: k });
   if (IM_READY) soldierIM.geometry = soldierGeo[G.weapon || 'pistol'];
+  if (window.ARMY_READY) buildClassGeos();
 }
 let IM_READY = false;
 buildSoldierGeos();
@@ -93,8 +94,8 @@ const enemyIM = makeIM(humanGeo({ enemy: 1, body: 0xe0302a, legs: 0x6a1a1a, helm
 const droneIM = makeIM(merge([{ g: Box(.7, .25, .7, 0, 0, 0), c: 0x6a2aa8 }, { g: Sph(.2, 8, 6, 0, -.15, -.2), c: 0xff3030 }, { g: Box(1.4, .04, .12, 0, .2, 0), c: 0x222222 }, { g: Box(.12, .04, 1.4, 0, .2, 0), c: 0x222222 }]), vcMat, 80, true);
 const shieldIM = makeIM(merge([{ g: Box(.75, .85, .08, 0, .5, .32), c: 0x8aa0b8 }, { g: Box(.5, .08, .1, 0, .62, .37), c: 0xffd84a }]), vcMat, 120, true);
 const flagIM = makeIM(merge([{ g: Cyl(.03, .03, 1.6, 5, -.25, 1.1, 0), c: 0x444444 }, { g: Box(.5, .32, .03, -.02, 1.7, 0), c: 0xff2a2a }, { g: Box(.18, .1, .04, -.02, 1.72, 0), c: 0xffffff }]), vcMat, 40, true);
-const bulletMat = new THREE.MeshBasicMaterial({ color: 0xffe14d });
-const bulletIM = makeIM(new THREE.BoxGeometry(.07, .07, .55), bulletMat, MAXB); bulletIM.count = MAXB;
+const bulletMat = new THREE.MeshBasicMaterial({ color: 0xf0dcb0 });
+const bulletIM = makeIM(new THREE.BoxGeometry(.05, .05, .7), bulletMat, MAXB); bulletIM.count = MAXB;
 const ebIM = makeIM(new THREE.SphereGeometry(.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff7a1a }), MAXEB); ebIM.count = MAXEB;
 const partIM = makeIM(new THREE.BoxGeometry(.13, .13, .13), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXP, true); partIM.count = MAXP;
 const coinIM = makeIM(new THREE.CylinderGeometry(.28, .28, .07, 14).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffc400, emissive: 0x553300 }), MAXC);
@@ -123,10 +124,10 @@ function project(x, y, d) { _v.set(x, y, -d).project(camera); return _v; }
 class Label {
   constructor(cls, text) {
     this.el = document.createElement('div'); this.el.className = 'lbl ' + cls;
-    this.sp = document.createElement('span'); this.text = String(text); this.sp.textContent = this.text;
+    this.sp = document.createElement('span'); this.text = String(text); if (this.text.includes('<')) this.sp.innerHTML = this.text.replace(/\n/g, '<br>'); else this.sp.textContent = this.text;
     this.el.appendChild(this.sp); labelsEl.appendChild(this.el); this.vis = true; this.bump = 0;
   }
-  set(t) { t = String(t); if (t !== this.text) { this.text = t; this.sp.textContent = t; } }
+  set(t) { t = String(t); if (t !== this.text) { this.text = t; if (t.includes('<')) this.sp.innerHTML = t.replace(/\n/g, '<br>'); else this.sp.textContent = t; } }
   cls(c) { this.el.className = 'lbl ' + c; }
   place(x, y, d, k) {
     if (G.sim) return;
@@ -186,7 +187,7 @@ function propGeo(kind) {
     case 'tree': return merge([{ g: Cyl(.15, .2, 1, 6, 0, .5, 0), c: 0x7a5230 }, { g: new THREE.IcosahedronGeometry(.9, 0).translate(0, 1.6, 0), c: 0x3f9a3a }]);
     case 'cactus': return merge([{ g: Cyl(.28, .3, 2.2, 7, 0, 1.1, 0), c: 0x3f9a4a }, { g: Cyl(.16, .16, .8, 6, .5, 1.3, 0), c: 0x3f9a4a }, { g: Cyl(.16, .16, .6, 6, -.45, 1.0, 0), c: 0x3f9a4a }]);
     case 'pine': return merge([{ g: Cyl(.12, .16, .6, 6, 0, .3, 0), c: 0x6a4a2a }, { g: new THREE.ConeGeometry(.9, 1.6, 7).translate(0, 1.2, 0), c: 0x1f5e3a }, { g: new THREE.ConeGeometry(.55, .9, 7).translate(0, 2.1, 0), c: 0xffffff }]);
-    case 'building': return merge([{ g: Box(2.4, 1, 2.4, 0, .5, 0), c: 0xb0b8c8 }, { g: Box(2.5, .08, 2.5, 0, 1, 0), c: 0x444c5c }]);
+    case 'building': return merge([{ g: Box(2.2, 1.6, 2.2, 0, .8, 0), c: 0xefe2c4 }, { g: Box(2.26, .12, 2.26, 0, 1.0, 0), c: 0x6a4424 }, { g: Box(.12, 1.6, .12, -1.07, .8, -1.07), c: 0x6a4424 }, { g: Box(.12, 1.6, .12, 1.07, .8, -1.07), c: 0x6a4424 }, { g: new THREE.ConeGeometry(1.9, 1.3, 4).rotateY(Math.PI / 4).translate(0, 2.25, 0), c: 0xa8432f }, { g: Box(.5, .7, .06, 0, .35, -1.11), c: 0x5a3a1c }]);
     default: return merge([{ g: new THREE.DodecahedronGeometry(.9, 0).translate(0, .5, 0), c: 0x3a2c28 }, { g: new THREE.OctahedronGeometry(.3, 0).translate(.4, .3, .5), c: 0xff5a1a }]);
   }
 }
@@ -197,8 +198,8 @@ function buildEnv(theme) {
   scene.background = new THREE.Color(theme.sky); scene.fog = new THREE.Fog(theme.sky, 48, 125);
   ENV.ground = new THREE.Mesh(bx(340, .1, 300), mat(theme.ground)); ENV.ground.position.y = -.08; W.add(ENV.ground);
   ENV.road = new THREE.Mesh(bx(HW * 2, .1, 300), mat(theme.road)); ENV.road.position.y = -.05; W.add(ENV.road);
-  ENV.edges = [-1, 1].map(s => { const e = new THREE.Mesh(bx(.3, .14, 300), whiteMat); e.position.set(s * (HW + .1), .07, 0); W.add(e); return e; });
-  ENV.dash = new THREE.InstancedMesh(bx(.16, .02, 2.2), whiteMat, 30); W.add(ENV.dash);
+  ENV.edges = [-1, 1].map(s => { const e = new THREE.Mesh(bx(.34, .26, 300), mat(0x8a6a48)); e.position.set(s * (HW + .1), .1, 0); W.add(e); return e; }); // bordure de pierres et de bois
+  ENV.dash = new THREE.InstancedMesh(bx(.7, .03, .9), mat(0xd9cbb0), 30); W.add(ENV.dash); // pavés au centre du chemin
   const n = 90; ENV.props = new THREE.InstancedMesh(propGeo(theme.prop), new THREE.MeshLambertMaterial({ vertexColors: true }), n); W.add(ENV.props);
   ENV.pd = [];
   for (let i = 0; i < n; i++) {
