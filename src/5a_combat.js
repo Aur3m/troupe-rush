@@ -170,28 +170,45 @@ function groupDead(g) {
 function sideValue(o, N) { if (o.op === 'conv') return N; if (o.op === '+' && o.cls) return N + o.v; if (o.op === 'atk' || o.op === 'steal') { const t = MP.ahead('player'); return N + (t ? t.N * o.v / 100 * (o.op === 'steal' ? 1 : .5) : 0); } return o.op === 'buy' ? N + UNITS[o.u].cost * (o.q || 1) * .5 : o.op === 'stat' ? N + 8 : o.op === 'lock' ? (N >= o.req ? N * 2 : N * .65) : o.mystery ? N + 10 : applyOp(N, o); }
 /* Passage à cheval : pile sur le pilier entre deux portes simples, l'armée se coupe en deux et chaque moitié prend sa porte.
    Rentable entre deux portes additives, mauvais dès qu'il y a un ×2 ou une porte rouge : c'est un geste à calculer. */
-const SPLIT_W = .24;
+const SPLIT_W = .12; /* 12 cm de chaque côté du pilier : 3 pixels au doigt */
 function splitPair(g) {
-  if (g.kind === 'moving' || g.kind === 'cyclic' || g.sides.length < 2 || G.N < 4) return null;
-  const plain = s => ['+', '-', 'x', '/'].includes(s.o.op) && !s.o.cls && !s.o.mystery && !s.o.hidden && !s.o.charge && !s.dead, ss = g.sides.slice().sort((a, b) => a.x - b.x);
-  for (let i = 0; i < ss.length - 1; i++) if (Math.abs(G.x - (ss[i].x + ss[i + 1].x) / 2) < SPLIT_W) return plain(ss[i]) && plain(ss[i + 1]) ? [ss[i], ss[i + 1]] : null; /* deux portes voisines, dans n'importe quelle rangée */
+  if (g.kind === 'moving' || g.sides.length < 2 || G.N < 4) return null;
+  const ss = g.sides.filter(s => !s.dead).sort((a, b) => a.x - b.x);
+  for (let i = 0; i < ss.length - 1; i++) if (Math.abs(G.x - (ss[i].x + ss[i + 1].x) / 2) < SPLIT_W) return [ss[i], ss[i + 1]]; /* deux portes voisines, quelles qu'elles soient */
   return null;
 }
+/* Effet d'une porte sur une moitié d'armée : rend l'effectif de cette moitié après passage. Les portes sans effet sur l'effectif (arme, attaque, vol, conversion) agissent ensuite, à demi-puissance. */
+function splitHalf(s, h) {
+  let o = s.o;
+  if (o.mystery) { const r = Math.random(); o = r < .3 ? { op: 'x', v: 2 } : r < .55 ? { op: '+', v: 5 * Math.ceil(Math.random() * 6) } : r < .8 ? { op: '-', v: 5 * Math.ceil(Math.random() * 4) } : { op: '/', v: 2 }; }
+  s.so = o;
+  if (o.op === 'lock') return h >= o.req ? applyOp(h, o.reward, capN()) : h - Math.max(3, Math.round(h * .35));
+  return Math.max(0, applyOp(h, o, capN()));
+}
 function passSplit(g, pair) {
-  const [a, b] = pair, N = G.N, h1 = Math.ceil(N / 2), h2 = N - h1;
-  const r1 = Math.max(0, applyOp(h1, a.o, capN())), r2 = Math.max(0, applyOp(h2, b.o, capN()));
-  let after = Math.min(capN(), r1 + r2); if (after < N) after = Math.max(after, Math.max(1, Math.ceil(N * .03)));
-  const best = Math.max(...g.sides.map(s => sideValue(s.o, N))), goodChoice = after >= best, good = after >= N; G.chBefore = N;
-  if (a.o.op === 'x' || b.o.op === 'x') G.armyScale = 1;
-  if (after > N) addTroops(after - N); else if (after < N) { loseTroops(N - after); G.deathCause = 'gate'; }
-  G.armyScale = 0;
-  floatText(opText(a.o), a.x, 2.6, G.d + 2, r1 >= h1 ? 'good' : 'bad'); floatText(opText(b.o), b.x, 2.6, G.d + 2, r2 >= h2 ? 'good' : 'bad'); floatText('½ + ½', G.x, 3.9, G.d + 2, 'gold');
-  if (after > N) growFx(after / Math.max(1, N), a.o);
+  const [a, b] = pair, N = G.N, h1 = Math.ceil(N / 2), h2 = N - h1, r1 = splitHalf(a, h1), r2 = splitHalf(b, h2), H = [[a, h1, r1], [b, h2, r2]];
+  let lost = 0, won = 0; for (const [, h, r] of H) if (r < h) lost += h - r; else won += r - h;
+  if (won < lost) lost = Math.min(lost, won + N - Math.max(1, Math.ceil(N * .03))); /* jamais d'armée rasée */
+  const best = Math.max(...g.sides.map(s => sideValue(s.o, N))), val = sideValue(a.o, h1) + sideValue(b.o, h2); G.chBefore = N;
+  if (lost > 0) { loseTroops(lost); G.deathCause = H.some(([s, h, r]) => s.so.op === 'lock' && r < h) ? 'lock' : 'gate'; }
+  for (const [s, h, r] of H) if (r > h) { const o = s.so; if (o.op === 'x') G.armyScale = 1; if (o.op === '+' && o.cls) G.addCls = o.cls; addTroops(r - h); G.armyScale = 0; G.addCls = null; if (o.op === 'x') Missions.ev('mult'); }
+  let fx = 0;
+  for (const [s, h, r] of H) {
+    const o = s.so; let ok = r >= h;
+    if (o.op === 'stat') upgradeWeapon(o.stat, s.x, g.d);
+    else if (o.op === 'atk') MP.attack('player', Math.round(o.v / 2));
+    else if (o.op === 'steal') MP.steal('player', o.v / 2);
+    else if (o.op === 'conv') { const t = Math.min(Math.ceil(o.v / 2), G.army[o.from]); G.army[o.from] -= t; G.army[o.to] += t; syncCrowd(true); convFx(o.to, t); ok = t > 0; }
+    floatText(o.op === 'lock' ? (ok ? '🔓 ×2' : '🔒 ' + o.req) : opText(Object.assign({}, o, { hidden: false })), s.x, 2.6 + .5 * fx++, G.d + 2, ok ? 'good' : 'bad');
+    burst(s.x, 1.5, g.d, ok ? 0x2b8cff : 0xff3344, 18, 6); s.ok = ok;
+  }
+  floatText('½ + ½', G.x, 3.9, G.d + 2, 'gold');
+  const after = G.N, good = after >= N && a.ok && b.ok, goodChoice = val >= best;
+  if (after > N) growFx(after / Math.max(1, N), a.so);
   flash(good ? '#ffd84a' : '#ff3344', .25); if (good) SFX.good(); else { SFX.bad(); buzz(60); }
-  for (const s of [a, b]) { burst(s.x, 1.5, g.d, s === a ? (r1 >= h1 ? 0x2b8cff : 0xff3344) : (r2 >= h2 ? 0x2b8cff : 0xff3344), 18, 6); s.g.visible = false; s.lab.hide(); s.dead = true; }
-  for (const s of g.sides) if (s !== a && s !== b) { s.g.visible = false; s.lab.hide(); s.dead = true; }
+  for (const s of g.sides) { s.g.visible = false; s.lab.hide(); s.dead = true; }
   const hadErr = G.ch && G.ch.err; choiceMade(g, sideValue(a.o, N) <= sideValue(b.o, N) ? a : b, goodChoice);
-  if (!goodChoice && G.ch && G.ch.err && !hadErr) { G.ch.err.took = '½ ' + opText(a.o) + ' + ½ ' + opText(b.o); G.ch.err.gotN = after; }
+  if (!goodChoice && G.ch && G.ch.err && !hadErr) { G.ch.err.took = '½ ' + opText(a.so) + ' + ½ ' + opText(b.so); G.ch.err.gotN = after; }
   G.splits = (G.splits || 0) + 1;
 }
 function passGate(g) {
