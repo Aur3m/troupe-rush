@@ -160,7 +160,7 @@ function updateBoss(dt) {
   }
   if (!B.active) {
     if (G.d < B.d - 22) return;
-    B.active = true; G.bossHold = true; B.max = B.hp = B.hp * clamp(.4 + .6 * G.N / B.refN, .4, 1);
+    B.active = true; G.bossHold = true; G.bossBase = G.d; G.bd = G.btd = 0; G.bbMin = -6; for (const o of G.obst) if (o.d < G.d) G.bbMin = Math.min(0, Math.max(G.bbMin, o.d + (o.len || 2) + G.R + 2.5 - G.d)); /* on ne recule pas jusqu'à un piège déjà franchi */ if (!G.sim && (SAVE.bossHint || 0) < 3) { SAVE.bossHint = (SAVE.bossHint || 0) + 1; floatText(T('Avance et recule aussi'), G.x, 3.4, G.d + 3, 'gold'); } B.max = B.hp = B.hp * clamp(.4 + .6 * G.N / B.refN, .4, 1);
     if (!G.sim) { $('bossbar').classList.remove('hide'); $('bossName').textContent = B.name; } SFX.warn(); flash('#ff2020', .25);
   }
   const t = G.time, ph2 = B.phase === 2;
@@ -168,7 +168,7 @@ function updateBoss(dt) {
   B.flash = Math.max(0, B.flash - dt); B.main.emissive.setHex(B.flash > 0 ? 0x772222 : ph2 ? 0x2a0000 : 0x000000);
   if (B.type === 'helico') { B.x = Math.sin(t * .7) * 3.4; B.g.position.x = B.x; B.g.position.y = 5.5 + Math.sin(t * 2) * .3; B.g.userData.rotor.wings.forEach(w => { w.rotation.z = w.userData.s * Math.sin(t * 6) * .45; }), B.g.userData.rotor.rotation.y += dt * 25; B.d = Math.max(G.d + 14, B.d - dt * 1.5); }
   else {
-    if (B.d - G.d > G.R + 2.8) B.d -= (B.d - G.d > 15 ? 1.6 : .7) * dt * (ph2 ? 1.3 : 1);
+    if (B.d - G.d > G.R + 2.8) B.d -= (B.d - G.d > 15 ? 1.6 : (G.bd || 0) < -1 ? 1.5 : .7) * dt * (ph2 ? 1.3 : 1); /* il poursuit plus vite une armée qui recule */
     else { B.contactT -= dt; if (B.contactT <= 0) { B.contactT = .3; G.shake = .3; if (!protectedNow() && !useShield()) killSoldiers(nearestUnits(G.x, G.d + G.R, 3), 'boss'); } }
     B.g.position.y = Math.abs(Math.sin(t * 3)) * .15;
   }
@@ -189,13 +189,13 @@ function updateBoss(dt) {
 }
 function fxMesh(geom, color, op, x, y, d) { return addMesh(geom, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false }), x, y, d); }
 function dropMesh(m) { if (!m) return; G.world.remove(m); m.material.dispose(); }
-function spawnBand(x, w) { x = clamp(x, -HW + w / 2, HW - w / 2); const len = G.R * 2 + 5; G.bossFx.push({ t: 'band', x, w, d: G.d, len, T: 1.15, m: G.sim ? null : fxMesh(bx(w, .06, len), 0xff2020, .35, x, .05, G.d) }); SFX.warn(); }
+function spawnBand(x, w) { x = clamp(x, -HW + w / 2, HW - w / 2); const len = G.R * 2 + 17, bd = (G.bossBase !== undefined ? G.bossBase : G.d) - 1; /* la bande couvre toute la zone de combat : elle s'esquive sur le côté */ G.bossFx.push({ t: 'band', x, w, d: bd, len, T: 1.15, m: G.sim ? null : fxMesh(bx(w, .06, len), 0xff2020, .35, x, .05, bd) }); SFX.warn(); }
 function spawnOrb(tx, td, T, fx, fy, low) {
   G.bossFx.push({ t: 'orb', tx, td, sx: fx, sy: fy, sd: G.boss.d, T, T0: T, low, ring: G.sim ? null : fxMesh(geo('oring', () => new THREE.RingGeometry(1.1, 1.45, 24).rotateX(-Math.PI / 2)), 0xff3020, .75, tx, .06, td), m: G.sim ? null : addMesh(geo('orb', () => new THREE.SphereGeometry(.45, 10, 8)), mat(0xff7a1a, { basic: 1 }), fx, fy, G.boss.d) });
 }
 function spawnOrbs(n) { for (let i = 0; i < n; i++) spawnOrb(clamp(G.x + (Math.random() - .5) * G.R * 2.2, -HW + 1, HW - 1), G.d + (Math.random() - .5) * G.R * 1.6, 1.3 + i * .18, G.boss.x, 4.5); SFX.warn(); }
 function spawnPool(x, d) { G.bossFx.push({ t: 'pool', x, d, r: 1.6, T: 1, dur: 3, tick: 0, m: G.sim ? null : fxMesh(geo('pool', () => new THREE.CircleGeometry(1.6, 24).rotateX(-Math.PI / 2)), 0xff5a00, .3, x, .05, d) }); SFX.warn(); }
-function spawnSweep() { G.bossFx.push({ t: 'sweep', d: G.d, len: G.R * 2 + 4, T: 1, dur: 1.6, dir: Math.random() < .5 ? 1 : -1, x: 0, m: G.sim ? null : fxMesh(bx(1.3, .08, G.R * 2 + 4), 0xff2020, .25, 0, .06, G.d) }); SFX.warn(); }
+function spawnSweep() { const bd = (G.bossBase !== undefined ? G.bossBase : G.d) - 1; G.bossFx.push({ t: 'sweep', d: bd, len: G.R * 2 + 16, T: 1, dur: 1.6, dir: Math.random() < .5 ? 1 : -1, x: 0, m: G.sim ? null : fxMesh(bx(1.3, .08, G.R * 2 + 16), 0xff2020, .25, 0, .06, bd) }); SFX.warn(); }
 function spawnMinions(n) { const hp = CONFIG.enemyHp * Math.max(8, .4 * G.N) * G.plan.hpS * .6; makeWave({ d: G.boss.d - 3, hp, enemies: Array.from({ length: n }, (_, i) => ({ type: i % 3 ? 'basic' : 'runner', x: -4 + i * 8 / Math.max(1, n - 1), dOff: Math.random() })) }); }
 function bossFxHit(test) {
   let hits = G.units.filter(test); hits = hits.slice(0, Math.max(3, Math.ceil(G.units.length * .16)));
@@ -337,6 +337,11 @@ function updateRun(dt) {
   if (G.mode === 'run') {
     const spd = CONFIG.speed * ((G.pw.speed || 0) > 0 ? 1.45 : 1) * (G.run === 'endless' ? 1 + Math.min(.4, G.d / 9000) : 1);
     if (!G.clash && !G.bossHold) G.d += spd * comboSpeed() * dt;
+    else if (G.bossHold && G.boss && !G.boss.dead && G.bossBase !== undefined) { /* combat de boss : l'armée bouge aussi en profondeur, de 6 m en arrière à 4 m en avant */
+      if (keys.u) G.btd += 7 * dt; if (keys.dn) G.btd -= 7 * dt;
+      const B = G.boss, mx = B.type === 'helico' ? 4 : Math.max(0, Math.min(4, B.d - (G.R + 2.2) - G.bossBase));
+      G.btd = clamp(G.btd, G.bbMin, mx); G.bd += (G.btd - G.bd) * Math.min(1, dt * 16); G.d = G.bossBase + G.bd;
+    }
     spawnAhead();
     const w = W(); let iv = w.interval;
     if (w.spin) { G.spin = Math.min(1, G.spin + dt / w.spin); iv = lerp(w.interval, w.minInterval, G.spin); }

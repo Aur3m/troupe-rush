@@ -46,14 +46,15 @@ function renderEntities(dt) {
 }
 function updateCamera(dt) {
   G.Rs += (G.R - G.Rs) * Math.min(1, dt * 3);
-  const R = G.Rs, wd = (G.half || HW) - HW, h = 7.6 + R * 1.15 + (G.camLift || 0) + wd * 1.3, back = 10.5 + R * 1.35 + wd * .8 + (G.boss && G.boss.active && !G.boss.dead ? 2 : 0);
+  const R = G.Rs, wd = (G.half || HW) - HW, h = 7.6 + R * 1.15 + (G.camLift || 0) + wd * 1.3, back = 10.5 + R * 1.35 + wd * .8 + (G.boss && G.boss.active && !G.boss.dead ? 3.5 : 0);
+  const hold = G.bossHold && G.boss && !G.boss.dead; G.camOff = (G.camOff || 0) + ((hold ? (G.bd || 0) * .85 : 0) - (G.camOff || 0)) * Math.min(1, dt * (hold ? 20 : 3)); const cd = G.d - G.camOff; /* pendant un boss la caméra reste presque fixe : on voit l'armée avancer et reculer */
   G.camX += (G.x * .5 - G.camX) * Math.min(1, dt * 5);
   G.camY += (G.y + h - G.camY) * Math.min(1, dt * 4);
   let sx = 0, sy = 0;
   if (G.shake > 0) { sx = (Math.random() - .5) * G.shake; sy = (Math.random() - .5) * G.shake; G.shake = Math.max(0, G.shake - dt * 1.8); }
-  G.camD = G.d - back;
+  G.camD = cd - back;
   camera.position.set(G.camX + sx, G.camY + sy, -G.camD);
-  camera.lookAt(G.camX * .7, G.y + .5 + (G.camLift || 0) * .6, -(G.d + 10));
+  camera.lookAt(G.camX * .7, G.y + .5 + (G.camLift || 0) * .6, -(cd + 10));
 }
 function updateLabels() {
   const fog = fogOn(), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 3); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, next.indexOf(g) === 2 ? .8 : 1); }
@@ -267,18 +268,21 @@ wrap.addEventListener('pointerdown', e => {
   SFX.init(); drag = { x: e.clientX, tx: G.tx, id: e.pointerId };
   if (G.mode === 'run' && !G.dragged) { G.dragged = true; $('hand').classList.add('hide'); }
 });
-window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; G.tx = clamp(drag.tx + (e.clientX - drag.x) / VW * HW * 2.6, -G.half + .8, G.half - .8); });
+window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return;
+  if (G.bossHold && G.mode === 'run') { if (!drag.boss) { drag.boss = true; drag.y = e.clientY; drag.bt = G.btd || 0; } G.btd = drag.bt + (drag.y - e.clientY) / VW * HW * 2.6; } else drag.boss = false;
+  G.tx = clamp(drag.tx + (e.clientX - drag.x) / VW * HW * 2.6, -G.half + .8, G.half - .8); });
 const endDrag = () => { drag = null; };
 window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'arrowleft' || k === 'a' || k === 'q') { keys.l = true; e.preventDefault(); if (!G.dragged) { G.dragged = true; $('hand').classList.add('hide'); } }
   else if (k === 'arrowright' || k === 'd' && !e.shiftKey) { keys.r = true; e.preventDefault(); }
+  else if (k === 'arrowup') { keys.u = true; e.preventDefault(); } else if (k === 'arrowdown') { keys.dn = true; e.preventDefault(); }
   else if (k === ' ' || k === 'e') { if (G.mode === 'run') { e.preventDefault(); useSkill(); } else if (G.mode === 'menu' && !$('menu').classList.contains('hide')) { e.preventDefault(); $('bPlay').click(); } }
   else if (k === 'escape' || k === 'p') { if (G.mode === 'pause') resumeGame(); else pauseGame(); }
   else if (k === 'd' && e.shiftKey || k === 'f9') toggleDebug();
 });
-window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'arrowleft' || k === 'a' || k === 'q') keys.l = false; else if (k === 'arrowright' || k === 'd') keys.r = false; });
+window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'arrowleft' || k === 'a' || k === 'q') keys.l = false; else if (k === 'arrowright' || k === 'd') keys.r = false; else if (k === 'arrowup') keys.u = false; else if (k === 'arrowdown') keys.dn = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { keys.l = keys.r = false; pauseGame(true); AN.flush(); } });
 window.addEventListener('blur', () => { keys.l = keys.r = false; });
 let titleTaps = 0; $('title').addEventListener('click', () => { if (++titleTaps >= 5) { titleTaps = 0; toggleDebug(); } });

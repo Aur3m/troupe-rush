@@ -177,9 +177,16 @@ const SFX = (() => {
     return { c, out, rev, nb };
   }
   function init() {
-    if (live) { if (live.c.state === 'suspended') live.c.resume(); return; }
-    try { live = cur = graph(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { live = cur = null; }
+    /* retour d'arrière-plan : sur iPhone le contexte audio revient « interrompu », ou annoncé actif mais muet. Au premier appui après le retour, on en ouvre un neuf. */
+    if (live && (stale || live.c.state === 'closed')) { try { live.c.close(); } catch (e) { } live = cur = null; S._cg = null; S._cv = S._cl = undefined; }
+    stale = false;
+    if (live) { if (live.c.state !== 'running') { try { live.c.resume(); } catch (e) { } } return; }
+    try { live = cur = graph(new (window.AudioContext || window.webkitAudioContext)()); if (live.c.state !== 'running') live.c.resume(); } catch (e) { live = cur = null; }
   }
+  let stale = false;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (live) stale = true; } else if (live && !stale && live.c.state !== 'running') { try { live.c.resume(); } catch (e) { } } });
+  window.addEventListener('pagehide', () => { if (live) stale = true; });
+  for (const ev of ['pointerdown', 'touchend']) window.addEventListener(ev, () => { if (live && (stale || live.c.state !== 'running')) init(); }, true);
   const ok = () => cur && !(typeof G !== 'undefined' && G.sim), jit = k => 1 + (Math.random() - .5) * (k || .05);
   /* sortie d'une voix : enveloppe (attaque, extinction), filtre et part de réverbération en option */
   function env(src, t, dur, vol, o) {
