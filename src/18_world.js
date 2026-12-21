@@ -42,13 +42,15 @@ function propGeo(k) {
     case 'lavarock': P.push({ g: DodG(.8, 0, .4, 0), c: 0x3a2420 }, { g: Box(.5, .06, .06, 0, .55, -.6).rotateY(.4), c: 0xff6a1a }, { g: Box(.4, .06, .06, .2, .3, .6).rotateY(-.6), c: 0xff8a2a }); break;
     default: P.push({ g: DodG(.8, 0, .4, 0), c: 0x777777 });
   }
-  return merge(P);
+  /* décor : formes volontairement de travers (troncs penchés, toits affaissés, rochers taillés) */
+  return art(P, { amp: k === 'flowers' ? .02 : k === 'fence' || k === 'hay' ? .04 : k === 'house' || k === 'house2' || k === 'ruin' || k === 'well' ? .07 : .1, f: 1.3, jit: .12, ao: [.72, 1.06], seed: k.length });
 }
+const artFar = P => art(P, { amp: .9, f: .14, jit: .1, ao: [.75, 1.05] });
 function farGeo(k) {
-  if (k === 'mesa') return merge([{ g: Cyl(9, 12, 7, 7, 0, 3.5, 0), c: 0xc78a52 }, { g: Cyl(6, 9, 4, 7, 9, 2, 4), c: 0xb97c48 }]);
-  if (k === 'peaks') return merge([{ g: Cone(12, 18, 6, 0, 9, 0), c: 0x8a9db0 }, { g: Cone(5.2, 7.6, 6, 0, 14.2, 0), c: 0xffffff }, { g: Cone(8, 12, 6, 10, 6, 3), c: 0x9aaabb }]);
-  if (k === 'volcano') return merge([{ g: Cyl(3, 14, 16, 8, 0, 8, 0), c: 0x2a1c1c }, { g: Cyl(3.2, 3.2, .6, 8, 0, 16.1, 0), c: 0xff5a14 }, { g: Cone(7, 9, 6, 12, 4.5, 4), c: 0x352424 }]);
-  return merge([{ g: Sph(12, 10, 6, 0, -3, 0).scale(1.4, .7, 1), c: 0x5f9a48 }, { g: Sph(9, 10, 6, 13, -3, 4).scale(1.3, .6, 1), c: 0x6aa850 }]);
+  if (k === 'mesa') return artFar([{ g: Cyl(9, 12, 7, 7, 0, 3.5, 0), c: 0xc78a52 }, { g: Cyl(6, 9, 4, 7, 9, 2, 4), c: 0xb97c48 }]);
+  if (k === 'peaks') return artFar([{ g: Cone(12, 18, 6, 0, 9, 0), c: 0x8a9db0 }, { g: Cone(5.2, 7.6, 6, 0, 14.2, 0), c: 0xffffff }, { g: Cone(8, 12, 6, 10, 6, 3), c: 0x9aaabb }]);
+  if (k === 'volcano') return artFar([{ g: Cyl(3, 14, 16, 8, 0, 8, 0), c: 0x2a1c1c }, { g: Cyl(3.2, 3.2, .6, 8, 0, 16.1, 0), c: 0xff5a14 }, { g: Cone(7, 9, 6, 12, 4.5, 4), c: 0x352424 }]);
+  return artFar([{ g: Sph(12, 10, 6, 0, -3, 0).scale(1.4, .7, 1), c: 0x5f9a48 }, { g: Sph(9, 10, 6, 13, -3, 4).scale(1.3, .6, 1), c: 0x6aa850 }]);
 }
 const own = m => { m.userData.own = true; return m; };
 const ENVX = { ims: [], pd: [], far: null, fd: [], sky: null, pts: null, pv: null, lava: null, ld: [], rut: [], gate: null, torch: null, fx: null, theme: null };

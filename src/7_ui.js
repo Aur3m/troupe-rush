@@ -24,13 +24,13 @@ function renderEntities(dt) {
     const bob = e.moving ? Math.abs(Math.sin(G.time * 12 + e.ph)) * .12 : 0, f = e.flash > 0 ? 2.4 : 1;
     if (e.T.fly) { if (di < 80) { setInst(droneIM, di, e.x, 2.4 + Math.sin(G.time * 4 + e.ph) * .2, -e.d, G.time * 3, 1); tmpC.setRGB(f, f, f); droneIM.setColorAt(di++, tmpC); } continue; }
     if (ei >= MAXE) continue;
-    { const ec = eCls(e.T), im = ENEMY_IM[ec], k = emc[ec]++; if (k < 320) { setInst(im, k, e.x, bob, -e.d, Math.PI, e.T.sc); const c = e.T.col; tmpC.setRGB(c[0] * f, c[1] * f, c[2] * f); im.setColorAt(k, tmpC); } ei++; }
+    { const ec = eCls(e.T), im = ENEMY_IM[ec], k = emc[ec]++; if (k < 320) { setInst(im, k, e.x, bob, -e.d, Math.PI + (e.moving ? Math.sin(G.time * 9 + e.ph) * .24 : 0), e.T.sc); const c = e.T.col; tmpC.setRGB(c[0] * f, c[1] * f, c[2] * f); im.setColorAt(k, tmpC); } ei++; }
     if (e.shieldHp > 0 && si < 120) setInst(shieldIM, si++, e.x, bob, -e.d, Math.PI, e.T.sc);
     if (e.T.aura && fi < 40) setInst(flagIM, fi++, e.x, bob, -e.d, Math.PI, e.T.sc);
   }
   const crowd = (x, d, count, cap, cls) => {
     const m = Math.min(count, cap), sp = .3 * (count > cap ? Math.min(1.5, Math.pow(count / cap, .2)) : 1); tmpC.setRGB(1, 1, 1); const im = ENEMY_IM[cls || 'sw'];
-    for (let i = 0; i < m && emc[cls || 'sw'] < 320; i++) { const r = sp * Math.sqrt(i + .4), a = i * 2.39996, k = emc[cls || 'sw']++; setInst(im, k, x + Math.cos(a) * r, Math.abs(Math.sin(G.time * 5 + i)) * .05, -(d + Math.sin(a) * r), Math.PI, 1); im.setColorAt(k, tmpC); }
+    for (let i = 0; i < m && emc[cls || 'sw'] < 320; i++) { const r = sp * Math.sqrt(i + .4), a = i * 2.39996, k = emc[cls || 'sw']++; setInst(im, k, x + Math.cos(a) * r, Math.abs(Math.sin(G.time * 5 + i)) * .05, -(d + Math.sin(a) * r), Math.PI + Math.sin(G.time * 2.3 + i * 1.7) * .16, 1); im.setColorAt(k, tmpC); }
     return sp * Math.sqrt(m + .4) + .3;
   };
   for (const g of G.groups) { if (!g.alive || g.count <= 0) continue; if (g.d - G.d < 85) crowd(g.final ? 0 : g.x, g.d, g.count, g.final ? 90 : 60, g.cls); }
