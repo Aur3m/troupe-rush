@@ -268,3 +268,7 @@ function warmModels(P) {
 }
 const _buildLevelM = buildLevel;
 buildLevel = function () { const r = _buildLevelM.apply(this, arguments); warmModels(G.plan); return r; };
+
+/* ---------- Écran de fin : les étiquettes du parcours (×2, ×3, compteur) ne restent plus affichées par-dessus ---------- */
+const _stepFrameLab = stepFrame;
+stepFrame = function (dt) { const r = _stepFrameLab(dt); const hide = G.mode === 'end' && !$('end').classList.contains('hide'); if (labelsEl.dataset.h !== (hide ? '1' : '0')) { labelsEl.dataset.h = hide ? '1' : '0'; labelsEl.style.visibility = hide ? 'hidden' : ''; } return r; };
