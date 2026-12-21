@@ -1201,7 +1201,7 @@ function gateLabelCls(o) { return (o.op === 'stat' || o.op === 'atk' || o.op ===
 function isGold(o) { return !!o.gold && o.op === 'x' && !o.mystery && !o.hidden; } /* dorée seulement si c'est bien un ×2 visible */
 const goldMat = tmat(0xffc23a, .55);
 function gateMat(o) { return isGold(o) ? goldMat : o.op === 'buy' ? statMat : o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.op === 'atk' || o.op === 'steal' ? atkMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
-const chargeMat = tmat(0xff8a1a, .5), atkMat = tmat(0xd04dff, .5);
+const chargeMat = tmat(0xff8a1a, .5), atkMat = tmat(0xff4fc0, .55);
 function makeGate(it) {
   const g = { d: it.d, kind: it.kind, sides: [], done: false, amp: it.amp, spd: it.spd, ph: it.ph, per: it.per };
   const n = it.sides.length, half = it.half || HW, dw = 2 * half / n; g.half = half; // 2 à 5 portes ; au-delà de 3, la route s'élargit
