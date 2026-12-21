@@ -170,7 +170,7 @@ function groupDead(g) {
 function sideValue(o, N) { if (o.op === 'conv') return N; if (o.op === '+' && o.cls) return N + o.v; if (o.op === 'atk' || o.op === 'steal') { const t = MP.ahead('player'); return N + (t ? t.N * o.v / 100 * (o.op === 'steal' ? 1 : .5) : 0); } return o.op === 'buy' ? N + UNITS[o.u].cost * (o.q || 1) * .5 : o.op === 'stat' ? N + 8 : o.op === 'lock' ? (N >= o.req ? N * 2 : N * .65) : o.mystery ? N + 10 : applyOp(N, o); }
 /* Passage à cheval : pile sur le pilier entre deux portes simples, l'armée se coupe en deux et chaque moitié prend sa porte.
    Rentable entre deux portes additives, mauvais dès qu'il y a un ×2 ou une porte rouge : c'est un geste à calculer. */
-const SPLIT_W = .28;
+const SPLIT_W = .35;
 function splitPair(g) {
   if (g.kind === 'moving' || g.kind === 'cyclic' || g.sides.length !== 2 || G.N < 4) return false;
   if (!g.sides.every(s => ['+', '-', 'x', '/'].includes(s.o.op) && !s.o.cls && !s.o.mystery && !s.o.hidden && !s.o.charge && !s.dead)) return false;

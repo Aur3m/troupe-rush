@@ -377,3 +377,11 @@ stepFrame = function (dt) { const r = _stepFrameLab(dt); const hide = G.mode ===
     return r;
   };
 })();
+
+/* ---------- Pause en duel et battle royale hors ligne : Reprendre ou Abandonner ---------- */
+(function () {
+  const b = document.createElement('button'); b.id = 'bGiveUp'; b.className = 'btn r s'; b.innerHTML = ic('flag') + 'Abandonner'; $('bQuit').after(b);
+  b.onclick = () => { SFX.click(); resumeGame(); if (G.run === 'mp') { MP.meCp = MP.ci; MP.finish(false); } else if (G.run === 'duel') Duel.finish(false); };
+  const _pg = pauseGame;
+  pauseGame = function (bg) { const r = _pg(bg); const live = (G.run === 'mp' || G.run === 'duel') && !G.camp; b.style.display = live ? '' : 'none'; $('bRestart').style.display = live ? 'none' : ''; $('bQuit').style.display = live ? 'none' : ''; return r; }; /* recommencer ou quitter effacerait la défaite : en duel et battle royale, sortir d'une partie, c'est abandonner */
+})();

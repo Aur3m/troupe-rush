@@ -75,14 +75,14 @@ updateCamera = function (dt) { _updCamI(dt); if (G.rollT > 0 && !G.sim) { const 
 /* Pas de pause en battle royale : les autres joueurs continuent. Le bouton sert à abandonner (deux appuis). */
 const _pauseGameI = pauseGame;
 const LIVE = () => G.run === 'mp' || G.run === 'duel'; // modes faits pour le jeu en ligne : on ne fige pas la partie
-pauseGame = function (bg) { if (LIVE() && !G.camp && (G.mode === 'run' || G.mode === 'bonus') && !(bg === true && !NET.online)) return; return _pauseGameI(); }; // arrière-plan : pause tant que les rivaux sont des bots
+pauseGame = function (bg) { if (LIVE() && !G.camp && NET.online && (G.mode === 'run' || G.mode === 'bonus')) return; return _pauseGameI(); }; /* contre des bots (hors ligne), la pause est permise ; en ligne, on ne fige pas la partie */
 $('btnPause').onclick = () => {
-  SFX.click(); if (!LIVE() || G.camp) return pauseGame();
+  SFX.click(); if (!LIVE() || G.camp || !NET.online) return pauseGame();
   if (G.quitTap && performance.now() - G.quitTap < 2500) { G.quitTap = 0; if (G.run === 'mp') { MP.meCp = MP.ci; MP.finish(false); } else Duel.finish(false); return; }
   G.quitTap = performance.now(); toast('Touche encore pour abandonner');
 };
 const _mpInitI = MP.init.bind(MP);
-const pauseIcon = () => { if (!G.sim) setTimeout(() => { $('btnPause').innerHTML = LIVE() && !G.camp ? ic('flag') : 'II'; }, 0); }; // drapeau = abandon, sauf dans la campagne
+const pauseIcon = () => { if (!G.sim) setTimeout(() => { $('btnPause').innerHTML = LIVE() && !G.camp && NET.online ? ic('flag') : 'II'; }, 0); }; /* drapeau = abandon, seulement en ligne */
 MP.init = function () { _mpInitI(); itemsReset(); pauseIcon(); };
 const _duelInitI = Duel.init.bind(Duel);
 Duel.init = function () { const r = _duelInitI(); pauseIcon(); return r; };
