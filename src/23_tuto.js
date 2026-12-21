@@ -7,9 +7,10 @@ const TU = {
   battle: { t: 'Combat final', d: 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.' },
   duel: { t: 'Duel', d: 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.' },
   mp: { t: 'Battle royale', d: 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.' },
+  split: { t: 'À cheval', d: 'Vise pile le pilier entre deux portes : l’armée se coupe en deux et chaque moitié prend la sienne. Un + ne donne alors que la moitié.' },
   items: { t: 'Objets', d: 'Passe dans un coffre ?, puis touche le bouton pour lancer l’objet sur un rival.' },
 };
-const TU_ORDER = ['gates', 'classes', 'conv', 'battle', 'duel', 'mp', 'items'];
+const TU_ORDER = ['gates', 'classes', 'conv', 'battle', 'duel', 'mp', 'items', 'split'];
 const TUC = { sw: '#f0a92e', ar: '#4cb860', sh: '#39a9db', red: '#c8372f' };
 
 (() => { // styles des cartes et des petites scènes
@@ -57,6 +58,10 @@ const TUC = { sw: '#f0a92e', ar: '#4cb860', sh: '#39a9db', red: '#c8372f' };
 @keyframes tmOut1{0%,38%{opacity:1}46%,100%{opacity:0}}
 @keyframes tmOut2{0%,68%{opacity:1}76%,100%{opacity:0}}
 .tm-up{animation:tmUp 3.4s linear infinite}.tm-o1{animation:tmOut1 3.4s linear infinite}.tm-o2{animation:tmOut2 3.4s linear infinite}
+@keyframes tsL{0%,12%{transform:translate(0,0)}45%{transform:translate(-9px,-30px)}100%{transform:translate(-22px,-72px)}}
+@keyframes tsR{0%,12%{transform:translate(0,0)}45%{transform:translate(9px,-30px)}100%{transform:translate(22px,-72px)}}
+@keyframes tsP{0%,30%{opacity:.25}45%,100%{opacity:1}}
+.ts-l{animation:tsL 3.2s ease-in-out infinite}.ts-r{animation:tsR 3.2s ease-in-out infinite}.ts-p{animation:tsP 3.2s linear infinite}
 @keyframes tiMove{0%,5%{transform:translate(0,0)}40%,100%{transform:translate(0,-46px)}}
 @keyframes tiBox{0%,30%{opacity:1}38%,100%{opacity:0}}
 @keyframes tiBtn{0%,40%{transform:scale(1)}50%{transform:scale(1.25)}58%,100%{transform:scale(1)}}
@@ -90,6 +95,8 @@ function tuScene(k) {
     + `<rect x="60" y="2" width="160" height="10" rx="3" fill="#7d6a52"/>` + `<g class="td-me">${tuDots(100, 92, 6, TUC.sw)}</g><g class="td-riv">${tuDots(195, 92, 6, TUC.red)}</g>`;
   else if (k === 'mp') b = `<rect width="240" height="110" fill="#9cc58a"/>` + [36, 92, 148, 204].map(x => `<rect x="${x - 16}" y="0" width="32" height="110" fill="#b39b72"/>`).join('')
     + `<g class="tm-up"><g class="tm-o2">${tuDots(36, 100, 4, TUC.red)}</g>${tuDots(92, 100, 6, TUC.sw)}${tuDots(148, 100, 5, '#7a55c8')}<g class="tm-o1">${tuDots(204, 100, 3, TUC.sh)}</g></g>`;
+  else if (k === 'split') b = tuRoad() + tuGate(72, 30, 44, '+40', TUC.ar) + tuGate(124, 30, 44, '×2', TUC.ar) + `<rect class="ts-p" x="117" y="24" width="6" height="32" rx="2" fill="#ffd84a" stroke="#fff" stroke-width="1.5"/>`
+    + `<g class="ts-l">${tuDots(114, 96, 4, TUC.sw)}</g><g class="ts-r">${tuDots(126, 96, 4, TUC.sw)}</g>` + tuIc('hand', 106, 76, 28, '#1c2333');
   else if (k === 'items') b = tuRoad(90, 20, 60) + `<rect x="168" y="0" width="40" height="110" fill="#b39b72"/>`
     + `<g class="ti-box"><rect x="79" y="40" width="22" height="22" rx="4" fill="#ffd84a" stroke="#fff" stroke-width="2"/><text x="90" y="57" fill="#1c2333" font-size="16" text-anchor="middle">?</text></g>`
     + `<g class="ti-move">${tuDots(90, 96, 6, TUC.sw)}</g>${tuDots(188, 52, 5, TUC.red)}`
@@ -126,6 +133,7 @@ const Tuto = {
     if (G.mode === 'battle') this.want('battle');
     if (run && G.run === 'duel' && G.d > 6) this.want('duel');
     if (run && G.run === 'mp' && G.d > 6) this.want('mp');
+    if (run && G.run === 'level' && G.L >= 10 && gates.some(g => !g.done && g.kind !== 'moving' && g.sides.length > 1 && g.d > G.d && g.d - G.d < 30)) this.want('split');
     if (run && G.run === 'mp' && typeof IT !== 'undefined' && (IT.held || IT.rollT > 0) && this.seen('mp')) this.want('items');
   },
   update(rdt) {
