@@ -254,9 +254,11 @@ const SFX = (() => {
     clang() { if (!every('clang', 80)) return; bell(820 * jit(.3), 2.41, 2.6, .24, .03, 0, { rv: .3 }); noise(.03, .045, 5200, 0, { type: 'highpass' }); },
     thud() { if (!every('thud', 90)) return; tone(110 * jit(.15), .2, 'sine', .14, 42); noise(.09, .07, 520); },
     evo() { [392, 523, 659, 784, 1046].forEach((f, i) => bell(f, 2, 1.3, .26, .055, i * .07, { rv: .4 })); [1046, 1318, 1568].forEach(f => bell(f, 2, .7, .9, .035, .36, { rv: .7 })); noise(.6, .02, 1500, 0, { type: 'bandpass', f2: 8000, q: 1, a: .3 }); },
+    /* la route s'élargit (ou se resserre) : dalles de pierre qui glissent, choc sourd à l'arrivée */
+    widen(out) { if (!every('widen', 300)) return; noise(.5, out ? .16 : .09, out ? 260 : 700, 0, { f2: out ? 900 : 240, a: .06, rv: .3 }); tone(out ? 62 : 80, .45, 'sine', out ? .2 : .1, out ? 44 : 60, 0, { a: .03 }); tone(96, .22, 'sine', out ? .22 : .1, 40, .32); noise(.08, out ? .1 : .05, 900, .32, { rv: .4 }); if (out) [392, 523].forEach((f, i) => bell(f, 2, .9, .3, .03, .3 + i * .06, { rv: .5 })); },
     /* contrôle hors ligne : rend chaque son dans un contexte muet et mesure son niveau (aucune écoute possible côté outil) */
     async _mesure() {
-      const res = {}, keep = cur, list = { click: [], good: [], mult: [1], combo: [5], bad: [], boom: [true], die: [], hit: [], coin: [], pick: [], step: [2], win: [], lose: [], warn: [], horn: [], volley: [], clang: [], thud: [], evo: [], shoot: ['pistol'] };
+      const res = {}, keep = cur, list = { click: [], good: [], mult: [1], combo: [5], bad: [], boom: [true], die: [], hit: [], coin: [], pick: [], step: [2], win: [], lose: [], warn: [], horn: [], volley: [], clang: [], thud: [], evo: [], shoot: ['pistol'], widen: [true] };
       for (const k in list) {
         const oc = new OfflineAudioContext(1, 44100 * 3, 44100); cur = graph(oc); cur.out.gain.value = .7; for (const key in lastCall) delete lastCall[key]; S[k](...list[k]); cur = keep;
         const d = (await oc.startRendering()).getChannelData(0); let pk = 0, sq = 0, last = 0, nan = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v !== v) nan++; if (v > pk) pk = v; sq += v * v; if (v > .003) last = i; }

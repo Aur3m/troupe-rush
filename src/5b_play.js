@@ -322,7 +322,12 @@ function updateRun(dt) {
   G.time += dt; G.inv = Math.max(0, G.inv - dt); G.hero.rage = Math.max(0, G.hero.rage - dt);
   if (keys.l) G.tx -= CONFIG.steerSpeed * dt; if (keys.r) G.tx += CONFIG.steerSpeed * dt;
   let hT = HW; for (const g of G.gates) if (g.half > HW && g.d - G.d < 48 && G.d - g.d < 8) hT = Math.max(hT, g.half); // route élargie autour des rangées de 4-5 portes
-  G.half += (hT - G.half) * Math.min(1, dt * 2.5); const H = G.half;
+  if (G.halfT === undefined) G.halfT = hT;
+  if (hT !== G.halfT) { /* la route change de largeur : on le fait sentir (grondement de pierre, petite secousse, poussière aux bords), sinon ça ressemble à un bug */
+    const out = hT > G.halfT; G.halfT = hT;
+    if (!G.sim) { SFX.widen(out); G.shake = Math.max(G.shake, out ? .22 : .1); buzz(out ? 30 : 15); for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) burst(sd * (G.half + .2), .3, G.d + 2 + i * 5, 0xd9c7a0, out ? 7 : 3, 3.5); }
+  }
+  G.halfV = ((G.halfV || 0) + (hT - G.half) * 70 * dt) * Math.max(0, 1 - 9 * dt); G.half += G.halfV * dt; if (G.sim) { G.half += (hT - G.half) * Math.min(1, dt * 2.5) - G.halfV * dt; G.halfV = 0; } /* ressort : léger dépassement puis retour */ const H = G.half;
   G.tx = clamp(G.tx, -H + .8, H - .8); G.x += ((G.invT > 0 ? -G.tx : G.tx) - G.x) * Math.min(1, dt * 22); /* l'armée colle au doigt ; commandes inversées par l'objet Confusion */ G.x = clamp(G.x, -H + .5, H - .5);
   if (G.mode === 'run' && G.run === 'master') {
     G.d += CONFIG.speed * .75 * Master.speedMul() * dt; spawnAhead(); Master.update(dt);
