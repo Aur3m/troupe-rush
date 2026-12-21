@@ -101,6 +101,10 @@ function makeGen(o) {
       const n = doors(), trade = classes() && R() < (o.mod === 'duel' || o.mod === 'mp' ? .2 : .1);
       if (trade) { const p = plus(st.Nb), small = Math.max(5, Math.round(p.v * .6 / 5) * 5), ops = [p, { op: '+', cls: 'ar', v: small }, { op: '+', cls: 'sh', v: small }].sort(() => R() - .5); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(x => ({ o: x })) }); st.Nb += p.v; st.Nw += small; }
       else if (n > 2) { const ops = multi(n); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(o => ({ o })), half: n > 3 ? HW + (n - 3) * 2.2 : HW }); st.Nb = best(ops); st.Nw = worst(ops); }
+      else if (o.L >= 4 && R() < .24) { /* deux bonnes portes : chacune vaut moins qu'un bonus normal, mais à cheval on prend les deux moitiés. Le parcours compte la meilleure porte seule : le reste récompense le geste */
+        const p = plus(st.Nb).v, x = Math.max(10, Math.round(p * .6 / 5) * 5), y = Math.max(5, Math.min(x - 5, Math.round(p * .45 / 5) * 5)), ops = R() < .5 ? [{ op: '+', v: x }, { op: '+', v: y }] : [{ op: '+', v: y }, { op: '+', v: x }];
+        push({ t: 'gate', kind: 'pair', d: st.d, sides: ops.map(o => ({ o })) }); st.Nb += x; st.Nw += y;
+      }
       else {
         const [a, b] = pair(), gi = a.gold ? 0 : b.gold ? 1 : -1;
         if (gi >= 0 && st.d > 60) { const M = Math.max(6, Math.round(.28 * st.Nb)); push({ t: 'group', d: st.d - 9, x: gi ? 3 : -3, count: M, unitHp: enemyHp() * .8, cls: classes() ? pick(CLS) : undefined }); } // la porte dorée se mérite
