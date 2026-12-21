@@ -89,7 +89,7 @@ function updateRivals(dt) {
 
 /* ================= Obstacles ================= */
 function updateObstacles(dt) {
-  let sqT = 1;
+  let sqT = 1, oxT = 0;
   for (const o of G.obst) {
     const rel = o.d - G.d, fit = w => Math.max(.25, (w / 2 - .3) / Math.max(.3, G.R - .25));
     switch (o.t) {
@@ -141,8 +141,13 @@ function updateObstacles(dt) {
   for (const g of G.gates) { // devant une rangée de portes, l'armée se resserre à la largeur d'une porte : on n'en traverse qu'une
     if (g.done || g.kind === 'moving') continue; const rel = g.d - G.d;
     if (rel < 7 && rel > -1.5) { const w = 2 * (g.half || HW) / g.sides.length; sqT = Math.min(sqT, Math.max(.25, (w / 2 - .25) / Math.max(.3, G.R - .25))); }
+    if (!G.sim && rel < 16 && rel > -1.5) { /* une seule porte est prise : la plus proche du centre de l'armée. Elle se soulève, les autres s'estompent, et l'armée s'y engouffre en entier */
+      const near = g.sides.reduce((a, s) => Math.abs(G.x - s.x) < Math.abs(G.x - a.x) ? s : a);
+      for (const s of g.sides) { const on = s === near, op = on ? '1' : '.45'; if (s.lab.el.style.opacity !== op) s.lab.el.style.opacity = op; s.g.scale.y += ((on ? 1.07 : .96) - s.g.scale.y) * Math.min(1, dt * 10); }
+      if (rel < 7) { const hw = Math.min(G.R * sqT, near.w / 2 - .2), lo = near.x - near.w / 2 + .2 + hw, hi = near.x + near.w / 2 - .2 - hw, k = sm(clamp((7 - rel) / 4, 0, 1)); oxT = (clamp(G.x, lo, Math.max(lo, hi)) - G.x) * k; }
+    }
   }
-  G.sq += (sqT - G.sq) * Math.min(1, dt * 8);
+  G.sq += (sqT - G.sq) * Math.min(1, dt * 8); G.ox = (G.ox || 0) + (oxT - (G.ox || 0)) * Math.min(1, dt * 9);
 }
 
 /* ================= Boss ================= */
