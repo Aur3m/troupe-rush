@@ -7,7 +7,7 @@ const TU = {
   battle: { t: 'Combat final', d: 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.' },
   duel: { t: 'Duel', d: 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.' },
   mp: { t: 'Battle royale', d: 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.' },
-  items: { t: 'Objets', d: 'Passe dans une caisse ?, puis touche le bouton pour lancer l’objet sur un rival.' },
+  items: { t: 'Objets', d: 'Passe dans un coffre ?, puis touche le bouton pour lancer l’objet sur un rival.' },
 };
 const TU_ORDER = ['gates', 'classes', 'conv', 'battle', 'duel', 'mp', 'items'];
 const TUC = { sw: '#f0a92e', ar: '#4cb860', sh: '#39a9db', red: '#c8372f' };

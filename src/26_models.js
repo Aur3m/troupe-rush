@@ -230,3 +230,41 @@ buildHeroMesh = function () {
   heroMesh = new THREE.Mesh(art(P, { amp: .012, f: 5, jit: .07, ao: [.78, 1.05] }), vcPlain); heroMesh.scale.setScalar(1.7); scene.add(heroMesh);
 };
 buildHeroMesh();
+
+/* ---------- Route : pavés épars et pierres de bordure, pour casser les lignes droites ---------- */
+const ROADX = { cob: null, curb: null, cd: [] };
+const _buildEnvM = buildEnv;
+buildEnv = function (theme, keep) {
+  _buildEnvM(theme, keep); const T = ENVX.theme, W = ENV.group, c = new THREE.Color(), road = new THREE.Color(T.road), edge = new THREE.Color(T.edge);
+  ROADX.cob = new THREE.InstancedMesh(geo('cobble', () => art([{ g: AT(ABlob(.5, 0), 0, 0, 0, 0, 0, 0, 1, .05, .8), c: 0xffffff }], { amp: .09, f: 2.2, jit: .05, ao: [1, 1] })), vcMat, 80); ROADX.cob.frustumCulled = false; W.add(ROADX.cob); ROADX.cd = [];
+  for (let i = 0; i < 80; i++) { const v = (i % 3 ? .9 : 1.07) + Math.random() * .05; c.copy(road).multiplyScalar(v); ROADX.cob.setColorAt(i, c); ROADX.cd.push({ u: Math.random() * 2 - 1, d: Math.random() * ENV.span, r: Math.random() * 6.28, s: .5 + Math.random() * .9 }); }
+  ROADX.curb = new THREE.InstancedMesh(geo('curb', () => art([{ g: AT(ABlob(.34, 0), 0, .1, 0, 0, 0, 0, 1, .7, 1.25), c: 0xffffff }], { amp: .08, f: 2.4, jit: .08, ao: [.8, 1.05] })), vcMat, 120); ROADX.curb.frustumCulled = false; W.add(ROADX.curb);
+  for (let i = 0; i < 120; i++) { c.copy(edge).multiplyScalar(.92 + A_hash(i, 5, 2) * .3); ROADX.curb.setColorAt(i, c); }
+  ROADX.lastD = -99;
+};
+const _updateEnvM = updateEnv;
+updateEnv = function () {
+  _updateEnvM(); if (G.sim || !ROADX.cob || Math.abs(G.d - ROADX.lastD) < 1) return; ROADX.lastD = G.d; const hw = G.half || HW;
+  ROADX.cd.forEach((p, i) => { while (p.d < G.d - 30) p.d += ENV.span; while (p.d > G.d - 30 + ENV.span) p.d -= ENV.span; D.position.set(p.u * (hw - .9), .004, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.s, 1, p.s); D.updateMatrix(); ROADX.cob.setMatrixAt(i, D.matrix); });
+  ROADX.cob.instanceMatrix.needsUpdate = true;
+  const base = Math.floor(G.d / 2.4) - 10;
+  for (let i = 0; i < 60; i++) for (let s = 0; s < 2; s++) { const k = base + i, h = A_hash(k, s, 3), sc = .55 + h * .75; D.position.set((s ? 1 : -1) * (hw + .12 + (h - .5) * .16), .12, -(k * 2.4 + h)); D.rotation.set(0, h * 6.28, 0); D.scale.set(sc, sc, sc); D.updateMatrix(); ROADX.curb.setMatrixAt(i * 2 + s, D.matrix); }
+  ROADX.curb.instanceMatrix.needsUpdate = true;
+};
+
+/* ---------- Préparation : les modèles lourds du niveau sont taillés au chargement, pas en pleine course ---------- */
+function warmModels(P) {
+  if (G.sim || !P || !P.items) return; const w = G.world, b = G.boss, ob = G.obst, seen = {}; G.world = new THREE.Group(); G.obst = [];
+  const list = P.items.slice(); if (G.run === 'endless') { for (const type of ['brute', 'tank', 'helico', 'spider', 'golem']) list.push({ t: 'boss', type }); for (const t of ['saw', 'bar', 'roller', 'hammer']) list.push({ t, d: 0, x: 0 }); list.push({ t: 'wall', d: 0, gx: 0, gw: 3 }, { t: 'slider', d: 0, gx: 0, gw: 3 }); }
+  for (const it of list) {
+    const k = it.t + (it.type || it.kind || '') + (it.t === 'bridge' ? it.len : ''); if (seen[k]) continue; seen[k] = 1;
+    try {
+      if (it.t === 'boss') makeBoss({ type: it.type, d: 0, hp: 1, refN: 1 });
+      else if (it.t === 'end' && it.kind === 'castle') geo('castle', castleGeo);
+      else if (['saw', 'bar', 'wall', 'slider', 'roller', 'hammer', 'bridge'].includes(it.t)) makeObstacle(it);
+    } catch (e) { }
+  }
+  G.world = w; G.boss = b; G.obst = ob;
+}
+const _buildLevelM = buildLevel;
+buildLevel = function () { const r = _buildLevelM.apply(this, arguments); warmModels(G.plan); return r; };

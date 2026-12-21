@@ -22,7 +22,7 @@ for (const f in FT) if (FEATURES[f]) FEATURES[f].ic = FT[f];
 FEATURES.shop.name = 'Armée';
 // Didacticiels : une idée, six mots au plus
 Object.assign(TIPS, {
-  charge: 'Tire sur la porte orange', stat: 'Porte verte : arme améliorée', cyclic: 'Cette porte change de valeur', crate: 'Tire sur la caisse',
+  charge: 'Tire sur la porte orange', stat: 'Porte verte : arme améliorée', cyclic: 'Cette porte change de valeur', crate: 'Tire sur le baril',
   cage: 'Libère les prisonniers en tirant', cbarrel: 'Tire sur le tonneau', power: 'Ramasse le pouvoir', group: 'Plus nombreux, tu passes',
   wave: 'Tes archers tirent avant qu\u2019ils arrivent', perk: 'Choisis un bonus', boss: 'Vise le point faible', rival: 'Une armée rivale arrive',
   bridge: 'Reste sur le pont', conv: 'Le tapis te déporte', wall: 'Passe par l\u2019ouverture', slider: 'Évite le bloc', saw: 'Évite la lame',
@@ -114,7 +114,7 @@ function settingsPanel() {
   body.appendChild(box);
   const v = document.createElement('div'); v.className = 'hint'; v.textContent = 'The game from the Ads · version ' + GAME_VERSION; body.appendChild(v);
 }
-var GAME_VERSION = '0.5.0';
+var GAME_VERSION = '0.6.0';
 /* Fin de partie : étoiles, la leçon à retenir, Revanche */
 function decorateEnd(r) {
   let st = $('eStars'); if (!st) { st = document.createElement('div'); st.id = 'eStars'; st.className = 'stars'; $('eTitle').after(st); }

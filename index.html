@@ -101,7 +101,7 @@ h2{font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.45)}
 .card{pointer-events:auto;display:flex;align-items:center;gap:12px;text-align:left;background:rgba(255,255,255,.96);color:#1a2030;border-radius:16px;padding:11px 13px;box-shadow:0 5px 0 rgba(0,0,0,.3);cursor:pointer;border:3px solid transparent;font-family:inherit;width:100%}
 .card:active{transform:translateY(2px)}
 .card.gold{border-color:#ffb800;background:#fff6d6}
-.card .ic{font-size:30px;width:44px;text-align:center;flex:none}
+.card .ic{font-size:30px;width:44px;text-align:center;flex:none}.card .d .ic,.card .t .ic,.card .ds .ic,.card small .ic,.card span .ic{font-size:inherit;width:1.05em;height:1.05em;vertical-align:-.16em}
 .card b{display:block;font-size:17px}
 .card small{font-size:13px;opacity:.75}
 .card .lv{margin-left:auto;font-weight:900;font-size:13px;color:#506080;white-space:nowrap;text-align:right}
@@ -2282,7 +2282,7 @@ const MISSION_POOL = [
   { id: 'win', ev: 'win', t: n => `Gagner ${n} niveaux`, n: () => 3 },
   { id: 'coin', ev: 'coin', t: n => `Ramasser ${n} pièces sur la route`, n: L => r5(60 + L * 5) },
   { id: 'skill', ev: 'skill', t: n => `Utiliser ${n} fois la compétence du héros`, n: () => 3, lvl: 4 },
-  { id: 'crate', ev: 'crate', t: n => `Ouvrir ${n} caisses d'amélioration`, n: () => 5 },
+  { id: 'crate', ev: 'crate', t: n => `Ouvrir ${n} barils d'amélioration`, n: () => 5 },
   { id: 'cage', ev: 'cage', t: n => `Libérer ${n} cages de prisonniers`, n: () => 3, lvl: 4 },
   { id: 'combo', ev: 'combo', t: n => `Atteindre un combo ×${n}`, n: () => 5, max: true },
   { id: 'boss', ev: 'boss', t: n => `Vaincre ${n} boss`, n: () => 2, lvl: 3 },
@@ -2594,7 +2594,7 @@ function openPanel(f, sub) {
     Road.tiers.forEach((x, i) => { const d = document.createElement('div'), got = SAVE.road.claimed.includes(i), can = i < r && !got; d.className = got ? 'ok' : can ? 'can' : ''; d.innerHTML = `<b>${i + 1}</b><span>${rewardIcon(x)} ${x.s !== undefined ? ['Skin', 'Skin rare', 'Skin légendaire'][x.s] : rewardTxt(x)}</span><span style="margin-left:auto">${got ? '✓' : can ? 'Récupérer' : (i + 1) * Road.cost + ' XP'}</span>`; if (can) d.onclick = () => { Road.claim(i); re(); }; d.style.pointerEvents = 'auto'; road.appendChild(d); });
   } else if (f === 'album') {
     const n = SKINS.filter(s => SAVE.skins.owned[s.id]).length, t = document.createElement('div'); t.className = 'sub'; t.textContent = n + '/' + SKINS.length + ' skins · aucun effet sur la puissance'; body.appendChild(t);
-    for (const [typ, name] of [['color', 'Couleurs'], ['helm', 'Couvre-chefs'], ['trail', 'Traînées de balles']]) {
+    for (const [typ, name] of [['color', 'Couleurs'], ['helm', 'Couvre-chefs'], ['trail', 'Traînées de flèches']]) {
       const h = document.createElement('div'); h.className = 'sub'; h.textContent = name; body.appendChild(h);
       const grid = document.createElement('div'); grid.className = 'album'; body.appendChild(grid);
       for (const s of SKINS.filter(s => s.t === typ)) {
@@ -3572,7 +3572,7 @@ for (const f in FT) if (FEATURES[f]) FEATURES[f].ic = FT[f];
 FEATURES.shop.name = 'Armée';
 // Didacticiels : une idée, six mots au plus
 Object.assign(TIPS, {
-  charge: 'Tire sur la porte orange', stat: 'Porte verte : arme améliorée', cyclic: 'Cette porte change de valeur', crate: 'Tire sur la caisse',
+  charge: 'Tire sur la porte orange', stat: 'Porte verte : arme améliorée', cyclic: 'Cette porte change de valeur', crate: 'Tire sur le baril',
   cage: 'Libère les prisonniers en tirant', cbarrel: 'Tire sur le tonneau', power: 'Ramasse le pouvoir', group: 'Plus nombreux, tu passes',
   wave: 'Tes archers tirent avant qu\u2019ils arrivent', perk: 'Choisis un bonus', boss: 'Vise le point faible', rival: 'Une armée rivale arrive',
   bridge: 'Reste sur le pont', conv: 'Le tapis te déporte', wall: 'Passe par l\u2019ouverture', slider: 'Évite le bloc', saw: 'Évite la lame',
@@ -3664,7 +3664,7 @@ function settingsPanel() {
   body.appendChild(box);
   const v = document.createElement('div'); v.className = 'hint'; v.textContent = 'The game from the Ads · version ' + GAME_VERSION; body.appendChild(v);
 }
-var GAME_VERSION = '0.5.0';
+var GAME_VERSION = '0.6.0';
 /* Fin de partie : étoiles, la leçon à retenir, Revanche */
 function decorateEnd(r) {
   let st = $('eStars'); if (!st) { st = document.createElement('div'); st.id = 'eStars'; st.className = 'stars'; $('eTitle').after(st); }
@@ -3685,7 +3685,7 @@ const CONTACT_EMAIL = ''; // à remplir : adresse qui reçoit les avis des teste
 const SITE = 'https://aur3m.github.io/troupe-rush/';
 const ADS_ON = !NATIVE; // bêta Android : aucune publicité, les boutons vidéo sont masqués
 if (!ADS_ON) document.body.classList.add('noads');
-const RELEASE_NOTES = ['Une formation par classe : boucliers devant, épées au milieu, archers derrière', 'Combat final refait, avec bandeau VS et bouton Passer', 'Fin de combat détaillée : qui avait quoi, et pourquoi', 'Portes dorées ×2, rares et gardées', 'Course infinie plus progressive'];
+const RELEASE_NOTES = ['Tous les modèles refaits : boss, ennemis, soldats, pièges, portes, château', 'Une formation par classe : boucliers devant, épées au milieu, archers derrière', 'Combat final refait, avec bandeau VS et bouton Passer', 'Fin de combat détaillée : qui avait quoi, et pourquoi', 'Portes dorées ×2, rares et gardées'];
 if (PPref) PPref.get({ key: 'save' }).then(r => { // si le stockage web a été vidé, la copie native reprend le relais
   try { const v = r && r.value; if (v && !localStorage.getItem(Store.key)) { localStorage.setItem(Store.key, v); location.reload(); } } catch (e) { }
 }).catch(() => { });
@@ -3778,7 +3778,7 @@ const EN = {
   'Automatique': 'Automatic', 'Haute': 'High', 'Moyenne': 'Medium', 'Économie': 'Battery saver', 'Efface toute la progression': 'Erases all progress', 'Effacer toute ta progression ?': 'Erase all your progress?',
   'Aucune donnée personnelle collectée': 'No personal data collected', 'Un e-mail avec la version du jeu': 'An e-mail with the game version', 'version': 'version', 'Version': 'Version', 'Niveau': 'Level',
   'Quitter le jeu ?': 'Quit the game?', 'Un problème est survenu, retour à l’accueil': 'Something went wrong, back to home', 'Nouveautés': 'What\'s new',
-  'Soldats animés : épées en mêlée, coups de bouclier, archers en retrait': 'Animated soldiers: swords in melee, shield bashes, archers at the back', 'Combat final en lignes, avec charge et volées': 'Final battle in lines, with charges and volleys', 'Boss animés': 'Animated bosses', 'Cinq régions et leurs décors': 'Five regions with their own scenery', 'Objets en battle royale : fumée, tornade, confusion': 'Battle royale items: smoke, tornado, confusion', 'Choisis ta porte': 'Pick your gate', 'Glisse le doigt vers la porte qui grossit ton armée.': 'Slide your finger to the gate that grows your army.', 'Trois classes': 'Three classes', 'Les épées battent les archers, les archers battent les boucliers, les boucliers battent les épées.': 'Swords beat archers, archers beat shields, shields beat swords.', 'Conversion': 'Conversion', 'Cette porte change des épées en une autre classe. Passe-la avant un ×2 : les convertis doublent aussi.': 'This gate turns swords into another class. Take it before a ×2: the converted troops double too.', 'Combat final': 'Final battle', 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.': 'The colours show the classes in each army. Take the class that beats the other side.', 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.': 'Your rival runs the same course on the next track. You fight at the finish.', 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.': 'Four armies. The smallest are knocked out along the way, the last two fight it out.', 'Objets': 'Items', 'Passe dans une caisse ?, puis touche le bouton pour lancer l’objet sur un rival.': 'Go through a ? crate, then tap the button to throw the item at a rival.', 'Comment jouer': 'How to play', 'Précédent': 'Back', 'Suivant': 'Next', 'Revoir en jouant': 'Replay while playing', 'Les explications reviennent pendant tes parties': 'The tips will come back during your games', 'Chacun son rôle': 'Everyone has a job', 'Les archers tirent de loin. Les épées frappent au contact. Les boucliers réduisent les pertes.': 'Archers shoot from afar. Swords strike up close. Shields cut your losses.', 'Renforts': 'Reinforcements', 'Tes archers tirent avant qu’ils arrivent': 'Your archers shoot before they reach you', 'Portée': 'Range', 'Projectile': 'Projectile', 'Dégâts': 'Damage', 'Classement général': 'Global leaderboard', 'Les meilleurs joueurs de chaque saison': 'The best players of each season', 'Chaque classe a son rôle : les archers tirent, les épées frappent au contact, les boucliers protègent': 'Each class has a job: archers shoot, swords strike up close, shields protect', 'Ton armée double pour de vrai, et les pièges font mal': 'Your army really doubles, and traps hurt', 'Des barils qui explosent et livrent leur bonus': 'Barrels that explode and deliver their bonus', 'Jusqu’à 300 soldats à l’écran': 'Up to 300 soldiers on screen', 'Un didacticiel et « Comment jouer »': 'A tutorial and “How to play”', 'Passer': 'Skip', 'Une formation par classe : boucliers devant, épées au milieu, archers derrière': 'One formation per class: shields in front, swords in the middle, archers behind', 'Combat final refait, avec bandeau VS et bouton Passer': 'Reworked final battle, with a VS banner and a Skip button', 'Fin de combat détaillée : qui avait quoi, et pourquoi': 'Detailed battle results: who had what, and why', 'Portes dorées ×2, rares et gardées': 'Golden ×2 gates, rare and guarded', 'Course infinie plus progressive': 'A smoother endless run', 'Nouvel univers médiéval': 'New medieval world', 'Épées, archers et boucliers': 'Swords, archers and shields', 'Campagne notée en étoiles': 'Campaign rated with stars', 'Combos et « sans faute »': 'Combos and flawless runs', 'Combats finaux en Duel et Battle royale': 'Final battles in Duel and Battle royale',
+  'Soldats animés : épées en mêlée, coups de bouclier, archers en retrait': 'Animated soldiers: swords in melee, shield bashes, archers at the back', 'Combat final en lignes, avec charge et volées': 'Final battle in lines, with charges and volleys', 'Boss animés': 'Animated bosses', 'Cinq régions et leurs décors': 'Five regions with their own scenery', 'Objets en battle royale : fumée, tornade, confusion': 'Battle royale items: smoke, tornado, confusion', 'Choisis ta porte': 'Pick your gate', 'Glisse le doigt vers la porte qui grossit ton armée.': 'Slide your finger to the gate that grows your army.', 'Trois classes': 'Three classes', 'Les épées battent les archers, les archers battent les boucliers, les boucliers battent les épées.': 'Swords beat archers, archers beat shields, shields beat swords.', 'Conversion': 'Conversion', 'Cette porte change des épées en une autre classe. Passe-la avant un ×2 : les convertis doublent aussi.': 'This gate turns swords into another class. Take it before a ×2: the converted troops double too.', 'Combat final': 'Final battle', 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.': 'The colours show the classes in each army. Take the class that beats the other side.', 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.': 'Your rival runs the same course on the next track. You fight at the finish.', 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.': 'Four armies. The smallest are knocked out along the way, the last two fight it out.', 'Objets': 'Items', 'Passe dans un coffre ?, puis touche le bouton pour lancer l’objet sur un rival.': 'Go through a ? chest, then tap the button to throw the item at a rival.', 'Comment jouer': 'How to play', 'Précédent': 'Back', 'Suivant': 'Next', 'Revoir en jouant': 'Replay while playing', 'Les explications reviennent pendant tes parties': 'The tips will come back during your games', 'Chacun son rôle': 'Everyone has a job', 'Les archers tirent de loin. Les épées frappent au contact. Les boucliers réduisent les pertes.': 'Archers shoot from afar. Swords strike up close. Shields cut your losses.', 'Renforts': 'Reinforcements', 'Tes archers tirent avant qu’ils arrivent': 'Your archers shoot before they reach you', 'Portée': 'Range', 'Projectile': 'Projectile', 'Dégâts': 'Damage', 'Classement général': 'Global leaderboard', 'Les meilleurs joueurs de chaque saison': 'The best players of each season', 'Chaque classe a son rôle : les archers tirent, les épées frappent au contact, les boucliers protègent': 'Each class has a job: archers shoot, swords strike up close, shields protect', 'Ton armée double pour de vrai, et les pièges font mal': 'Your army really doubles, and traps hurt', 'Des barils qui explosent et livrent leur bonus': 'Barrels that explode and deliver their bonus', 'Jusqu’à 300 soldats à l’écran': 'Up to 300 soldiers on screen', 'Un didacticiel et « Comment jouer »': 'A tutorial and “How to play”', 'Passer': 'Skip', 'Tous les modèles refaits : boss, ennemis, soldats, pièges, portes, château': 'All models redone: bosses, enemies, soldiers, traps, gates, castle', 'Une formation par classe : boucliers devant, épées au milieu, archers derrière': 'One formation per class: shields in front, swords in the middle, archers behind', 'Combat final refait, avec bandeau VS et bouton Passer': 'Reworked final battle, with a VS banner and a Skip button', 'Fin de combat détaillée : qui avait quoi, et pourquoi': 'Detailed battle results: who had what, and why', 'Portes dorées ×2, rares et gardées': 'Golden ×2 gates, rare and guarded', 'Course infinie plus progressive': 'A smoother endless run', 'Nouvel univers médiéval': 'New medieval world', 'Épées, archers et boucliers': 'Swords, archers and shields', 'Campagne notée en étoiles': 'Campaign rated with stars', 'Combos et « sans faute »': 'Combos and flawless runs', 'Combats finaux en Duel et Battle royale': 'Final battles in Duel and Battle royale',
   'Culture générale': 'Quiz', 'Questions': 'Questions', 'Mixte': 'Mixed', 'Catégories': 'Categories', 'Ouvrir': 'Open', 'Puzzle du jour': 'Daily puzzle', 'Le même pour tout le monde aujourd’hui': 'The same for everyone today',
   'Missions du jour et récompenses': 'Daily missions and rewards', 'Ouvre tes coffres avec des clés': 'Open your chests with keys', 'Couleurs et casques de ton armée': 'Your army\'s colors and helmets', 'Route de la saison': 'Season road', 'Recrues produites hors ligne': 'Recruits produced offline',
   'Améliorations': 'Upgrades', 'Armurerie': 'Armory', 'Premium': 'Premium', 'Puissance': 'Power', 'Cadence': 'Fire rate', 'Défense': 'Defense', 'Recrues': 'Recruits', 'Butin': 'Loot',
@@ -3788,7 +3788,7 @@ const EN = {
   'Capitaine': 'Captain', 'Volée enflammée': 'Fire volley', 'Artificière': 'Firebomber', 'Pots de feu': 'Fire pots', 'Paladin': 'Paladin', 'Aura sacrée': 'Holy aura', 'Berserker': 'Berserker', 'Fureur': 'Fury',
   'Prairie': 'Meadow', 'Dunes': 'Dunes', 'Neiges': 'Snowfields', 'Bourg': 'Village', 'Terres brûlées': 'Burnt lands',
   'Épées': 'Swords', 'Archers': 'Archers', 'Boucliers': 'Shields', 'épée': 'sword', 'archer': 'archer', 'bouclier': 'shield',
-  'Tire sur la porte orange': 'Shoot the orange gate', 'Porte verte : arme améliorée': 'Green gate: better weapon', 'Cette porte change de valeur': 'This gate changes value', 'Tire sur la caisse': 'Shoot the crate',
+  'Tire sur la porte orange': 'Shoot the orange gate', 'Porte verte : arme améliorée': 'Green gate: better weapon', 'Cette porte change de valeur': 'This gate changes value', 'Tire sur le baril': 'Shoot the barrel',
   'Libère les prisonniers en tirant': 'Shoot to free the prisoners', 'Tire sur le tonneau': 'Shoot the barrel', 'Ramasse le pouvoir': 'Grab the power-up', 'Plus nombreux, tu passes': 'Outnumber them to pass',
   'Tire avant qu’ils arrivent': 'Shoot before they reach you', 'Choisis un bonus ': 'Pick a bonus', 'Vise le point faible': 'Aim for the weak spot', 'Une armée rivale arrive': 'A rival army is coming', 'Reste sur le pont': 'Stay on the bridge',
   'Le tapis te déporte': 'The belt pushes you', 'Passe par l’ouverture': 'Go through the gap', 'Évite le bloc': 'Dodge the block', 'Évite la lame': 'Dodge the blade', 'Évite la poutre': 'Dodge the beam', 'Évite le rouleau': 'Dodge the roller',
@@ -3806,7 +3806,7 @@ const EN = {
   'Niveau suivant :': 'Next level:', 'Ennemis éliminés': 'Enemies defeated', 'Pièces': 'Coins', 'Multiplicateur': 'Multiplier', 'Score': 'Score', 'record': 'best', 'Record : ': 'Best: ', 'Trophées': 'Trophies', 'Note': 'Grade',
   'Nouveau record !': 'New record!', 'Défi du jour réussi !': 'Daily challenge done!', 'La foule rivale arrive !': 'The rival crowd is here!', 'Prisonniers +': 'Prisoners +', 'Nouveau héros :': 'New hero:', 'Mission terminée :': 'Mission complete:',
   'Récupérée': 'Claimed', 'Récupérer': 'Claim', 'Défi du jour :': 'Daily challenge:', 'Réussi aujourd’hui, reviens demain': 'Done today, come back tomorrow', 'Ouvrir la salle': 'Open the vault', 'Terminer': 'Finish', 'Fermer': 'Close',
-  'Lancer la course': 'Start the run', 'Lancer un duel': 'Start a duel', 'Lancer une partie': 'Start a match', 'Couleurs': 'Colors', 'Couvre-chefs': 'Headgear', 'Traînées de balles': 'Arrow trails', 'Classement local': 'Local leaderboard',
+  'Lancer la course': 'Start the run', 'Lancer un duel': 'Start a duel', 'Lancer une partie': 'Start a match', 'Couleurs': 'Colors', 'Couvre-chefs': 'Headgear', 'Traînées de flèches': 'Arrow trails', 'Classement local': 'Local leaderboard',
   'Bouclier': 'Shield', 'Absorbe le prochain contact': 'Absorbs the next hit', 'Renforts': 'Reinforcements', '+30 % de soldats tout de suite': '+30% soldiers right away', 'Longue portée': 'Long range', '+30 % de portée': '+30% range',
   'Gâchette rapide': 'Quick trigger', '+25 % de cadence': '+25% fire rate', 'Balles perçantes': 'Piercing arrows', 'Chaque balle traverse une cible de plus': 'Each arrow pierces one more target', 'Recrutement': 'Recruiting', '+1 soldat toutes les 2 s': '+1 soldier every 2 s',
   '+20 % de dégâts': '+20% damage', 'Tir double': 'Double shot', 'Aimant': 'Magnet', 'Vitesse': 'Speed', 'Sans faute : tous tes choix étaient les meilleurs': 'Flawless: every choice was the best one',
@@ -3823,7 +3823,7 @@ const EN_RE = [
   [/Aucune épée à convertir/, 'No sword to convert'], [/ éliminé \(dernier\)/, ' is out (last)'], [/Éliminé au point (\d+) !/, 'Out at gate $1!'], [/^(\d+)e$/, '#$1'], [/^1er !$/, '1st!'], [/✖ point (\d+)/, '✖ gate $1'], [/✖ finale/, '✖ final'],
   [/ te vole (\d+)/, ' steals $1 from you'], [/ volés à /, ' stolen from '], [/ attaque, bouclier !/, ' attacks, shielded!'], [/^\+(\d+) épées$/, '+$1 swords'], [/^\+(\d+) archers$/, '+$1 archers'], [/^\+(\d+) boucliers$/, '+$1 shields'],
   [/^\s*Éliminer (\d+) ennemis\s*$/, 'Defeat $1 enemies'], [/^\s*Passer (\d+) portes ×\s*$/, 'Go through $1 × gates'], [/^\s*Gagner (\d+) niveaux\s*$/, 'Win $1 levels'], [/^\s*Ramasser (\d+) pièces sur la route\s*$/, 'Pick up $1 coins on the road'],
-  [/^\s*Utiliser (\d+) fois la compétence du héros\s*$/, 'Use the hero skill $1 times'], [/^\s*Ouvrir (\d+) caisses d'amélioration\s*$/, 'Open $1 upgrade crates'], [/^\s*Libérer (\d+) cages de prisonniers\s*$/, 'Free $1 prisoner cages'],
+  [/^\s*Utiliser (\d+) fois la compétence du héros\s*$/, 'Use the hero skill $1 times'], [/^\s*Ouvrir (\d+) barils d'amélioration\s*$/, 'Open $1 upgrade barrels'], [/^\s*Libérer (\d+) cages de prisonniers\s*$/, 'Free $1 prisoner cages'],
   [/^\s*Atteindre un combo ×(\d+)\s*$/, 'Reach a ×$1 combo'], [/^\s*Vaincre (\d+) boss\s*$/, 'Defeat $1 bosses'], [/^\s*Gagner un niveau au lance-roquettes\s*$/, 'Win a level with the rocket launcher'], [/^\s*Faire évoluer ton arme\s*$/, 'Evolve your weapon'],
   [/^\s*Il restait (\d+) % de vie au boss\s*$/, 'The boss had $1% health left'], [/^\s*Dégâts\s*$/, 'Damage'], [/^\s*Cadence\s*$/, 'Fire rate'],
   [/Amélioration disponible : /, 'Upgrade available: '], [/^(\d+) clés$/, '$1 keys'], [/^Note (\S+)$/, 'Grade $1'], [/^Record (\S+)$/, 'Best $1'], [/ pièces par heure, même hors jeu/, ' coins per hour, even offline'], [/ est battu/, ' is beaten'], [/ t’a battu/, ' beat you'], [/Trophées/, 'Trophies'], [/\bPuissance\b/, 'Power'], [/\bDéfense\b/, 'Defense'], [/\bRecrues\b/, 'Recruits'], [/\bButin\b/, 'Loot'], [/^Combat final$/, 'Final battle'],
@@ -4267,7 +4267,7 @@ const ITEMS = {
 };
 const ITEM_KEYS = Object.keys(ITEMS);
 const IT = { boxes: [], nextD: 0, held: null, rollT: 0, mesh: null };
-const itemBoxGeo = merge([{ g: Box(.9, .9, .9, 0, 0, 0), c: 0x7a4fe0 }, { g: Box(.95, .12, .95, 0, .3, 0), c: 0xffd84a }, { g: Box(.95, .12, .95, 0, -.3, 0), c: 0xffd84a }]);
+const itemBoxGeo = art([{ g: AT(ABox(.95, .55, .7, .08), 0, -.18, 0), c: 0x7a4fe0 }, { g: AT(new THREE.CylinderGeometry(.35, .35, .95, 7, 1, false, 0, Math.PI), 0, .1, 0, 0, 0, Math.PI / 2), c: 0x8a5ff0 }, { g: AT(ACut(.12, .62, .74), -.3, -.17, 0), c: 0xffd84a }, { g: AT(ACut(.12, .62, .74), .3, -.17, 0), c: 0xffd84a }, { g: AT(ACut(1.0, .08, .74), 0, .1, 0), c: 0xffd84a }, { g: AT(ABox(.2, .24, .1, .04), 0, .02, .38), c: 0xfff0a0 }, { g: AT(ABlob(.08, 0), -.4, -.42, .28), c: 0x5a3ab0 }, { g: AT(ABlob(.08, 0), .4, -.42, .28), c: 0x5a3ab0 }, { g: AT(ABlob(.08, 0), -.4, -.42, -.28), c: 0x5a3ab0 }, { g: AT(ABlob(.08, 0), .4, -.42, -.28), c: 0x5a3ab0 }], { amp: .02, f: 3 });
 const itemIM = makeIM(itemBoxGeo, vcMat, 12, true);
 function itemsReset() {
   for (const b of IT.boxes) if (b.lab) b.lab.remove(); IT.boxes = []; IT.nextD = 30; IT.held = null; IT.rollT = 0; itemIM.count = 0;
@@ -4380,7 +4380,7 @@ function makeBoss(it) {
   const g = grp(0, it.d), type = it.type, main = new THREE.MeshLambertMaterial({ vertexColors: true });
   const eye = new THREE.MeshBasicMaterial({ color: 0xffe030 }), hot = new THREE.MeshBasicMaterial({ color: 0xff6a1a });
   const BN = 0xf0e6c8, IR = 0x6d7580, IRD = 0x444b55, WD = 0x8a5a30, WDD = 0x5e3c1e, LEA = 0x3b2a1e, ROPE = 0xc9b07a;
-  const P = (par, parts, o) => { const m = new THREE.Mesh(art(parts, o), main); par.add(m); return m; };
+  let pi = 0; const P = (par, parts, o) => { const m = new THREE.Mesh(geo('boss_' + type + '_' + (pi++), () => art(parts, o)), main); par.add(m); return m; };
   const R = { type }; let name = 'BOSS', weakY = 2.5, weakZ = 1.2;
   if (type === 'brute') {
     name = "L'OGRE"; const sk = 0x7da645, skD = 0x5d8232, skL = 0xa3c264, cloth = 0x7a5232, clothD = 0x5a3a22;
@@ -4576,7 +4576,7 @@ const TU = {
   battle: { t: 'Combat final', d: 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.' },
   duel: { t: 'Duel', d: 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.' },
   mp: { t: 'Battle royale', d: 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.' },
-  items: { t: 'Objets', d: 'Passe dans une caisse ?, puis touche le bouton pour lancer l’objet sur un rival.' },
+  items: { t: 'Objets', d: 'Passe dans un coffre ?, puis touche le bouton pour lancer l’objet sur un rival.' },
 };
 const TU_ORDER = ['gates', 'classes', 'conv', 'battle', 'duel', 'mp', 'items'];
 const TUC = { sw: '#f0a92e', ar: '#4cb860', sh: '#39a9db', red: '#c8372f' };
@@ -4905,7 +4905,7 @@ openPanel2 = function (f) {
 .fin .frow s{text-decoration:none;opacity:.6}.fin .frow .ar{opacity:.6;font-size:13px}
 .fin .adv{margin-left:auto;display:inline-flex;align-items:center;gap:1px;color:#7be38a;font-size:14px}
 .fin .adv .cl{width:16px;height:16px}.fin .adv .cl .ic{width:10px;height:10px}
-body.inBattle #tip,body.inBattle #powers,body.inBattle #tuto{display:none!important}
+body.inBattle #tip,body.inBattle #powers,body.inBattle #tuto,body.inBattle #btnPause{display:none!important}
 #itemBtn:not(.hide) ~ #tip,body.hasItem #tip{bottom:calc(142px + env(safe-area-inset-bottom))}
 .cause{margin:6px auto 2px;max-width:380px;font-size:16px;font-weight:800;text-align:center}
 .rank .mini{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}.rank .mini .chip{font-size:11px;padding:1px 5px}
@@ -5221,6 +5221,44 @@ buildHeroMesh = function () {
   heroMesh = new THREE.Mesh(art(P, { amp: .012, f: 5, jit: .07, ao: [.78, 1.05] }), vcPlain); heroMesh.scale.setScalar(1.7); scene.add(heroMesh);
 };
 buildHeroMesh();
+
+/* ---------- Route : pavés épars et pierres de bordure, pour casser les lignes droites ---------- */
+const ROADX = { cob: null, curb: null, cd: [] };
+const _buildEnvM = buildEnv;
+buildEnv = function (theme, keep) {
+  _buildEnvM(theme, keep); const T = ENVX.theme, W = ENV.group, c = new THREE.Color(), road = new THREE.Color(T.road), edge = new THREE.Color(T.edge);
+  ROADX.cob = new THREE.InstancedMesh(geo('cobble', () => art([{ g: AT(ABlob(.5, 0), 0, 0, 0, 0, 0, 0, 1, .05, .8), c: 0xffffff }], { amp: .09, f: 2.2, jit: .05, ao: [1, 1] })), vcMat, 80); ROADX.cob.frustumCulled = false; W.add(ROADX.cob); ROADX.cd = [];
+  for (let i = 0; i < 80; i++) { const v = (i % 3 ? .9 : 1.07) + Math.random() * .05; c.copy(road).multiplyScalar(v); ROADX.cob.setColorAt(i, c); ROADX.cd.push({ u: Math.random() * 2 - 1, d: Math.random() * ENV.span, r: Math.random() * 6.28, s: .5 + Math.random() * .9 }); }
+  ROADX.curb = new THREE.InstancedMesh(geo('curb', () => art([{ g: AT(ABlob(.34, 0), 0, .1, 0, 0, 0, 0, 1, .7, 1.25), c: 0xffffff }], { amp: .08, f: 2.4, jit: .08, ao: [.8, 1.05] })), vcMat, 120); ROADX.curb.frustumCulled = false; W.add(ROADX.curb);
+  for (let i = 0; i < 120; i++) { c.copy(edge).multiplyScalar(.92 + A_hash(i, 5, 2) * .3); ROADX.curb.setColorAt(i, c); }
+  ROADX.lastD = -99;
+};
+const _updateEnvM = updateEnv;
+updateEnv = function () {
+  _updateEnvM(); if (G.sim || !ROADX.cob || Math.abs(G.d - ROADX.lastD) < 1) return; ROADX.lastD = G.d; const hw = G.half || HW;
+  ROADX.cd.forEach((p, i) => { while (p.d < G.d - 30) p.d += ENV.span; while (p.d > G.d - 30 + ENV.span) p.d -= ENV.span; D.position.set(p.u * (hw - .9), .004, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.s, 1, p.s); D.updateMatrix(); ROADX.cob.setMatrixAt(i, D.matrix); });
+  ROADX.cob.instanceMatrix.needsUpdate = true;
+  const base = Math.floor(G.d / 2.4) - 10;
+  for (let i = 0; i < 60; i++) for (let s = 0; s < 2; s++) { const k = base + i, h = A_hash(k, s, 3), sc = .55 + h * .75; D.position.set((s ? 1 : -1) * (hw + .12 + (h - .5) * .16), .12, -(k * 2.4 + h)); D.rotation.set(0, h * 6.28, 0); D.scale.set(sc, sc, sc); D.updateMatrix(); ROADX.curb.setMatrixAt(i * 2 + s, D.matrix); }
+  ROADX.curb.instanceMatrix.needsUpdate = true;
+};
+
+/* ---------- Préparation : les modèles lourds du niveau sont taillés au chargement, pas en pleine course ---------- */
+function warmModels(P) {
+  if (G.sim || !P || !P.items) return; const w = G.world, b = G.boss, ob = G.obst, seen = {}; G.world = new THREE.Group(); G.obst = [];
+  const list = P.items.slice(); if (G.run === 'endless') { for (const type of ['brute', 'tank', 'helico', 'spider', 'golem']) list.push({ t: 'boss', type }); for (const t of ['saw', 'bar', 'roller', 'hammer']) list.push({ t, d: 0, x: 0 }); list.push({ t: 'wall', d: 0, gx: 0, gw: 3 }, { t: 'slider', d: 0, gx: 0, gw: 3 }); }
+  for (const it of list) {
+    const k = it.t + (it.type || it.kind || '') + (it.t === 'bridge' ? it.len : ''); if (seen[k]) continue; seen[k] = 1;
+    try {
+      if (it.t === 'boss') makeBoss({ type: it.type, d: 0, hp: 1, refN: 1 });
+      else if (it.t === 'end' && it.kind === 'castle') geo('castle', castleGeo);
+      else if (['saw', 'bar', 'wall', 'slider', 'roller', 'hammer', 'bridge'].includes(it.t)) makeObstacle(it);
+    } catch (e) { }
+  }
+  G.world = w; G.boss = b; G.obst = ob;
+}
+const _buildLevelM = buildLevel;
+buildLevel = function () { const r = _buildLevelM.apply(this, arguments); warmModels(G.plan); return r; };
 /* ================= Simulateur sans affichage (3 profils de joueur) ================= */
 const Sim = {
   profiles: { bon: { p: .95, dodge: .95, skill: 1 }, moyen: { p: .72, dodge: .7, skill: .8 }, mauvais: { p: .4, dodge: .2, skill: .3 } },

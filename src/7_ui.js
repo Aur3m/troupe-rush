@@ -184,7 +184,7 @@ function openPanel(f, sub) {
     Road.tiers.forEach((x, i) => { const d = document.createElement('div'), got = SAVE.road.claimed.includes(i), can = i < r && !got; d.className = got ? 'ok' : can ? 'can' : ''; d.innerHTML = `<b>${i + 1}</b><span>${rewardIcon(x)} ${x.s !== undefined ? ['Skin', 'Skin rare', 'Skin légendaire'][x.s] : rewardTxt(x)}</span><span style="margin-left:auto">${got ? '✓' : can ? 'Récupérer' : (i + 1) * Road.cost + ' XP'}</span>`; if (can) d.onclick = () => { Road.claim(i); re(); }; d.style.pointerEvents = 'auto'; road.appendChild(d); });
   } else if (f === 'album') {
     const n = SKINS.filter(s => SAVE.skins.owned[s.id]).length, t = document.createElement('div'); t.className = 'sub'; t.textContent = n + '/' + SKINS.length + ' skins · aucun effet sur la puissance'; body.appendChild(t);
-    for (const [typ, name] of [['color', 'Couleurs'], ['helm', 'Couvre-chefs'], ['trail', 'Traînées de balles']]) {
+    for (const [typ, name] of [['color', 'Couleurs'], ['helm', 'Couvre-chefs'], ['trail', 'Traînées de flèches']]) {
       const h = document.createElement('div'); h.className = 'sub'; h.textContent = name; body.appendChild(h);
       const grid = document.createElement('div'); grid.className = 'album'; body.appendChild(grid);
       for (const s of SKINS.filter(s => s.t === typ)) {

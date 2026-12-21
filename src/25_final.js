@@ -25,7 +25,7 @@
 .fin .frow s{text-decoration:none;opacity:.6}.fin .frow .ar{opacity:.6;font-size:13px}
 .fin .adv{margin-left:auto;display:inline-flex;align-items:center;gap:1px;color:#7be38a;font-size:14px}
 .fin .adv .cl{width:16px;height:16px}.fin .adv .cl .ic{width:10px;height:10px}
-body.inBattle #tip,body.inBattle #powers,body.inBattle #tuto{display:none!important}
+body.inBattle #tip,body.inBattle #powers,body.inBattle #tuto,body.inBattle #btnPause{display:none!important}
 #itemBtn:not(.hide) ~ #tip,body.hasItem #tip{bottom:calc(142px + env(safe-area-inset-bottom))}
 .cause{margin:6px auto 2px;max-width:380px;font-size:16px;font-weight:800;text-align:center}
 .rank .mini{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}.rank .mini .chip{font-size:11px;padding:1px 5px}

@@ -10,7 +10,7 @@ const ITEMS = {
 };
 const ITEM_KEYS = Object.keys(ITEMS);
 const IT = { boxes: [], nextD: 0, held: null, rollT: 0, mesh: null };
-const itemBoxGeo = merge([{ g: Box(.9, .9, .9, 0, 0, 0), c: 0x7a4fe0 }, { g: Box(.95, .12, .95, 0, .3, 0), c: 0xffd84a }, { g: Box(.95, .12, .95, 0, -.3, 0), c: 0xffd84a }]);
+const itemBoxGeo = art([{ g: AT(ABox(.95, .55, .7, .08), 0, -.18, 0), c: 0x7a4fe0 }, { g: AT(new THREE.CylinderGeometry(.35, .35, .95, 7, 1, false, 0, Math.PI), 0, .1, 0, 0, 0, Math.PI / 2), c: 0x8a5ff0 }, { g: AT(ACut(.12, .62, .74), -.3, -.17, 0), c: 0xffd84a }, { g: AT(ACut(.12, .62, .74), .3, -.17, 0), c: 0xffd84a }, { g: AT(ACut(1.0, .08, .74), 0, .1, 0), c: 0xffd84a }, { g: AT(ABox(.2, .24, .1, .04), 0, .02, .38), c: 0xfff0a0 }, { g: AT(ABlob(.08, 0), -.4, -.42, .28), c: 0x5a3ab0 }, { g: AT(ABlob(.08, 0), .4, -.42, .28), c: 0x5a3ab0 }, { g: AT(ABlob(.08, 0), -.4, -.42, -.28), c: 0x5a3ab0 }, { g: AT(ABlob(.08, 0), .4, -.42, -.28), c: 0x5a3ab0 }], { amp: .02, f: 3 });
 const itemIM = makeIM(itemBoxGeo, vcMat, 12, true);
 function itemsReset() {
   for (const b of IT.boxes) if (b.lab) b.lab.remove(); IT.boxes = []; IT.nextD = 30; IT.held = null; IT.rollT = 0; itemIM.count = 0;

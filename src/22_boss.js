@@ -14,7 +14,7 @@ function makeBoss(it) {
   const g = grp(0, it.d), type = it.type, main = new THREE.MeshLambertMaterial({ vertexColors: true });
   const eye = new THREE.MeshBasicMaterial({ color: 0xffe030 }), hot = new THREE.MeshBasicMaterial({ color: 0xff6a1a });
   const BN = 0xf0e6c8, IR = 0x6d7580, IRD = 0x444b55, WD = 0x8a5a30, WDD = 0x5e3c1e, LEA = 0x3b2a1e, ROPE = 0xc9b07a;
-  const P = (par, parts, o) => { const m = new THREE.Mesh(art(parts, o), main); par.add(m); return m; };
+  let pi = 0; const P = (par, parts, o) => { const m = new THREE.Mesh(geo('boss_' + type + '_' + (pi++), () => art(parts, o)), main); par.add(m); return m; };
   const R = { type }; let name = 'BOSS', weakY = 2.5, weakZ = 1.2;
   if (type === 'brute') {
     name = "L'OGRE"; const sk = 0x7da645, skD = 0x5d8232, skL = 0xa3c264, cloth = 0x7a5232, clothD = 0x5a3a22;
