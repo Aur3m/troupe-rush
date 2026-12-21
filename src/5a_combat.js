@@ -51,6 +51,7 @@ function fireVolley() {
   SFX.shoot(G.weapon);
 }
 const H = [];
+function targetInReach(reach) { for (let j = 0; j < H.length; j++) if (H[j].d - G.d < reach) return true; return false; }
 function buildHittables() {
   H.length = 0; const lo = G.d - 1, hi = G.d + 40, h = (k, o, d, x, hw) => H.push({ k, o, d, x, hw });
   for (const e of G.enemies) if (e.alive && e.d > lo && e.d < hi) h('e', e, e.d, e.x, .42 * e.T.sc);

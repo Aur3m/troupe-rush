@@ -331,7 +331,8 @@ function updateRun(dt) {
     const w = W(); let iv = w.interval;
     if (w.spin) { G.spin = Math.min(1, G.spin + dt / w.spin); iv = lerp(w.interval, w.minInterval, G.spin); }
     iv /= G.P.rate * ((G.pw.double || 0) > 0 ? 2 : 1) * (G.hero.rage > 0 ? 2.5 : 1); G.fireT -= dt;
-    for (let n = 0; G.fireT <= 0 && n < 3; n++) { fireVolley(); G.fireT += iv; }
+    const reach = w.range * G.P.range + 6 + (G.Rs || 0); const tgt = targetInReach(reach); /* rien à portée : les archers ne tirent pas */
+    for (let n = 0; G.fireT <= 0 && n < 3; n++) { if (tgt) fireVolley(); G.fireT += iv; } /* même cadence qu'avant, la volée est simplement retenue */
     if (G.fireT < 0) G.fireT = iv * .5;
     if (heroOn()) G.hero.charge = Math.min(1, G.hero.charge + dt * .025);
     buildHittables(); updateGates(dt); updatePickups(dt);

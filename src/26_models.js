@@ -353,12 +353,16 @@ stepFrame = function (dt) { const r = _stepFrameLab(dt); const hide = G.mode ===
 (function () {
   const st = document.createElement('style');
   st.textContent = '#smokeFx{background:radial-gradient(ellipse 46% 26% at 50% 70%,rgba(190,190,198,.3) 30%,rgba(176,176,186,.88) 100%),radial-gradient(circle at 30% 30%,rgba(230,230,236,.5),transparent 45%),radial-gradient(circle at 72% 42%,rgba(215,215,224,.5),transparent 40%)!important;background-size:100% 100%,160% 160%,170% 170%!important}#smokeFx.on{animation:smk 3s ease-in-out infinite alternate}@keyframes smk{from{background-position:0 0,0% 0%,100% 20%}to{background-position:0 0,60% 40%,20% 70%}}'
-    + '#spell{position:absolute;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;padding:8px 16px 9px;border-radius:14px;background:rgba(18,22,34,.9);border:2px solid #c86bff;font-family:"Lilita One","Nunito",sans-serif;font-size:19px;color:#fff;white-space:nowrap;pointer-events:none;z-index:6}#spell.on{display:flex;animation:spin1 .35s}#spell.mine{border-color:#ffd84a}#spell small{font-family:"Nunito",sans-serif;font-weight:800;font-size:12px;opacity:.85}#spell .ic{width:1.05em;height:1.05em;vertical-align:-.16em;margin-right:5px}#spell i{display:block;height:4px;border-radius:2px;background:#c86bff;align-self:stretch;transform-origin:0 50%}#spell.mine i{background:#ffd84a}@keyframes spin1{from{transform:translateX(-50%) scale(.5);opacity:0}60%{transform:translateX(-50%) scale(1.12)}}';
-  document.head.appendChild(st); const el = document.createElement('div'); el.id = 'spell'; $('hud').appendChild(el);
+    + '#spells{position:absolute;left:50%;bottom:calc(100% - 326px - env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:5px;pointer-events:none;z-index:6}.spell{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 13px 7px;border-radius:12px;background:rgba(18,22,34,.9);border:2px solid #c86bff;font-family:"Lilita One","Nunito",sans-serif;font-size:16px;color:#fff;white-space:nowrap;animation:spin1 .3s}.spell.mine{border-color:#ffd84a}.spell small{font-family:"Nunito",sans-serif;font-weight:800;font-size:11px;opacity:.85}.spell .ic{width:1.05em;height:1.05em;vertical-align:-.16em;margin-right:5px}.spell i{display:block;height:4px;border-radius:2px;background:#c86bff;align-self:stretch;transform-origin:0 50%}.spell.mine i{background:#ffd84a}@keyframes spin1{from{transform:scale(.5);opacity:0}60%{transform:scale(1.1)}}';
+  document.head.appendChild(st); const box = document.createElement('div'); box.id = 'spells'; $('hud').appendChild(box);
   const TXT = { smoke: 'Fumée : portes cachées', tornado: 'Tornade : l’écran tourne', confuse: 'Commandes inversées', fire: 'Flèches de feu : −12 % de soldats', ward: 'Bouclier : sort bloqué' };
   const DUR = { smoke: 6, tornado: 4.2, confuse: 5, fire: 2, ward: 1.6 };
-  let until = 0, total = 1;
-  const show = (k, who, mine) => { if (G.sim) return; total = DUR[k] || 2; until = G.time + total; el.className = 'on' + (mine ? ' mine' : ''); el.innerHTML = `<span>${ic(ITEMS[k].ic)}${T(TXT[k])}</span><small>${who}</small><i></i>`; };
+  const live = []; /* plusieurs sorts en même temps : un bandeau chacun, le plus récent au-dessus */
+  const show = (k, who, mine) => {
+    if (G.sim) return; const id = k + (mine ? 'm' : ''); let e = live.find(x => x.id === id);
+    if (!e) { e = { id, el: document.createElement('div') }; live.push(e); box.appendChild(e.el); }
+    e.total = DUR[k] || 2; e.until = G.time + e.total; e.el.className = 'spell' + (mine ? ' mine' : ''); e.el.innerHTML = `<span>${ic(ITEMS[k].ic)}${T(TXT[k])}</span><small>${who}</small><i></i>`;
+  };
   const _hw = hitWith;
   hitWith = function (k, t, src) {
     const me = t === 'player', blocked = me ? (G.wardT > 0 || protectedNow()) : t.wardT > 0;
@@ -367,5 +371,9 @@ stepFrame = function (dt) { const r = _stepFrameLab(dt); const hide = G.mode ===
     return _hw(k, t, src);
   };
   const _sf = stepFrame;
-  stepFrame = function (dt) { const r = _sf(dt); if (until) { const left = until - G.time; if (left <= 0 || G.mode === 'end' || G.run !== 'mp') { until = 0; el.className = ''; } else { const b = el.lastElementChild; if (b) b.style.transform = 'scaleX(' + (left / total).toFixed(3) + ')'; } } return r; };
+  stepFrame = function (dt) {
+    const r = _sf(dt);
+    for (let i = live.length - 1; i >= 0; i--) { const e = live[i], left = e.until - G.time; if (left <= 0 || G.mode === 'end' || G.run !== 'mp') { e.el.remove(); live.splice(i, 1); } else e.el.lastElementChild.style.transform = 'scaleX(' + (left / e.total).toFixed(3) + ')'; }
+    return r;
+  };
 })();
