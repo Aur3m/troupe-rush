@@ -107,6 +107,7 @@ const INTRO = { // niveau d'apparition des éléments de partie
   crate: 2, xbarrel: 2, perk: 3, boss: 3, runner: 3, charge: 3, cage: 4, stat: 5, cbarrel: 5, saw: 5, mystery: 5,
   bomber: 6, cyclic: 6, bar: 6, power: 7, tank: 7, moving: 7, shield: 8, wall: 8, castle: 8, shooter: 9, lock: 9, pit: 9,
   rival: 10, flyer: 11, roller: 11, hammer: 11, tower: 12, flag: 13, bridge: 13, mini: 14, conv: 14, chain: 15, slider: 15,
+  twin: 20, /* rangées « deux bonnes portes », pour le passage à cheval : technique avancée, après tous les autres éléments */
 };
 
 /* ================= Utilitaires ================= */
