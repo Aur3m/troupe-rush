@@ -186,7 +186,7 @@ function passGate(g) {
     if (G.N >= o.req) { const a = applyOp(G.N, o.reward); addTroops(a - G.N); floatText('🔓 ×2', G.x, 2.6, G.d + 2, 'good'); }
     else { good = false; const k = Math.max(5, Math.round(G.N * .35)); loseTroops(k); G.deathCause = 'lock'; floatText('🔒 ' + o.req, G.x, 2.6, G.d + 2, 'bad'); G.shake = .4; }
   } else {
-    const before = G.N, after = applyOp(G.N, o, capN()); good = after >= before;
+    const before = G.N; let after = applyOp(G.N, o, capN()); if (after < before) after = Math.max(after, Math.max(1, Math.ceil(before * .03))); /* une porte ne rase jamais toute l'armée : il reste toujours une poignée de soldats */ good = after >= before;
     if (o.op === 'x' || o.op === '/') G.armyScale = 1; if (o.op === '+' && o.cls) G.addCls = o.cls;
     if (after > before) addTroops(after - before); else { loseTroops(before - after); G.deathCause = 'gate'; }
     G.armyScale = 0; G.addCls = null;

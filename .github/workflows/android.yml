@@ -18,6 +18,7 @@ jobs:
           cache: npm
       - uses: actions/setup-java@v4
         with:
+          cache: gradle
           distribution: temurin
           java-version: 21
       - name: Licences du SDK Android (déjà installé sur le runner)
@@ -28,7 +29,7 @@ jobs:
       - run: npm run build:www
       - run: npx cap sync android
       - name: APK de test (debug)
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: cd android && chmod +x gradlew && (./gradlew assembleDebug --no-daemon || (sleep 45 && ./gradlew assembleDebug --no-daemon) || (sleep 90 && ./gradlew assembleDebug --no-daemon))
       - uses: actions/upload-artifact@v4
         with:
           name: apk-debug
@@ -43,7 +44,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: cd android && ./gradlew bundleRelease --no-daemon
+        run: cd android && (./gradlew bundleRelease --no-daemon || (sleep 45 && ./gradlew bundleRelease --no-daemon) || (sleep 90 && ./gradlew bundleRelease --no-daemon))
       - uses: actions/upload-artifact@v4
         if: env.KEYSTORE_B64 != ''
         with:

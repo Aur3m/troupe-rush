@@ -135,3 +135,13 @@ openPanel2 = function (f) {
   if (f === 'more') { const box = $('pBody').querySelector('.cards'); if (box) box.appendChild(Object.assign(cardEl('trophy', T('Classement général'), T('Les meilleurs joueurs de chaque saison'), ic('lock') + ' ' + T('Bientôt'), 'q', () => toast(T('Bientôt disponible'))), { className: 'card locked' })); }
   return r;
 };
+
+/* ---------- Course infinie : une foule ennemie ne dépasse jamais une part de l'armée réelle ---------- */
+// La suite du parcours est écrite à l'avance pour un joueur parfait ; sans ce plafond, un joueur moyen croisait des foules deux fois plus grosses que lui.
+// La part (en pertes attendues) monte avec la distance : 50 % au départ, 100 % vers 1 750 m, 110 % au plus.
+function endlessCap(g) { /* plafond exprimé en pertes attendues : la composition de l'armée compte */ const ratio = classLossMul(g.cls, G.army) * defMul() * shieldMul() / Math.max(.3, swordMul()); return Math.max(6, Math.round(G.N * Math.min(1.1, .5 + G.d / 3500) / Math.max(.4, ratio))); }
+const _updateRunCap = updateRun;
+updateRun = function (dt) {
+  if (G.run === 'endless') for (const g of G.groups) if (g.alive && !g.capped && g.count > 0 && g.d - G.d < 34) { g.capped = true; const c = Math.round(endlessCap(g) * (g.rivalOf ? 1.2 : 1)); /* le rival reste le plus dangereux */ if (g.count > c) { g.count = c; if (g.lab) g.lab.set(g.cls ? clsIc(g.cls) + ' ' + c : c); } }
+  return _updateRunCap(dt);
+};
