@@ -90,8 +90,9 @@ function despawn() {
 }
 
 /* ================= Fabrication des éléments ================= */
-function gateLabelCls(o) { return o.op === 'stat' || o.op === 'atk' || o.op === 'steal' || o.op === 'buy' ? 'gate stat' : 'gate'; }
-function gateMat(o) { return o.op === 'buy' ? statMat : o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.op === 'atk' || o.op === 'steal' ? atkMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
+function gateLabelCls(o) { return (o.op === 'stat' || o.op === 'atk' || o.op === 'steal' || o.op === 'buy' ? 'gate stat' : 'gate') + (o.gold ? ' gold' : ''); }
+const goldMat = tmat(0xffc23a, .55);
+function gateMat(o) { return o.gold ? goldMat : o.op === 'buy' ? statMat : o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.op === 'atk' || o.op === 'steal' ? atkMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
 const chargeMat = tmat(0xff8a1a, .5), atkMat = tmat(0xd04dff, .5);
 function makeGate(it) {
   const g = { d: it.d, kind: it.kind, sides: [], done: false, amp: it.amp, spd: it.spd, ph: it.ph, per: it.per };

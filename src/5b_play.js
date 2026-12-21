@@ -56,7 +56,7 @@ function updateGroups(dt) {
   while (G.clashT <= 0 && g.alive && G.N > 0) {
     G.clashT += CONFIG.clashTick;
     const t = Math.min(Math.max(1, Math.ceil(Math.min(G.N, g.count) / 22)), G.N, g.count);
-    loseTroops(Math.min(G.N, randRound(t * classLossMul(g.cls, G.army) * defMul() * shieldMul()))); const kt = Math.min(g.count, Math.round(t * swordMul())); g.count -= kt; onKill(kt); // épées : plus de coups portés g.lab.set(g.cls ? clsIc(g.cls) + ' ' + g.count : g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
+    loseTroops(Math.min(G.N, randRound(t * classLossMul(g.cls, G.army) * defMul() * shieldMul()))); const kt = Math.min(g.count, Math.round(t * swordMul())); g.count -= kt; onKill(kt); /* épées : plus de coups portés */ g.lab.set(g.cls ? clsIc(g.cls) + ' ' + g.count : g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
     burst(G.x + (Math.random() - .5) * G.R, .6, (G.d + G.R * .5 + g.d - g.r) / 2, Math.random() < .5 ? 0xe3262f : 0x2f7bff, 3, 3); SFX.die();
     if (g.count <= 0) groupDead(g);
   }

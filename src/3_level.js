@@ -39,10 +39,10 @@ function makeGen(o) {
   const Tpk = () => o.endless ? Math.min(900, 150 + st.d * .35) : clamp(160 + 16 * o.L, 180, 650);
   const tgt = () => o.endless ? Tpk() : 12 + (Tpk() - 12) * clamp(st.d / ((o.len || 500) * .7), 0, 1);
   const q = () => st.Nb / Math.max(10, tgt()); // un bon joueur suit le meilleur chemin : c'est lui qu'on garde dans la bande
-  const plus = N => { const Q = q(), [lo, hi] = Q < .7 ? [.6, 1] : Q < 1.15 ? [.3, .55] : [.1, .25]; return { op: '+', v: clamp(r5(rr(lo, hi) * Math.max(N, 10)), 5, 400) }; };
-  const minus = N => { const Q = q(); return { op: '-', v: clamp(r5((Q > 1.2 ? rr(.3, .5) : rr(.2, .4)) * Math.max(N, 10)), 5, 400) }; };
-  const noMul = () => R() < (q() < .85 ? 0 : q() < 1.25 ? .65 : .95); // les ×2 se raréfient quand l'armée dépasse la cible
-  const mul = N => ({ op: 'x', v: (N < 80 && q() < .5 && R() < .35) ? 3 : 2 });
+  const plus = N => { const Q = q(), [lo, hi] = Q < .7 ? [.6, 1] : Q < 1.15 ? [.3, .55] : [.1, .25]; return { op: '+', v: clamp(r5(rr(lo, hi) * Math.max(N, 10)), 5, Math.max(20, r5(tgt() * .45))) }; };
+  const minus = N => { const Q = q(); return { op: '-', v: clamp(r5((Q > 1.2 ? rr(.34, .54) : rr(.24, .44)) * Math.max(N, 10)), 5, 400) }; }; /* moins de ×2 : les mauvaises portes pèsent plus lourd */
+  const noMul = () => st.Nb > 600 || R() < (q() < .6 ? 0 : q() < .9 ? .5 : q() < 1.2 ? .85 : 1); // ×2 rares quand l'armée grossit, jamais au-delà de 600
+  const mul = N => { const Q = q(), m = { op: 'x', v: (Q < .4 && R() < .35) ? 3 : 2 }; if (Q >= .6) m.gold = true; return m; }; // un ×2 sur une grosse armée devient une porte dorée
   const div = () => ({ op: '/', v: R() < .75 ? 2 : 3 });
   const stat = () => { const k = pick(Object.keys(STATS)); return { op: 'stat', stat: k, v: STATS[k].v }; };
   const push = it => { if (o.mod === 'hidden' && it.t === 'gate') it.sides.forEach(s => s.o.hidden = true); st.items.push(it); return it; };
@@ -61,11 +61,11 @@ function makeGen(o) {
   }
   const clsOp = () => { const to = pick(['ar', 'sh']); if (R() < .5) return { op: 'conv', from: 'sw', to, v: Math.max(5, Math.round(st.Nm * pick([.2, .3, .4]) / 5) * 5) }; return { op: '+', cls: pick(['ar', 'sh', 'ar', 'sh', 'sw']), v: Math.max(5, Math.round(plus(st.Nb).v * .6 / 5) * 5) }; };
   const classes = () => U('classes') || o.mod === 'duel' || o.mod === 'mp' || o.mod === 'army';
-  const doors = () => { const x = R(); return U('gate5') && x < .07 ? 5 : U('gate4') && x < .17 ? 4 : U('gate3') && x < .35 ? 3 : 2; };
+  const doors = () => { const x = R(), n = U('gate5') && x < .07 ? 5 : U('gate4') && x < .17 ? 4 : U('gate3') && x < .35 ? 3 : 2; return o.mod === 'duel' || o.mod === 'mp' ? Math.min(3, n) : n; }; // en duel et battle royale, la route ne s'élargit pas sur les pistes rivales
   function multi(n) { // n portes distinctes, au moins une bonne et une mauvaise
     const N = st.Nb, out = [], seen = {}, add = o => { const k = o.op + o.v; if (!seen[k]) { seen[k] = 1; out.push(o); } };
     add(plus(N)); add(noMul() ? plus(N) : mul(N)); add(R() < .5 ? minus(N) : div());
-    for (let t = 0; out.length < n && t < 30; t++) add([plus, q() < .85 ? mul : plus, minus, div][Math.floor(R() * 4)](N));
+    for (let t = 0; out.length < n && t < 30; t++) add([plus, noMul() ? plus : mul, minus, div][Math.floor(R() * 4)](N));
     for (let v = 5; out.length < n; v += 5) add({ op: '+', v });
     for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
     return out;
@@ -101,14 +101,18 @@ function makeGen(o) {
       const n = doors(), trade = classes() && R() < (o.mod === 'duel' || o.mod === 'mp' ? .2 : .1);
       if (trade) { const p = plus(st.Nb), small = Math.max(5, Math.round(p.v * .6 / 5) * 5), ops = [p, { op: '+', cls: 'ar', v: small }, { op: '+', cls: 'sh', v: small }].sort(() => R() - .5); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(x => ({ o: x })) }); st.Nb += p.v; st.Nw += small; }
       else if (n > 2) { const ops = multi(n); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(o => ({ o })), half: n > 3 ? HW + (n - 3) * 2.2 : HW }); st.Nb = best(ops); st.Nw = worst(ops); }
-      else { const [a, b] = pair(); push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]); }
+      else {
+        const [a, b] = pair(), gi = a.gold ? 0 : b.gold ? 1 : -1;
+        if (gi >= 0 && st.d > 60) { const M = Math.max(6, Math.round(.28 * st.Nb)); push({ t: 'group', d: st.d - 9, x: gi ? 3 : -3, count: M, unitHp: enemyHp() * .8, cls: classes() ? pick(CLS) : undefined }); } // la porte dorée se mérite
+        push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]);
+      }
     }
   }
   const enemyHp = () => o.endless ? Math.max(2, .9 * threat()) : Math.max(2, CONFIG.enemyHp * ne() * hpS());
   function group(final) {
     const f = Math.min(CONFIG.groupFracMax, CONFIG.groupFrac + CONFIG.groupFracPerLvl * (Lx() - 1)) * rr(.85, 1.15) * fm * ramp();
     const M = Math.max(4, Math.round(Math.min(final ? .85 : o.endless ? 1.1 : .75, f * (final ? 1.25 : 1)) * Math.min(st.Nb, Math.max(st.Nm * 1.15, st.Nb * .45)))); // les foules ennemies suivent l'armée
-    const Mx = o.endless ? Math.round(threat() * rr(.75, 1.2)) : M;
+    const Mx = o.endless ? Math.max(Math.round(threat() * rr(.75, 1.2)), M) : M;
     push({ t: 'group', d: st.d + 6, x: final ? 0 : rr(-2, 2), count: Mx, unitHp: enemyHp() * .8, final: !!final, cls: classes() ? pick(CLS) : undefined });
     st.Nb -= M; st.Nw -= M; st.Nm = Math.max(1, st.Nm - M);
   }

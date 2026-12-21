@@ -108,6 +108,7 @@ const Tuto = {
     const c = TU[k]; this.cur = k; this.t = 0; this.mark(k);
     this.el.innerHTML = `<b>${T(c.t)}</b>${tuScene(k)}<p>${T(c.d)}</p><div class="tbar"><i></i></div><button>${T('OK')}</button>`;
     this.el.querySelector('button').onclick = e => { e.stopPropagation(); SFX.click(); this.hide(); };
+    this.el.style.top = G.run === 'mp' || G.run === 'duel' ? 'calc(218px + env(safe-area-inset-top))' : ''; /* sous le classement des rivaux */
     this.el.classList.remove('off'); requestAnimationFrame(() => this.el && this.el.classList.add('on')); SFX.click();
   },
   hide() { if (!this.el || !this.cur) return; this.el.classList.remove('on'); this.cur = null; this.gap = 1.2; },
@@ -129,6 +130,7 @@ const Tuto = {
   },
   update(rdt) {
     if (G.sim) return;
+    if (this.plan !== G.plan) { this.plan = G.plan; this.queue.length = 0; if (this.cur) this.hide(); } /* nouveau niveau : aucune carte en attente du précédent */
     const idle = G.mode === 'pause' || G.mode === 'perk';
     if (this.el) this.el.classList.toggle('off', idle || G.mode === 'menu' || G.mode === 'end');
     if (G.mode === 'menu' || G.mode === 'end') { if (this.cur) this.hide(); this.queue.length = 0; return; }

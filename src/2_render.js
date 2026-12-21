@@ -169,7 +169,7 @@ function burst(x, y, d, color, n, pow, size) {
     const p = PS[pCur], i = pCur; pCur = (pCur + 1) % MAXP;
     const a = Math.random() * 6.283, sp = (pow || 4) * (.4 + Math.random() * .8);
     p.on = true; p.x = x; p.y = y; p.d = d; p.vx = Math.cos(a) * sp; p.vd = Math.sin(a) * sp; p.vy = (pow || 4) * (.6 + Math.random());
-    p.life = .5 + Math.random() * .35; p.s = (size || 1) * (.7 + Math.random() * .6); p.r = Math.random() * 6;
+    p.life = .5 + Math.random() * .35; p.s = Math.min(1.15, size || 1) * (.7 + Math.random() * .6); /* pas de grosses boîtes plates à l'écran */ p.r = Math.random() * 6;
     partIM.setColorAt(i, tmpC);
   }
   partIM.instanceColor.needsUpdate = true;

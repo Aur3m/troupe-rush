@@ -7,7 +7,7 @@ const CONTACT_EMAIL = ''; // à remplir : adresse qui reçoit les avis des teste
 const SITE = 'https://aur3m.github.io/troupe-rush/';
 const ADS_ON = !NATIVE; // bêta Android : aucune publicité, les boutons vidéo sont masqués
 if (!ADS_ON) document.body.classList.add('noads');
-const RELEASE_NOTES = ['Chaque classe a son rôle : les archers tirent, les épées frappent au contact, les boucliers protègent', 'Ton armée double pour de vrai, et les pièges font mal', 'Des barils qui explosent et livrent leur bonus', 'Jusqu’à 300 soldats à l’écran', 'Un didacticiel et « Comment jouer »'];
+const RELEASE_NOTES = ['Une formation par classe : boucliers devant, épées au milieu, archers derrière', 'Combat final refait, avec bandeau VS et bouton Passer', 'Fin de combat détaillée : qui avait quoi, et pourquoi', 'Portes dorées ×2, rares et gardées', 'Course infinie plus progressive'];
 if (PPref) PPref.get({ key: 'save' }).then(r => { // si le stockage web a été vidé, la copie native reprend le relais
   try { const v = r && r.value; if (v && !localStorage.getItem(Store.key)) { localStorage.setItem(Store.key, v); location.reload(); } } catch (e) { }
 }).catch(() => { });

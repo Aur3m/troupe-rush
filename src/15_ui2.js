@@ -114,7 +114,7 @@ function settingsPanel() {
   body.appendChild(box);
   const v = document.createElement('div'); v.className = 'hint'; v.textContent = 'The game from the Ads · version ' + GAME_VERSION; body.appendChild(v);
 }
-var GAME_VERSION = '0.4.0';
+var GAME_VERSION = '0.5.0';
 /* Fin de partie : étoiles, la leçon à retenir, Revanche */
 function decorateEnd(r) {
   let st = $('eStars'); if (!st) { st = document.createElement('div'); st.id = 'eStars'; st.className = 'stars'; $('eTitle').after(st); }

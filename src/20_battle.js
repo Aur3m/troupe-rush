@@ -20,7 +20,7 @@ function myLayout() { // ton armée en lignes face à l'ennemi
 const _dBattle = Duel.battle.bind(Duel), _dEnd = Duel.endBattle.bind(Duel), _dClean = Duel.cleanup.bind(Duel);
 Duel.battle = function (opp) {
   _dBattle(opp); const b = this.bt; if (!b || G.sim || b.done) return;
-  b.dur = 8; const nB0 = Math.max(1, armyN(b.B)), show = Math.min(140, Math.max(1, Math.round(nB0)));
+  b.dur = 6.6; const nB0 = Math.max(1, armyN(b.B)), show = Math.min(140, Math.max(1, Math.round(nB0)));
   BT = { on: true, opp, rep: nB0 / show, units: [], cx: G.x, front: G.d + 22, adv: 0, march: true, melee: false, cheer: false, win: b.S.win, volT: [.5, .8], arrows: [], team: new THREE.Color(opp.col || 0xc8372f), look: new THREE.Vector3(G.camX * .7, (G.y || 0) + .5, -(G.d + 10)), fxT: 0 };
   for (const c of ['sh', 'sw', 'ar']) { const n = Math.round(show * (b.B[c] || 0) / nB0); for (let i = 0; i < n; i++) BT.units.push({ c, ph: Math.random() * 6.28, x: 0, z: 0, tx: 0, tz: 0 }); }
   opLayout(); for (const u of BT.units) { u.x = u.tx; u.z = u.tz; } myLayout(); if (SFX.horn) SFX.horn();
@@ -28,21 +28,20 @@ Duel.battle = function (opp) {
 Duel.updateBattle = function (dt) {
   const b = this.bt; if (!b || b.done) return;
   const charge = 1.7, fight = b.dur - charge;
-  let sp = b.fast && G.tapFast ? 2.2 : 1; if (b.close && b.prog > .86 && b.prog < 1) sp *= .4; // léger ralenti seulement à la fin d'un combat serré
-  b.sp += (sp - b.sp) * Math.min(1, dt * 6); const dts = dt * b.sp; b.t += dts;
+  b.sp = 1; const dts = dt; b.t += dts; // vitesse constante : même durée chez tous les joueurs
   const p = clamp((b.t - charge) / fight, 0, 1); b.prog = p;
   const [ma, mb] = this.frame(p), nA = armyN(ma), nB = armyN(mb);
-  b.syncT -= dt; if (b.syncT <= 0) { b.syncT = .1; G.army = { sw: Math.round(ma.sw), ar: Math.round(ma.ar), sh: Math.round(ma.sh) }; G.N = armyN(G.army); syncCrowd(false); myLayout(); }
+  b.syncT -= dt; if (b.syncT <= 0) { b.syncT = .1; G.units.sort((a, c) => (a.bz || 0) - (c.bz || 0)); G.army = { sw: Math.round(ma.sw), ar: Math.round(ma.ar), sh: Math.round(ma.sh) }; G.N = armyN(G.army); syncCrowd(false); } // le premier rang tombe, les autres restent à leur place
   if (G.sim) { if (b.t >= b.dur + 1) this.endBattle(); return; }
   const ca = sm(b.t / charge); BT.adv = lerp(0, 1.7, ca); BT.march = b.t < charge * .95; BT.melee = b.t >= charge * .9 && p < 1;
   for (const u of G.units) u.tz = (u.bz || 0) + (u.c === 'ar' ? 0 : BT.adv);
   const myFront = G.d + BT.adv + .35; BT.front = lerp(G.d + 22, myFront + .95, ca);
-  if (b.t > charge * .88 && !BT.hit) { BT.hit = 1; G.shake = .45; SFX.boom(); for (let i = 0; i < 10; i++) burst(BT.cx + (Math.random() - .5) * 6, .4, myFront + .4, 0xb8a080, 5, 3, 2); } // choc des deux lignes
+  if (b.t > charge * .88 && !BT.hit) { BT.hit = 1; G.shake = .45; G.hitStop = .09; SFX.boom(); for (let i = 0; i < 10; i++) burst(BT.cx + (Math.random() - .5) * 6, .4, myFront + .4, 0xb8a080, 5, 3, 2); } // choc des deux lignes
   for (const c of CLS) { // pertes adverses : le premier rang tombe, les suivants avancent
     const want = Math.round((mb[c] || 0) / BT.rep); let have = BT.units.filter(u => u.c === c);
     while (have.length > want) { const u = have.reduce((a, q) => a.tz < q.tz ? a : q); addDead(c, BT.cx + u.x, BT.front + u.z, 1, Math.PI, BT.team.getHex()); BT.units.splice(BT.units.indexOf(u), 1); have = have.filter(x => x !== u); BT.dirty = 1; }
   }
-  if (BT.dirty) { opLayout(); BT.dirty = 0; }
+  BT.dirty = 0; // pas de réarrangement : les rangs suivants restent en place
   const k = Math.min(1, dt * 6); for (const u of BT.units) { u.x += (u.tx - u.x) * k; u.z += (u.tz - u.z) * k; }
   if (BT.melee) { // étincelles, poussière, fracas des lames
     BT.fxT -= dts; if (BT.fxT <= 0) { BT.fxT = .055; const x = BT.cx + (Math.random() - .5) * 6.2, d = myFront + .45 + (Math.random() - .5) * .4; burst(x, .7 + Math.random() * .4, d, Math.random() < .6 ? 0xffe08a : 0xffffff, 3, 3.5); if (Math.random() < .25) burst(x, .3, d, 0xb09a7a, 3, 1.5, 2); SFX.die(); if (SFX.clang && Math.random() < .5) SFX.clang(); }
@@ -67,8 +66,7 @@ Duel.updateBattle = function (dt) {
     arrow2IM.setMatrixAt(ai++, _am.compose(_ap.set(x, y, -d), _aq, _as));
   }
   arrow2IM.count = ai; arrow2IM.instanceMatrix.needsUpdate = true;
-  this.olab.set(b.opp.name + ' ' + fmtN(Math.round(nB))); this.olab.place(BT.cx, 2.4, BT.front + 2.2, 1);
-  $('battleFill').style.width = (nA / Math.max(1, nA + nB) * 100).toFixed(1) + '%';
+  if (this.olab) this.olab.hide(); finUpdate(ma, mb);
   if (p >= 1 && !b.endFx) { b.endFx = 1; BT.cheer = true; G.shake = .3; flash('#ffffff', .2); burst(BT.cx, 1.2, b.S.win ? BT.front + 1 : G.d, 0xffd84a, 34, 7); SFX.boom(true); setTimeout(() => (b.S.win ? SFX.win : SFX.lose)(), 250); }
   if (b.t >= charge + fight + 1.2) this.endBattle();
 };
@@ -89,9 +87,8 @@ function drawFoe(dt) {
 const _updCamB = updateCamera;
 updateCamera = function (dt) {
   if (!(G.mode === 'battle' && BT.on) || G.sim) return _updCamB(dt);
-  const b = Duel.bt, mid = (G.d + BT.front) / 2 - .5, R = G.Rs || G.R || 1, k = Math.min(1, dt * 2.4);
-  const a = .08 + .3 * sm(b.t / 2.2) + b.t * .02, r = 11.5 + R * .6; // léger travelling, sans sortir de la route
-  _ap.set(BT.cx * .6 + clamp(Math.sin(a) * r * .55, -3.5, 3.5), 7.4 + R * .45, -(mid - Math.cos(a) * r)); camera.position.lerp(_ap, k);
+  const b = Duel.bt, R = G.Rs || G.R || 1, k = Math.min(1, dt * 2.4), t = sm(b.t / 6), clash = G.d + BT.adv + .8; // cadrage sur la ligne de choc, qui se resserre doucement
+  _ap.set(BT.cx * .6 + lerp(5.5, 4, t), lerp(9, 6.8, t) + R * .15, -(clash - lerp(13, 9.5, t))); camera.position.lerp(_ap, k);
   if (G.shake > 0) { camera.position.x += (Math.random() - .5) * G.shake; camera.position.y += (Math.random() - .5) * G.shake; G.shake = Math.max(0, G.shake - dt * 1.8); }
-  BT.look.lerp(_ad.set(BT.cx, .7, -mid), k); camera.lookAt(BT.look);
+  BT.look.lerp(_ad.set(BT.cx, .6, -(clash + 1.5)), k); camera.lookAt(BT.look); G.camD = -camera.position.z; // les étiquettes suivent la caméra du combat
 };

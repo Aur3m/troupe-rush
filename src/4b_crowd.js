@@ -124,6 +124,7 @@ function superFx(c) { // fusion en super-troupe : lumière, son, texte
 const FCS = { sh: .44, sw: .42, ar: .47 }, FRS = { sh: .44, sw: .4, ar: .52 }, FGAP = .28;
 function crowdFormation() {
   const n = G.units.length; if (!n) { G.R = .5; return; }
+  if (G.mode === 'battle' && window.BT && BT.on) return; // combat final : les lignes sont posées une fois pour toutes
   const maxW = HW * 2 * .74, C = clamp(Math.ceil(Math.sqrt(n * 1.15) * 1.3), 4, Math.floor(maxW / .42)), rowW = C * .42;
   const groups = []; let z = 0, halfW = .3;
   for (const c of ['sh', 'sw', 'ar']) {

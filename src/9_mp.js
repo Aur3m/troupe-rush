@@ -115,10 +115,10 @@ const MP = {
   },
   finish(win, opp) { // opp : rival de la finale (combat final), sinon classement à la valeur d'armée
     if (G.mode === 'end') return; G.mode = 'end'; let alive;
-    if (opp) { const m = { me: true, name: 'Toi', N: win ? G.N : 0, txt: win ? null : '✖ finale' }, o = { name: opp.name, N: win ? 0 : opp.N, txt: win ? '✖ finale' : null }; alive = win ? [m, o] : [o, m]; }
-    else { alive = this.bots.filter(b => b.alive).map(b => ({ name: b.name, N: b.N })); if (win) alive.push({ me: true, name: 'Toi', N: G.N }); alive.sort((a, b) => b.N - a.N || (b.me ? 1 : 0) - (a.me ? 1 : 0)); }
-    const gone = this.bots.filter(b => !b.alive).map(b => ({ name: b.name, out: b.out, txt: b.cp ? '✖ point ' + b.cp : '✖' }));
-    if (!win && !opp) gone.push({ me: true, name: 'Toi', out: ++this.out, txt: this.meCp ? '✖ point ' + this.meCp : '✖' });
+    if (opp) { const m = { me: true, name: 'Toi', N: win ? G.N : 0, txt: win ? null : '✖ finale', army: Duel.bt ? Duel.bt.A : G.army }, o = { name: opp.name, N: win ? 0 : opp.N, txt: win ? '✖ finale' : null, army: opp.army }; alive = win ? [m, o] : [o, m]; } // chaque ligne garde la composition de l'armée
+    else { alive = this.bots.filter(b => b.alive).map(b => ({ name: b.name, N: b.N, army: b.army })); if (win) alive.push({ me: true, name: 'Toi', N: G.N, army: { ...G.army } }); alive.sort((a, b) => b.N - a.N || (b.me ? 1 : 0) - (a.me ? 1 : 0)); }
+    const gone = this.bots.filter(b => !b.alive).map(b => ({ name: b.name, out: b.out, txt: b.cp ? '✖ point ' + b.cp : '✖', army: b.army }));
+    if (!win && !opp) gone.push({ me: true, name: 'Toi', out: ++this.out, txt: this.meCp ? '✖ point ' + this.meCp : '✖', army: { ...G.army } });
     const rows = alive.concat(gone.sort((a, b) => b.out - a.out));
     const rank = rows.findIndex(r => r.me) + 1, lg = LEAGUES.indexOf(this.league()), delta = [30, 12, -6, -14][rank - 1];
     const coins = Math.round([220, 140, 80, 40][rank - 1] * (1 + lg * .25) * (1 + SAVE.up.income * .15)) + G.runCoins;

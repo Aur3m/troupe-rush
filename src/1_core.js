@@ -4,7 +4,7 @@ const PLATFORM = 'web';      // 'web' | 'crazygames' | 'android'
 const TEST_ADS = true;       // simule les vidéos tant qu'aucun réseau n'est branché
 const CONFIG = {
   roadHalf: 6, speed: 7.5, steerSpeed: 12,
-  startTroops: 10, maxTroops: 2500, archerPow: 2.1, meleePow: 1.1, trapPct: .1,
+  startTroops: 10, maxTroops: 2500, archerPow: 2.1, meleePow: 1.1, trapPct: .11,
   spacing: 0.235,
   fuse: { base: 120, vet: 25, col: 125, vetBonus: .1, colBonus: .25 }, // fusion Vétérans / Colosses
   levelBaseLen: 410, levelLenPerLvl: 10, levelMaxLen: 540,

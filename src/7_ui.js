@@ -56,7 +56,7 @@ function updateCamera(dt) {
   camera.lookAt(G.camX * .7, G.y + .5 + (G.camLift || 0) * .6, -(G.d + 10));
 }
 function updateLabels() {
-  const fog = fogOn(); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4)) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
+  const fog = fogOn(), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 2); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
   const hpb = c => `<i class="hpb"><i style="width:${Math.max(4, Math.round(c.hp / c.max * 20) * 5)}%"></i></i>`; // une barre de vie plutôt qu'un nombre
   for (const c of G.crates) if (c.alive) { c.lab.set(kegLab(c)); c.lab.place(c.x, 2.4, c.d, 1); }
   for (const c of G.cages) if (c.alive) { c.lab.set('<b>+' + c.n + '</b>' + hpb(c)); c.lab.place(c.x, 2.9, c.d, 1); }
@@ -71,7 +71,7 @@ function updateLabels() {
     if (E.steps) for (const s of E.steps) { if (G.mode === 'bonus' || G.mode === 'end' || E.d - G.d < 30) { if (E.kind === 'tower') s.lab.place(3.4, s.h, E.d + 2, .9); else s.lab.place(0, s.h + .3, s.d + .2, 1); } else s.lab.hide(); }
     if (E.lab) { if (E.d - G.d < 60 && E.hp > 0) E.lab.place(0, 7.2, E.castleD, 1.2); else E.lab.hide(); }
   }
-  if (G.cnt) { if (G.N > 0) G.cnt.place(G.x, G.y + 1.3 + G.Rs * .1, G.d + .2, 1.05); else G.cnt.hide(); }
+  if (G.cnt) { if (G.N > 0 && G.mode !== 'battle') G.cnt.place(G.x, G.y + 1.3 + G.Rs * .1, G.d + .2, 1.05); else G.cnt.hide(); }
 }
 const hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
@@ -219,7 +219,7 @@ function showEnd() {
   const mult = win && G.bonus ? fmt(G.bonus.mult) : null;
   const chip = (i, v) => `<span class="echip">${ic(i)}${v}</span>`, row = a => '<div class="erow">' + a.join('') + '</div>'; // fin de partie : des chiffres, pas de phrases
   $('eStats').innerHTML = row([end ? chip('flag', fmtN(G.score)) + chip('crown', fmtN(SAVE.endless.best)) : win && G.bonus ? chip('star', '×' + mult) : '', chip('skull', G.kills), chip('coin', '+' + r.coins), r.key ? chip('key', '') : '']);
-  if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum : '') + '<div class="rank">' + mp.rows.map((x, i) => `<div class="${x.me ? 'me' : ''}">${i + 1}. ${x.me ? 'Toi' : x.name} <b>${x.txt || fmtN(x.N)}</b></div>`).join('') + '</div>' + row([chip('trophy', (mp.delta > 0 ? '+' : '') + mp.delta), chip('coin', '+' + r.coins)]);
+  if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum : '') + '<div class="rank">' + mp.rows.map((x, i) => `<div class="${x.me ? 'me' : ''}">${i + 1}. ${x.me ? 'Toi' : x.name} <b>${x.txt || fmtN(x.N)}</b>${x.army && armyN(x.army) > 0 ? '<span class="mini">' + armyChips(x.army) + '</span>' : ''}</div>`).join('') + '</div>' + row([chip('trophy', (mp.delta > 0 ? '+' : '') + mp.delta), chip('coin', '+' + r.coins)]);
   if (du) { $('eTitle').textContent = win ? 'Victoire !' : 'Défaite'; $('eNear').textContent = ''; $('eStats').innerHTML = (du.sum || '') + row([chip('trophy', win ? '+25' : '−10'), chip('coin', '+' + r.coins)]); }
   if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Record !' : ''; $('eStats').innerHTML = ms.quiz ? row([chip('check', ms.quiz[0] + ' / ' + ms.quiz[1]), r.coins ? chip('coin', '+' + r.coins) : '']) : row([chip('target', Math.round(ms.pct * 100) + ' %'), chip('star', '×' + Master.maxStreak), r.coins ? chip('coin', '+' + r.coins) : '']); }
   $('eGoal').textContent = '';

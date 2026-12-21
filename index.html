@@ -15,7 +15,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;font-family:
 #labels,#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .lbl{position:absolute;left:0;top:0;font-weight:900;color:#fff;white-space:nowrap;transform-origin:0 0;will-change:transform;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 6px rgba(0,0,0,.35)}
 .lbl>span{display:block;transform:translate(-50%,-100%);text-align:center}.lbl span span,.lbl span i{transform:none}
-.lbl.gate>span{font-size:34px;letter-spacing:-1px}
+.lbl.gate>span{font-size:34px;letter-spacing:-1px}.lbl.gate.gold>span{color:#ffd84a;text-shadow:0 2px 0 #8a5a00,0 0 10px rgba(255,200,60,.7)}
 .lbl.gate.stat>span{font-size:27px;line-height:1.05;white-space:pre}
 .lbl.pill>span{font-size:19px;padding:1px 11px;border-radius:14px;background:#1f6fff;border:2px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .lbl.red>span{background:#e3262f}
@@ -276,7 +276,7 @@ const PLATFORM = 'web';      // 'web' | 'crazygames' | 'android'
 const TEST_ADS = true;       // simule les vidéos tant qu'aucun réseau n'est branché
 const CONFIG = {
   roadHalf: 6, speed: 7.5, steerSpeed: 12,
-  startTroops: 10, maxTroops: 2500, archerPow: 2.1, meleePow: 1.1, trapPct: .1,
+  startTroops: 10, maxTroops: 2500, archerPow: 2.1, meleePow: 1.1, trapPct: .11,
   spacing: 0.235,
   fuse: { base: 120, vet: 25, col: 125, vetBonus: .1, colBonus: .25 }, // fusion Vétérans / Colosses
   levelBaseLen: 410, levelLenPerLvl: 10, levelMaxLen: 540,
@@ -706,7 +706,7 @@ function burst(x, y, d, color, n, pow, size) {
     const p = PS[pCur], i = pCur; pCur = (pCur + 1) % MAXP;
     const a = Math.random() * 6.283, sp = (pow || 4) * (.4 + Math.random() * .8);
     p.on = true; p.x = x; p.y = y; p.d = d; p.vx = Math.cos(a) * sp; p.vd = Math.sin(a) * sp; p.vy = (pow || 4) * (.6 + Math.random());
-    p.life = .5 + Math.random() * .35; p.s = (size || 1) * (.7 + Math.random() * .6); p.r = Math.random() * 6;
+    p.life = .5 + Math.random() * .35; p.s = Math.min(1.15, size || 1) * (.7 + Math.random() * .6); /* pas de grosses boîtes plates à l'écran */ p.r = Math.random() * 6;
     partIM.setColorAt(i, tmpC);
   }
   partIM.instanceColor.needsUpdate = true;
@@ -805,10 +805,10 @@ function makeGen(o) {
   const Tpk = () => o.endless ? Math.min(900, 150 + st.d * .35) : clamp(160 + 16 * o.L, 180, 650);
   const tgt = () => o.endless ? Tpk() : 12 + (Tpk() - 12) * clamp(st.d / ((o.len || 500) * .7), 0, 1);
   const q = () => st.Nb / Math.max(10, tgt()); // un bon joueur suit le meilleur chemin : c'est lui qu'on garde dans la bande
-  const plus = N => { const Q = q(), [lo, hi] = Q < .7 ? [.6, 1] : Q < 1.15 ? [.3, .55] : [.1, .25]; return { op: '+', v: clamp(r5(rr(lo, hi) * Math.max(N, 10)), 5, 400) }; };
-  const minus = N => { const Q = q(); return { op: '-', v: clamp(r5((Q > 1.2 ? rr(.3, .5) : rr(.2, .4)) * Math.max(N, 10)), 5, 400) }; };
-  const noMul = () => R() < (q() < .85 ? 0 : q() < 1.25 ? .65 : .95); // les ×2 se raréfient quand l'armée dépasse la cible
-  const mul = N => ({ op: 'x', v: (N < 80 && q() < .5 && R() < .35) ? 3 : 2 });
+  const plus = N => { const Q = q(), [lo, hi] = Q < .7 ? [.6, 1] : Q < 1.15 ? [.3, .55] : [.1, .25]; return { op: '+', v: clamp(r5(rr(lo, hi) * Math.max(N, 10)), 5, Math.max(20, r5(tgt() * .45))) }; };
+  const minus = N => { const Q = q(); return { op: '-', v: clamp(r5((Q > 1.2 ? rr(.34, .54) : rr(.24, .44)) * Math.max(N, 10)), 5, 400) }; }; /* moins de ×2 : les mauvaises portes pèsent plus lourd */
+  const noMul = () => st.Nb > 600 || R() < (q() < .6 ? 0 : q() < .9 ? .5 : q() < 1.2 ? .85 : 1); // ×2 rares quand l'armée grossit, jamais au-delà de 600
+  const mul = N => { const Q = q(), m = { op: 'x', v: (Q < .4 && R() < .35) ? 3 : 2 }; if (Q >= .6) m.gold = true; return m; }; // un ×2 sur une grosse armée devient une porte dorée
   const div = () => ({ op: '/', v: R() < .75 ? 2 : 3 });
   const stat = () => { const k = pick(Object.keys(STATS)); return { op: 'stat', stat: k, v: STATS[k].v }; };
   const push = it => { if (o.mod === 'hidden' && it.t === 'gate') it.sides.forEach(s => s.o.hidden = true); st.items.push(it); return it; };
@@ -827,11 +827,11 @@ function makeGen(o) {
   }
   const clsOp = () => { const to = pick(['ar', 'sh']); if (R() < .5) return { op: 'conv', from: 'sw', to, v: Math.max(5, Math.round(st.Nm * pick([.2, .3, .4]) / 5) * 5) }; return { op: '+', cls: pick(['ar', 'sh', 'ar', 'sh', 'sw']), v: Math.max(5, Math.round(plus(st.Nb).v * .6 / 5) * 5) }; };
   const classes = () => U('classes') || o.mod === 'duel' || o.mod === 'mp' || o.mod === 'army';
-  const doors = () => { const x = R(); return U('gate5') && x < .07 ? 5 : U('gate4') && x < .17 ? 4 : U('gate3') && x < .35 ? 3 : 2; };
+  const doors = () => { const x = R(), n = U('gate5') && x < .07 ? 5 : U('gate4') && x < .17 ? 4 : U('gate3') && x < .35 ? 3 : 2; return o.mod === 'duel' || o.mod === 'mp' ? Math.min(3, n) : n; }; // en duel et battle royale, la route ne s'élargit pas sur les pistes rivales
   function multi(n) { // n portes distinctes, au moins une bonne et une mauvaise
     const N = st.Nb, out = [], seen = {}, add = o => { const k = o.op + o.v; if (!seen[k]) { seen[k] = 1; out.push(o); } };
     add(plus(N)); add(noMul() ? plus(N) : mul(N)); add(R() < .5 ? minus(N) : div());
-    for (let t = 0; out.length < n && t < 30; t++) add([plus, q() < .85 ? mul : plus, minus, div][Math.floor(R() * 4)](N));
+    for (let t = 0; out.length < n && t < 30; t++) add([plus, noMul() ? plus : mul, minus, div][Math.floor(R() * 4)](N));
     for (let v = 5; out.length < n; v += 5) add({ op: '+', v });
     for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
     return out;
@@ -867,14 +867,18 @@ function makeGen(o) {
       const n = doors(), trade = classes() && R() < (o.mod === 'duel' || o.mod === 'mp' ? .2 : .1);
       if (trade) { const p = plus(st.Nb), small = Math.max(5, Math.round(p.v * .6 / 5) * 5), ops = [p, { op: '+', cls: 'ar', v: small }, { op: '+', cls: 'sh', v: small }].sort(() => R() - .5); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(x => ({ o: x })) }); st.Nb += p.v; st.Nw += small; }
       else if (n > 2) { const ops = multi(n); push({ t: 'gate', kind: 'multi', d: st.d, sides: ops.map(o => ({ o })), half: n > 3 ? HW + (n - 3) * 2.2 : HW }); st.Nb = best(ops); st.Nw = worst(ops); }
-      else { const [a, b] = pair(); push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]); }
+      else {
+        const [a, b] = pair(), gi = a.gold ? 0 : b.gold ? 1 : -1;
+        if (gi >= 0 && st.d > 60) { const M = Math.max(6, Math.round(.28 * st.Nb)); push({ t: 'group', d: st.d - 9, x: gi ? 3 : -3, count: M, unitHp: enemyHp() * .8, cls: classes() ? pick(CLS) : undefined }); } // la porte dorée se mérite
+        push({ t: 'gate', kind: 'pair', d: st.d, sides: [{ o: a }, { o: b }] }); st.Nb = best([a, b]); st.Nw = worst([a, b]);
+      }
     }
   }
   const enemyHp = () => o.endless ? Math.max(2, .9 * threat()) : Math.max(2, CONFIG.enemyHp * ne() * hpS());
   function group(final) {
     const f = Math.min(CONFIG.groupFracMax, CONFIG.groupFrac + CONFIG.groupFracPerLvl * (Lx() - 1)) * rr(.85, 1.15) * fm * ramp();
     const M = Math.max(4, Math.round(Math.min(final ? .85 : o.endless ? 1.1 : .75, f * (final ? 1.25 : 1)) * Math.min(st.Nb, Math.max(st.Nm * 1.15, st.Nb * .45)))); // les foules ennemies suivent l'armée
-    const Mx = o.endless ? Math.round(threat() * rr(.75, 1.2)) : M;
+    const Mx = o.endless ? Math.max(Math.round(threat() * rr(.75, 1.2)), M) : M;
     push({ t: 'group', d: st.d + 6, x: final ? 0 : rr(-2, 2), count: Mx, unitHp: enemyHp() * .8, final: !!final, cls: classes() ? pick(CLS) : undefined });
     st.Nb -= M; st.Nw -= M; st.Nm = Math.max(1, st.Nm - M);
   }
@@ -1095,8 +1099,9 @@ function despawn() {
 }
 
 /* ================= Fabrication des éléments ================= */
-function gateLabelCls(o) { return o.op === 'stat' || o.op === 'atk' || o.op === 'steal' || o.op === 'buy' ? 'gate stat' : 'gate'; }
-function gateMat(o) { return o.op === 'buy' ? statMat : o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.op === 'atk' || o.op === 'steal' ? atkMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
+function gateLabelCls(o) { return (o.op === 'stat' || o.op === 'atk' || o.op === 'steal' || o.op === 'buy' ? 'gate stat' : 'gate') + (o.gold ? ' gold' : ''); }
+const goldMat = tmat(0xffc23a, .55);
+function gateMat(o) { return o.gold ? goldMat : o.op === 'buy' ? statMat : o.mystery || o.hidden ? mysMat : o.op === 'stat' ? statMat : o.op === 'lock' ? lockMat : o.op === 'atk' || o.op === 'steal' ? atkMat : o.charge ? (o.v >= 0 ? goodMat : chargeMat) : opGood(o) ? goodMat : badMat; }
 const chargeMat = tmat(0xff8a1a, .5), atkMat = tmat(0xd04dff, .5);
 function makeGate(it) {
   const g = { d: it.d, kind: it.kind, sides: [], done: false, amp: it.amp, spd: it.spd, ph: it.ph, per: it.per };
@@ -1370,6 +1375,7 @@ function superFx(c) { // fusion en super-troupe : lumière, son, texte
 const FCS = { sh: .44, sw: .42, ar: .47 }, FRS = { sh: .44, sw: .4, ar: .52 }, FGAP = .28;
 function crowdFormation() {
   const n = G.units.length; if (!n) { G.R = .5; return; }
+  if (G.mode === 'battle' && window.BT && BT.on) return; // combat final : les lignes sont posées une fois pour toutes
   const maxW = HW * 2 * .74, C = clamp(Math.ceil(Math.sqrt(n * 1.15) * 1.3), 4, Math.floor(maxW / .42)), rowW = C * .42;
   const groups = []; let z = 0, halfW = .3;
   for (const c of ['sh', 'sw', 'ar']) {
@@ -1879,7 +1885,7 @@ function updateGroups(dt) {
   while (G.clashT <= 0 && g.alive && G.N > 0) {
     G.clashT += CONFIG.clashTick;
     const t = Math.min(Math.max(1, Math.ceil(Math.min(G.N, g.count) / 22)), G.N, g.count);
-    loseTroops(Math.min(G.N, randRound(t * classLossMul(g.cls, G.army) * defMul() * shieldMul()))); const kt = Math.min(g.count, Math.round(t * swordMul())); g.count -= kt; onKill(kt); // épées : plus de coups portés g.lab.set(g.cls ? clsIc(g.cls) + ' ' + g.count : g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
+    loseTroops(Math.min(G.N, randRound(t * classLossMul(g.cls, G.army) * defMul() * shieldMul()))); const kt = Math.min(g.count, Math.round(t * swordMul())); g.count -= kt; onKill(kt); /* épées : plus de coups portés */ g.lab.set(g.cls ? clsIc(g.cls) + ' ' + g.count : g.count); g.lab.bump = .5; G.deathCause = 'clash'; G.clashLeft = g.count;
     burst(G.x + (Math.random() - .5) * G.R, .6, (G.d + G.R * .5 + g.d - g.r) / 2, Math.random() < .5 ? 0xe3262f : 0x2f7bff, 3, 3); SFX.die();
     if (g.count <= 0) groupDead(g);
   }
@@ -2363,7 +2369,7 @@ function updateCamera(dt) {
   camera.lookAt(G.camX * .7, G.y + .5 + (G.camLift || 0) * .6, -(G.d + 10));
 }
 function updateLabels() {
-  const fog = fogOn(); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4)) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
+  const fog = fogOn(), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 2); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
   const hpb = c => `<i class="hpb"><i style="width:${Math.max(4, Math.round(c.hp / c.max * 20) * 5)}%"></i></i>`; // une barre de vie plutôt qu'un nombre
   for (const c of G.crates) if (c.alive) { c.lab.set(kegLab(c)); c.lab.place(c.x, 2.4, c.d, 1); }
   for (const c of G.cages) if (c.alive) { c.lab.set('<b>+' + c.n + '</b>' + hpb(c)); c.lab.place(c.x, 2.9, c.d, 1); }
@@ -2378,7 +2384,7 @@ function updateLabels() {
     if (E.steps) for (const s of E.steps) { if (G.mode === 'bonus' || G.mode === 'end' || E.d - G.d < 30) { if (E.kind === 'tower') s.lab.place(3.4, s.h, E.d + 2, .9); else s.lab.place(0, s.h + .3, s.d + .2, 1); } else s.lab.hide(); }
     if (E.lab) { if (E.d - G.d < 60 && E.hp > 0) E.lab.place(0, 7.2, E.castleD, 1.2); else E.lab.hide(); }
   }
-  if (G.cnt) { if (G.N > 0) G.cnt.place(G.x, G.y + 1.3 + G.Rs * .1, G.d + .2, 1.05); else G.cnt.hide(); }
+  if (G.cnt) { if (G.N > 0 && G.mode !== 'battle') G.cnt.place(G.x, G.y + 1.3 + G.Rs * .1, G.d + .2, 1.05); else G.cnt.hide(); }
 }
 const hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
@@ -2526,7 +2532,7 @@ function showEnd() {
   const mult = win && G.bonus ? fmt(G.bonus.mult) : null;
   const chip = (i, v) => `<span class="echip">${ic(i)}${v}</span>`, row = a => '<div class="erow">' + a.join('') + '</div>'; // fin de partie : des chiffres, pas de phrases
   $('eStats').innerHTML = row([end ? chip('flag', fmtN(G.score)) + chip('crown', fmtN(SAVE.endless.best)) : win && G.bonus ? chip('star', '×' + mult) : '', chip('skull', G.kills), chip('coin', '+' + r.coins), r.key ? chip('key', '') : '']);
-  if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum : '') + '<div class="rank">' + mp.rows.map((x, i) => `<div class="${x.me ? 'me' : ''}">${i + 1}. ${x.me ? 'Toi' : x.name} <b>${x.txt || fmtN(x.N)}</b></div>`).join('') + '</div>' + row([chip('trophy', (mp.delta > 0 ? '+' : '') + mp.delta), chip('coin', '+' + r.coins)]);
+  if (mp) $('eStats').innerHTML = (mp.sum ? mp.sum : '') + '<div class="rank">' + mp.rows.map((x, i) => `<div class="${x.me ? 'me' : ''}">${i + 1}. ${x.me ? 'Toi' : x.name} <b>${x.txt || fmtN(x.N)}</b>${x.army && armyN(x.army) > 0 ? '<span class="mini">' + armyChips(x.army) + '</span>' : ''}</div>`).join('') + '</div>' + row([chip('trophy', (mp.delta > 0 ? '+' : '') + mp.delta), chip('coin', '+' + r.coins)]);
   if (du) { $('eTitle').textContent = win ? 'Victoire !' : 'Défaite'; $('eNear').textContent = ''; $('eStats').innerHTML = (du.sum || '') + row([chip('trophy', win ? '+25' : '−10'), chip('coin', '+' + r.coins)]); }
   if (ms) { $('eTitle').textContent = 'Note ' + ms.grade; $('eNear').textContent = ms.rec ? 'Record !' : ''; $('eStats').innerHTML = ms.quiz ? row([chip('check', ms.quiz[0] + ' / ' + ms.quiz[1]), r.coins ? chip('coin', '+' + r.coins) : '']) : row([chip('target', Math.round(ms.pct * 100) + ' %'), chip('star', '×' + Master.maxStreak), r.coins ? chip('coin', '+' + r.coins) : '']); }
   $('eGoal').textContent = '';
@@ -2743,10 +2749,10 @@ const MP = {
   },
   finish(win, opp) { // opp : rival de la finale (combat final), sinon classement à la valeur d'armée
     if (G.mode === 'end') return; G.mode = 'end'; let alive;
-    if (opp) { const m = { me: true, name: 'Toi', N: win ? G.N : 0, txt: win ? null : '✖ finale' }, o = { name: opp.name, N: win ? 0 : opp.N, txt: win ? '✖ finale' : null }; alive = win ? [m, o] : [o, m]; }
-    else { alive = this.bots.filter(b => b.alive).map(b => ({ name: b.name, N: b.N })); if (win) alive.push({ me: true, name: 'Toi', N: G.N }); alive.sort((a, b) => b.N - a.N || (b.me ? 1 : 0) - (a.me ? 1 : 0)); }
-    const gone = this.bots.filter(b => !b.alive).map(b => ({ name: b.name, out: b.out, txt: b.cp ? '✖ point ' + b.cp : '✖' }));
-    if (!win && !opp) gone.push({ me: true, name: 'Toi', out: ++this.out, txt: this.meCp ? '✖ point ' + this.meCp : '✖' });
+    if (opp) { const m = { me: true, name: 'Toi', N: win ? G.N : 0, txt: win ? null : '✖ finale', army: Duel.bt ? Duel.bt.A : G.army }, o = { name: opp.name, N: win ? 0 : opp.N, txt: win ? '✖ finale' : null, army: opp.army }; alive = win ? [m, o] : [o, m]; } // chaque ligne garde la composition de l'armée
+    else { alive = this.bots.filter(b => b.alive).map(b => ({ name: b.name, N: b.N, army: b.army })); if (win) alive.push({ me: true, name: 'Toi', N: G.N, army: { ...G.army } }); alive.sort((a, b) => b.N - a.N || (b.me ? 1 : 0) - (a.me ? 1 : 0)); }
+    const gone = this.bots.filter(b => !b.alive).map(b => ({ name: b.name, out: b.out, txt: b.cp ? '✖ point ' + b.cp : '✖', army: b.army }));
+    if (!win && !opp) gone.push({ me: true, name: 'Toi', out: ++this.out, txt: this.meCp ? '✖ point ' + this.meCp : '✖', army: { ...G.army } });
     const rows = alive.concat(gone.sort((a, b) => b.out - a.out));
     const rank = rows.findIndex(r => r.me) + 1, lg = LEAGUES.indexOf(this.league()), delta = [30, 12, -6, -14][rank - 1];
     const coins = Math.round([220, 140, 80, 40][rank - 1] * (1 + lg * .25) * (1 + SAVE.up.income * .15)) + G.runCoins;
@@ -3561,7 +3567,7 @@ function settingsPanel() {
   body.appendChild(box);
   const v = document.createElement('div'); v.className = 'hint'; v.textContent = 'The game from the Ads · version ' + GAME_VERSION; body.appendChild(v);
 }
-var GAME_VERSION = '0.4.0';
+var GAME_VERSION = '0.5.0';
 /* Fin de partie : étoiles, la leçon à retenir, Revanche */
 function decorateEnd(r) {
   let st = $('eStars'); if (!st) { st = document.createElement('div'); st.id = 'eStars'; st.className = 'stars'; $('eTitle').after(st); }
@@ -3582,7 +3588,7 @@ const CONTACT_EMAIL = ''; // à remplir : adresse qui reçoit les avis des teste
 const SITE = 'https://aur3m.github.io/troupe-rush/';
 const ADS_ON = !NATIVE; // bêta Android : aucune publicité, les boutons vidéo sont masqués
 if (!ADS_ON) document.body.classList.add('noads');
-const RELEASE_NOTES = ['Chaque classe a son rôle : les archers tirent, les épées frappent au contact, les boucliers protègent', 'Ton armée double pour de vrai, et les pièges font mal', 'Des barils qui explosent et livrent leur bonus', 'Jusqu’à 300 soldats à l’écran', 'Un didacticiel et « Comment jouer »'];
+const RELEASE_NOTES = ['Une formation par classe : boucliers devant, épées au milieu, archers derrière', 'Combat final refait, avec bandeau VS et bouton Passer', 'Fin de combat détaillée : qui avait quoi, et pourquoi', 'Portes dorées ×2, rares et gardées', 'Course infinie plus progressive'];
 if (PPref) PPref.get({ key: 'save' }).then(r => { // si le stockage web a été vidé, la copie native reprend le relais
   try { const v = r && r.value; if (v && !localStorage.getItem(Store.key)) { localStorage.setItem(Store.key, v); location.reload(); } } catch (e) { }
 }).catch(() => { });
@@ -3675,7 +3681,7 @@ const EN = {
   'Automatique': 'Automatic', 'Haute': 'High', 'Moyenne': 'Medium', 'Économie': 'Battery saver', 'Efface toute la progression': 'Erases all progress', 'Effacer toute ta progression ?': 'Erase all your progress?',
   'Aucune donnée personnelle collectée': 'No personal data collected', 'Un e-mail avec la version du jeu': 'An e-mail with the game version', 'version': 'version', 'Version': 'Version', 'Niveau': 'Level',
   'Quitter le jeu ?': 'Quit the game?', 'Un problème est survenu, retour à l’accueil': 'Something went wrong, back to home', 'Nouveautés': 'What\'s new',
-  'Soldats animés : épées en mêlée, coups de bouclier, archers en retrait': 'Animated soldiers: swords in melee, shield bashes, archers at the back', 'Combat final en lignes, avec charge et volées': 'Final battle in lines, with charges and volleys', 'Boss animés': 'Animated bosses', 'Cinq régions et leurs décors': 'Five regions with their own scenery', 'Objets en battle royale : fumée, tornade, confusion': 'Battle royale items: smoke, tornado, confusion', 'Choisis ta porte': 'Pick your gate', 'Glisse le doigt vers la porte qui grossit ton armée.': 'Slide your finger to the gate that grows your army.', 'Trois classes': 'Three classes', 'Les épées battent les archers, les archers battent les boucliers, les boucliers battent les épées.': 'Swords beat archers, archers beat shields, shields beat swords.', 'Conversion': 'Conversion', 'Cette porte change des épées en une autre classe. Passe-la avant un ×2 : les convertis doublent aussi.': 'This gate turns swords into another class. Take it before a ×2: the converted troops double too.', 'Combat final': 'Final battle', 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.': 'The colours show the classes in each army. Take the class that beats the other side.', 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.': 'Your rival runs the same course on the next track. You fight at the finish.', 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.': 'Four armies. The smallest are knocked out along the way, the last two fight it out.', 'Objets': 'Items', 'Passe dans une caisse ?, puis touche le bouton pour lancer l’objet sur un rival.': 'Go through a ? crate, then tap the button to throw the item at a rival.', 'Comment jouer': 'How to play', 'Précédent': 'Back', 'Suivant': 'Next', 'Revoir en jouant': 'Replay while playing', 'Les explications reviennent pendant tes parties': 'The tips will come back during your games', 'Chacun son rôle': 'Everyone has a job', 'Les archers tirent de loin. Les épées frappent au contact. Les boucliers réduisent les pertes.': 'Archers shoot from afar. Swords strike up close. Shields cut your losses.', 'Renforts': 'Reinforcements', 'Tes archers tirent avant qu’ils arrivent': 'Your archers shoot before they reach you', 'Portée': 'Range', 'Projectile': 'Projectile', 'Dégâts': 'Damage', 'Classement général': 'Global leaderboard', 'Les meilleurs joueurs de chaque saison': 'The best players of each season', 'Chaque classe a son rôle : les archers tirent, les épées frappent au contact, les boucliers protègent': 'Each class has a job: archers shoot, swords strike up close, shields protect', 'Ton armée double pour de vrai, et les pièges font mal': 'Your army really doubles, and traps hurt', 'Des barils qui explosent et livrent leur bonus': 'Barrels that explode and deliver their bonus', 'Jusqu’à 300 soldats à l’écran': 'Up to 300 soldiers on screen', 'Un didacticiel et « Comment jouer »': 'A tutorial and “How to play”', 'Nouvel univers médiéval': 'New medieval world', 'Épées, archers et boucliers': 'Swords, archers and shields', 'Campagne notée en étoiles': 'Campaign rated with stars', 'Combos et « sans faute »': 'Combos and flawless runs', 'Combats finaux en Duel et Battle royale': 'Final battles in Duel and Battle royale',
+  'Soldats animés : épées en mêlée, coups de bouclier, archers en retrait': 'Animated soldiers: swords in melee, shield bashes, archers at the back', 'Combat final en lignes, avec charge et volées': 'Final battle in lines, with charges and volleys', 'Boss animés': 'Animated bosses', 'Cinq régions et leurs décors': 'Five regions with their own scenery', 'Objets en battle royale : fumée, tornade, confusion': 'Battle royale items: smoke, tornado, confusion', 'Choisis ta porte': 'Pick your gate', 'Glisse le doigt vers la porte qui grossit ton armée.': 'Slide your finger to the gate that grows your army.', 'Trois classes': 'Three classes', 'Les épées battent les archers, les archers battent les boucliers, les boucliers battent les épées.': 'Swords beat archers, archers beat shields, shields beat swords.', 'Conversion': 'Conversion', 'Cette porte change des épées en une autre classe. Passe-la avant un ×2 : les convertis doublent aussi.': 'This gate turns swords into another class. Take it before a ×2: the converted troops double too.', 'Combat final': 'Final battle', 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.': 'The colours show the classes in each army. Take the class that beats the other side.', 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.': 'Your rival runs the same course on the next track. You fight at the finish.', 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.': 'Four armies. The smallest are knocked out along the way, the last two fight it out.', 'Objets': 'Items', 'Passe dans une caisse ?, puis touche le bouton pour lancer l’objet sur un rival.': 'Go through a ? crate, then tap the button to throw the item at a rival.', 'Comment jouer': 'How to play', 'Précédent': 'Back', 'Suivant': 'Next', 'Revoir en jouant': 'Replay while playing', 'Les explications reviennent pendant tes parties': 'The tips will come back during your games', 'Chacun son rôle': 'Everyone has a job', 'Les archers tirent de loin. Les épées frappent au contact. Les boucliers réduisent les pertes.': 'Archers shoot from afar. Swords strike up close. Shields cut your losses.', 'Renforts': 'Reinforcements', 'Tes archers tirent avant qu’ils arrivent': 'Your archers shoot before they reach you', 'Portée': 'Range', 'Projectile': 'Projectile', 'Dégâts': 'Damage', 'Classement général': 'Global leaderboard', 'Les meilleurs joueurs de chaque saison': 'The best players of each season', 'Chaque classe a son rôle : les archers tirent, les épées frappent au contact, les boucliers protègent': 'Each class has a job: archers shoot, swords strike up close, shields protect', 'Ton armée double pour de vrai, et les pièges font mal': 'Your army really doubles, and traps hurt', 'Des barils qui explosent et livrent leur bonus': 'Barrels that explode and deliver their bonus', 'Jusqu’à 300 soldats à l’écran': 'Up to 300 soldiers on screen', 'Un didacticiel et « Comment jouer »': 'A tutorial and “How to play”', 'Passer': 'Skip', 'Une formation par classe : boucliers devant, épées au milieu, archers derrière': 'One formation per class: shields in front, swords in the middle, archers behind', 'Combat final refait, avec bandeau VS et bouton Passer': 'Reworked final battle, with a VS banner and a Skip button', 'Fin de combat détaillée : qui avait quoi, et pourquoi': 'Detailed battle results: who had what, and why', 'Portes dorées ×2, rares et gardées': 'Golden ×2 gates, rare and guarded', 'Course infinie plus progressive': 'A smoother endless run', 'Nouvel univers médiéval': 'New medieval world', 'Épées, archers et boucliers': 'Swords, archers and shields', 'Campagne notée en étoiles': 'Campaign rated with stars', 'Combos et « sans faute »': 'Combos and flawless runs', 'Combats finaux en Duel et Battle royale': 'Final battles in Duel and Battle royale',
   'Culture générale': 'Quiz', 'Questions': 'Questions', 'Mixte': 'Mixed', 'Catégories': 'Categories', 'Ouvrir': 'Open', 'Puzzle du jour': 'Daily puzzle', 'Le même pour tout le monde aujourd’hui': 'The same for everyone today',
   'Missions du jour et récompenses': 'Daily missions and rewards', 'Ouvre tes coffres avec des clés': 'Open your chests with keys', 'Couleurs et casques de ton armée': 'Your army\'s colors and helmets', 'Route de la saison': 'Season road', 'Recrues produites hors ligne': 'Recruits produced offline',
   'Améliorations': 'Upgrades', 'Armurerie': 'Armory', 'Premium': 'Premium', 'Puissance': 'Power', 'Cadence': 'Fire rate', 'Défense': 'Defense', 'Recrues': 'Recruits', 'Butin': 'Loot',
@@ -4080,7 +4086,7 @@ function myLayout() { // ton armée en lignes face à l'ennemi
 const _dBattle = Duel.battle.bind(Duel), _dEnd = Duel.endBattle.bind(Duel), _dClean = Duel.cleanup.bind(Duel);
 Duel.battle = function (opp) {
   _dBattle(opp); const b = this.bt; if (!b || G.sim || b.done) return;
-  b.dur = 8; const nB0 = Math.max(1, armyN(b.B)), show = Math.min(140, Math.max(1, Math.round(nB0)));
+  b.dur = 6.6; const nB0 = Math.max(1, armyN(b.B)), show = Math.min(140, Math.max(1, Math.round(nB0)));
   BT = { on: true, opp, rep: nB0 / show, units: [], cx: G.x, front: G.d + 22, adv: 0, march: true, melee: false, cheer: false, win: b.S.win, volT: [.5, .8], arrows: [], team: new THREE.Color(opp.col || 0xc8372f), look: new THREE.Vector3(G.camX * .7, (G.y || 0) + .5, -(G.d + 10)), fxT: 0 };
   for (const c of ['sh', 'sw', 'ar']) { const n = Math.round(show * (b.B[c] || 0) / nB0); for (let i = 0; i < n; i++) BT.units.push({ c, ph: Math.random() * 6.28, x: 0, z: 0, tx: 0, tz: 0 }); }
   opLayout(); for (const u of BT.units) { u.x = u.tx; u.z = u.tz; } myLayout(); if (SFX.horn) SFX.horn();
@@ -4088,21 +4094,20 @@ Duel.battle = function (opp) {
 Duel.updateBattle = function (dt) {
   const b = this.bt; if (!b || b.done) return;
   const charge = 1.7, fight = b.dur - charge;
-  let sp = b.fast && G.tapFast ? 2.2 : 1; if (b.close && b.prog > .86 && b.prog < 1) sp *= .4; // léger ralenti seulement à la fin d'un combat serré
-  b.sp += (sp - b.sp) * Math.min(1, dt * 6); const dts = dt * b.sp; b.t += dts;
+  b.sp = 1; const dts = dt; b.t += dts; // vitesse constante : même durée chez tous les joueurs
   const p = clamp((b.t - charge) / fight, 0, 1); b.prog = p;
   const [ma, mb] = this.frame(p), nA = armyN(ma), nB = armyN(mb);
-  b.syncT -= dt; if (b.syncT <= 0) { b.syncT = .1; G.army = { sw: Math.round(ma.sw), ar: Math.round(ma.ar), sh: Math.round(ma.sh) }; G.N = armyN(G.army); syncCrowd(false); myLayout(); }
+  b.syncT -= dt; if (b.syncT <= 0) { b.syncT = .1; G.units.sort((a, c) => (a.bz || 0) - (c.bz || 0)); G.army = { sw: Math.round(ma.sw), ar: Math.round(ma.ar), sh: Math.round(ma.sh) }; G.N = armyN(G.army); syncCrowd(false); } // le premier rang tombe, les autres restent à leur place
   if (G.sim) { if (b.t >= b.dur + 1) this.endBattle(); return; }
   const ca = sm(b.t / charge); BT.adv = lerp(0, 1.7, ca); BT.march = b.t < charge * .95; BT.melee = b.t >= charge * .9 && p < 1;
   for (const u of G.units) u.tz = (u.bz || 0) + (u.c === 'ar' ? 0 : BT.adv);
   const myFront = G.d + BT.adv + .35; BT.front = lerp(G.d + 22, myFront + .95, ca);
-  if (b.t > charge * .88 && !BT.hit) { BT.hit = 1; G.shake = .45; SFX.boom(); for (let i = 0; i < 10; i++) burst(BT.cx + (Math.random() - .5) * 6, .4, myFront + .4, 0xb8a080, 5, 3, 2); } // choc des deux lignes
+  if (b.t > charge * .88 && !BT.hit) { BT.hit = 1; G.shake = .45; G.hitStop = .09; SFX.boom(); for (let i = 0; i < 10; i++) burst(BT.cx + (Math.random() - .5) * 6, .4, myFront + .4, 0xb8a080, 5, 3, 2); } // choc des deux lignes
   for (const c of CLS) { // pertes adverses : le premier rang tombe, les suivants avancent
     const want = Math.round((mb[c] || 0) / BT.rep); let have = BT.units.filter(u => u.c === c);
     while (have.length > want) { const u = have.reduce((a, q) => a.tz < q.tz ? a : q); addDead(c, BT.cx + u.x, BT.front + u.z, 1, Math.PI, BT.team.getHex()); BT.units.splice(BT.units.indexOf(u), 1); have = have.filter(x => x !== u); BT.dirty = 1; }
   }
-  if (BT.dirty) { opLayout(); BT.dirty = 0; }
+  BT.dirty = 0; // pas de réarrangement : les rangs suivants restent en place
   const k = Math.min(1, dt * 6); for (const u of BT.units) { u.x += (u.tx - u.x) * k; u.z += (u.tz - u.z) * k; }
   if (BT.melee) { // étincelles, poussière, fracas des lames
     BT.fxT -= dts; if (BT.fxT <= 0) { BT.fxT = .055; const x = BT.cx + (Math.random() - .5) * 6.2, d = myFront + .45 + (Math.random() - .5) * .4; burst(x, .7 + Math.random() * .4, d, Math.random() < .6 ? 0xffe08a : 0xffffff, 3, 3.5); if (Math.random() < .25) burst(x, .3, d, 0xb09a7a, 3, 1.5, 2); SFX.die(); if (SFX.clang && Math.random() < .5) SFX.clang(); }
@@ -4127,8 +4132,7 @@ Duel.updateBattle = function (dt) {
     arrow2IM.setMatrixAt(ai++, _am.compose(_ap.set(x, y, -d), _aq, _as));
   }
   arrow2IM.count = ai; arrow2IM.instanceMatrix.needsUpdate = true;
-  this.olab.set(b.opp.name + ' ' + fmtN(Math.round(nB))); this.olab.place(BT.cx, 2.4, BT.front + 2.2, 1);
-  $('battleFill').style.width = (nA / Math.max(1, nA + nB) * 100).toFixed(1) + '%';
+  if (this.olab) this.olab.hide(); finUpdate(ma, mb);
   if (p >= 1 && !b.endFx) { b.endFx = 1; BT.cheer = true; G.shake = .3; flash('#ffffff', .2); burst(BT.cx, 1.2, b.S.win ? BT.front + 1 : G.d, 0xffd84a, 34, 7); SFX.boom(true); setTimeout(() => (b.S.win ? SFX.win : SFX.lose)(), 250); }
   if (b.t >= charge + fight + 1.2) this.endBattle();
 };
@@ -4149,11 +4153,10 @@ function drawFoe(dt) {
 const _updCamB = updateCamera;
 updateCamera = function (dt) {
   if (!(G.mode === 'battle' && BT.on) || G.sim) return _updCamB(dt);
-  const b = Duel.bt, mid = (G.d + BT.front) / 2 - .5, R = G.Rs || G.R || 1, k = Math.min(1, dt * 2.4);
-  const a = .08 + .3 * sm(b.t / 2.2) + b.t * .02, r = 11.5 + R * .6; // léger travelling, sans sortir de la route
-  _ap.set(BT.cx * .6 + clamp(Math.sin(a) * r * .55, -3.5, 3.5), 7.4 + R * .45, -(mid - Math.cos(a) * r)); camera.position.lerp(_ap, k);
+  const b = Duel.bt, R = G.Rs || G.R || 1, k = Math.min(1, dt * 2.4), t = sm(b.t / 6), clash = G.d + BT.adv + .8; // cadrage sur la ligne de choc, qui se resserre doucement
+  _ap.set(BT.cx * .6 + lerp(5.5, 4, t), lerp(9, 6.8, t) + R * .15, -(clash - lerp(13, 9.5, t))); camera.position.lerp(_ap, k);
   if (G.shake > 0) { camera.position.x += (Math.random() - .5) * G.shake; camera.position.y += (Math.random() - .5) * G.shake; G.shake = Math.max(0, G.shake - dt * 1.8); }
-  BT.look.lerp(_ad.set(BT.cx, .7, -mid), k); camera.lookAt(BT.look);
+  BT.look.lerp(_ad.set(BT.cx, .6, -(clash + 1.5)), k); camera.lookAt(BT.look); G.camD = -camera.position.z; // les étiquettes suivent la caméra du combat
 };
 /* ================= Battle royale : objets contre les rivaux ================= */
 // Des caisses « ? » apparaissent sur ta piste ; l'objet obtenu se lance sur le rival juste devant toi.
@@ -4487,6 +4490,7 @@ const Tuto = {
     const c = TU[k]; this.cur = k; this.t = 0; this.mark(k);
     this.el.innerHTML = `<b>${T(c.t)}</b>${tuScene(k)}<p>${T(c.d)}</p><div class="tbar"><i></i></div><button>${T('OK')}</button>`;
     this.el.querySelector('button').onclick = e => { e.stopPropagation(); SFX.click(); this.hide(); };
+    this.el.style.top = G.run === 'mp' || G.run === 'duel' ? 'calc(218px + env(safe-area-inset-top))' : ''; /* sous le classement des rivaux */
     this.el.classList.remove('off'); requestAnimationFrame(() => this.el && this.el.classList.add('on')); SFX.click();
   },
   hide() { if (!this.el || !this.cur) return; this.el.classList.remove('on'); this.cur = null; this.gap = 1.2; },
@@ -4508,6 +4512,7 @@ const Tuto = {
   },
   update(rdt) {
     if (G.sim) return;
+    if (this.plan !== G.plan) { this.plan = G.plan; this.queue.length = 0; if (this.cur) this.hide(); } /* nouveau niveau : aucune carte en attente du précédent */
     const idle = G.mode === 'pause' || G.mode === 'perk';
     if (this.el) this.el.classList.toggle('off', idle || G.mode === 'menu' || G.mode === 'end');
     if (G.mode === 'menu' || G.mode === 'end') { if (this.cur) this.hide(); this.queue.length = 0; return; }
@@ -4686,6 +4691,117 @@ openPanel2 = function (f) {
   if (f === 'more') { const box = $('pBody').querySelector('.cards'); if (box) box.appendChild(Object.assign(cardEl('trophy', T('Classement général'), T('Les meilleurs joueurs de chaque saison'), ic('lock') + ' ' + T('Bientôt'), 'q', () => toast(T('Bientôt disponible'))), { className: 'card locked' })); }
   return r;
 };
+/* ================= Combat final : bandeau VS, barres de vie par groupe, « Passer », panneau de fin détaillé ================= */
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `
+#vsBar{position:absolute;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translateX(-50%);width:min(94vw,420px);display:flex;align-items:stretch;gap:6px;pointer-events:none;z-index:4}
+#vsBar .vs{flex:1;background:rgba(16,21,34,.82);border-radius:12px;padding:5px 8px;display:flex;flex-direction:column;gap:3px;min-width:0}
+#vsBar .vs.me{border:2px solid #2f6fd6}#vsBar .vs.op{border:2px solid #c8372f;align-items:flex-end}
+#vsBar .hd{display:flex;gap:6px;align-items:baseline;max-width:100%}#vsBar .vs.op .hd{flex-direction:row-reverse}
+#vsBar .hd b{font-size:13px;font-weight:800;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vsBar .hd span{font-family:'Lilita One',sans-serif;font-size:22px;line-height:1}
+#vsBar .cmp{display:flex;gap:4px;flex-wrap:wrap}#vsBar .vs.op .cmp{justify-content:flex-end}
+#vsBar .cmp i{font-style:normal;display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:900}
+#vsBar .cmp .cl{width:15px;height:15px}#vsBar .cmp .cl .ic{width:10px;height:10px}
+#vsBar .vsx{align-self:center;font-family:'Lilita One',sans-serif;font-size:24px;color:#ffd84a;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.lbl.gbar>span{display:flex;align-items:center;gap:4px;background:none;padding:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.lbl.gbar .cl{width:14px;height:14px}.lbl.gbar .cl .ic{width:9px;height:9px}
+.lbl.gbar .bar{display:inline-block;width:42px;height:7px;border-radius:4px;border:1.5px solid rgba(20,24,36,.85)}
+#skipBtn{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto;border:0;border-radius:14px;background:rgba(16,21,34,.75);color:#fff;font:inherit;font-weight:900;font-size:15px;padding:9px 18px;cursor:pointer;z-index:6}
+.fin{display:flex;gap:8px;width:100%;max-width:400px;margin:4px auto}
+.fin .fcol{flex:1;background:rgba(0,0,0,.28);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px}
+.fin .fcol.me{box-shadow:inset 0 0 0 2px #2f6fd6}.fin .fcol.op{box-shadow:inset 0 0 0 2px #c8372f}
+.fin .fcol>b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fin .frow{display:flex;align-items:center;gap:5px;font-family:'Lilita One',sans-serif;font-size:17px}
+.fin .frow .cl{width:20px;height:20px}.fin .frow .cl .ic{width:13px;height:13px}
+.fin .frow s{text-decoration:none;opacity:.6}.fin .frow .ar{opacity:.6;font-size:13px}
+.fin .adv{margin-left:auto;display:inline-flex;align-items:center;gap:1px;color:#7be38a;font-size:14px}
+.fin .adv .cl{width:16px;height:16px}.fin .adv .cl .ic{width:10px;height:10px}
+body.inBattle #tip,body.inBattle #powers,body.inBattle #tuto{display:none!important}
+#itemBtn:not(.hide) ~ #tip,body.hasItem #tip{bottom:calc(142px + env(safe-area-inset-bottom))}
+.cause{margin:6px auto 2px;max-width:380px;font-size:16px;font-weight:800;text-align:center}
+.rank .mini{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}.rank .mini .chip{font-size:11px;padding:1px 5px}
+.rank .mini .chip .ic{width:11px;height:11px}
+`;
+  document.head.appendChild(st);
+})();
+
+const FIN = { el: null, labs: [], t: 0, init: null };
+const nm = a => ({ sw: Math.max(0, Math.round(a.sw || 0)), ar: Math.max(0, Math.round(a.ar || 0)), sh: Math.max(0, Math.round(a.sh || 0)) });
+const cmpHtml = a => CLS.filter(c => a[c] > 0).map(c => `<i>${clsIc(c)}${fmtN(a[c])}</i>`).join('');
+function finShow(b) {
+  if (G.sim) return;
+  const hud = $('hud'); if (!FIN.el) { FIN.el = document.createElement('div'); FIN.el.id = 'vsBar'; hud.appendChild(FIN.el); }
+  FIN.el.classList.remove('hide'); $('battle').classList.add('hide'); document.body.classList.add('inBattle'); /* pendant le combat : rien d'autre ne gêne la lecture */ FIN.init = { A: nm(b.A), B: nm(b.B) }; FIN.t = 0;
+  FIN.el.innerHTML = `<div class="vs me"><div class="hd"><b>${T('Toi')}</b><span class="n">${fmtN(armyN(b.A))}</span></div><div class="cmp">${cmpHtml(nm(b.A))}</div></div><div class="vsx">VS</div><div class="vs op"><div class="hd"><b>${escH(b.opp.name)}</b><span class="n">${fmtN(armyN(b.B))}</span></div><div class="cmp">${cmpHtml(nm(b.B))}</div></div>`;
+  FIN.labs.forEach(l => l.remove()); FIN.labs = [];
+  for (const side of ['me', 'op']) for (const c of CLS) if (FIN.init[side === 'me' ? 'A' : 'B'][c] > 0) { const l = new Label(side === 'me' ? 'pill' : 'pill red', ''); l.side = side; l.c = c; FIN.labs.push(l); }
+  if (!$('skipBtn')) { const s = document.createElement('button'); s.id = 'skipBtn'; s.onclick = () => { SFX.click(); const bt = Duel.bt; if (bt && !bt.done) bt.t = 1e3; }; hud.appendChild(s); }
+  $('skipBtn').textContent = T('Passer') + ' ›'; $('skipBtn').classList.remove('hide');
+}
+function finUpdate(ma, mb) {
+  if (G.sim || !FIN.el || !FIN.init) return;
+  const A = nm(ma), B = nm(mb);
+  if (every('vsBar', 120)) {
+    const ns = FIN.el.querySelectorAll('.n'), cm = FIN.el.querySelectorAll('.cmp');
+    ns[0].textContent = fmtN(armyN(A)); ns[1].textContent = fmtN(armyN(B)); cm[0].innerHTML = cmpHtml(A); cm[1].innerHTML = cmpHtml(B);
+  }
+  for (const l of FIN.labs) { // une barre de vie au-dessus de chaque groupe de classe
+    const cur = (l.side === 'me' ? A : B)[l.c], max = FIN.init[l.side === 'me' ? 'A' : 'B'][l.c], f = max > 0 ? cur / max : 0;
+    if (cur <= 0) { l.hide(); continue; }
+    let x = 0, d = 0, n = 0;
+    if (l.side === 'me') { for (const u of G.units) if (u.c === l.c) { x += u.wx; d += u.wd; n++; } }
+    else for (const u of BT.units) if (u.c === l.c) { x += BT.cx + u.x; d += BT.front + u.z; n++; }
+    if (!n) { l.hide(); continue; }
+    l.set(`${clsIc(l.c)} ${fmtN(cur)}`); l.place(x / n, 2.3, d / n, .85); // effectif restant de chaque groupe, aux couleurs du camp
+  }
+}
+function finHide() { document.body.classList.remove('inBattle'); if (FIN.el) FIN.el.classList.add('hide'); FIN.labs.forEach(l => l.remove()); FIN.labs = []; if ($('skipBtn')) $('skipBtn').classList.add('hide'); }
+const _dBattleF = Duel.battle.bind(Duel), _dEndF = Duel.endBattle.bind(Duel), _dCleanF = Duel.cleanup.bind(Duel);
+Duel.battle = function (opp) { _dBattleF(opp); const b = this.bt; if (b && !b.done && !G.sim) finShow(b); };
+Duel.endBattle = function () { finHide(); return _dEndF(); };
+Duel.cleanup = function () { finHide(); return _dCleanF(); };
+
+/* Petit gel d'image au choc des lignes */
+const _stepFrameF = stepFrame;
+stepFrame = function (dt) { if (G.hitStop > 0) { G.hitStop -= dt; return _stepFrameF(0); } return _stepFrameF(dt); };
+
+/* Pourquoi ce résultat : une phrase courte, tirée parmi quelques tournures */
+const BEAT_TXT = { // [vainqueur, vaincu] : [tes X ont battu ses Y, ses X ont battu tes Y]
+  sw: [['Tes épées ont taillé ses archers en pièces.', 'Tes épées ont fondu sur ses archers.'], ['Ses épées ont taillé tes archers en pièces.', 'Ses épées ont fondu sur tes archers.'],
+       ['Your swords cut through his archers.', 'Your swords fell on his archers.'], ['His swords cut through your archers.', 'His swords fell on your archers.']],
+  ar: [['Tes archers ont percé ses boucliers.', 'Tes flèches ont eu raison de ses boucliers.'], ['Ses archers ont percé tes boucliers.', 'Ses flèches ont eu raison de tes boucliers.'],
+       ['Your archers pierced his shields.', 'Your arrows wore down his shields.'], ['His archers pierced your shields.', 'His arrows wore down your shields.']],
+  sh: [['Tes boucliers ont arrêté ses épées.', 'Ses épées se sont brisées sur tes boucliers.'], ['Ses boucliers ont arrêté tes épées.', 'Tes épées se sont brisées sur ses boucliers.'],
+       ['Your shields stopped his swords.', 'His swords broke on your shields.'], ['His shields stopped your swords.', 'Your swords broke on his shields.']],
+};
+const pickT = a => a[(Math.random() * a.length) | 0];
+function battleCause(A, B, L, win) {
+  const en = LANG() === 'en', nA = armyN(A), nB = armyN(B), left = Math.max(1, Math.round(armyN(win ? L[0] : L[1])));
+  const W = win ? A : B, Lz = win ? B : A, nW = win ? nA : nB, nL = win ? nB : nA;
+  if (left / Math.max(1, nW) < .15) return win ? pickT(en ? [`Won by a hair: you had ${left} soldiers left.`, `It came down to ${left} soldiers.`] : [`Gagné de justesse : il te restait ${left} soldats.`, `Ça s'est joué à ${left} soldats.`])
+    : pickT(en ? [`Lost by a hair: he had ${left} soldiers left.`, `So close: he only had ${left} soldiers left.`] : [`Perdu de peu : il lui restait ${left} soldats.`, `Presque : il ne lui restait que ${left} soldats.`]);
+  // l'avantage de classe le plus fort du vainqueur
+  let best = null, bv = 0; for (const c of CLS) { const v = W[c] / Math.max(1, nW) * (Lz[CL[c].beats] / Math.max(1, nL)); if (v > bv) { bv = v; best = c; } }
+  const r = nW / Math.max(1, nL);
+  if (r >= 1.6) { const k = r >= 2.6 ? (en ? 'three times' : 'trois fois') : r >= 1.85 ? (en ? 'twice' : 'deux fois') : (en ? 'almost twice' : 'presque deux fois');
+    return win ? pickT(en ? [`You had ${k} as many soldiers.`, `Your numbers made the difference.`] : [`Tu avais ${k} plus de soldats.`, `Ton nombre a fait la différence.`]) : pickT(en ? [`He had ${k} as many soldiers.`, `His numbers made the difference.`] : [`Il avait ${k} plus de soldats.`, `Son nombre a fait la différence.`]); }
+  if (best && bv > .06) { const t = BEAT_TXT[best]; const s = pickT(t[(en ? 2 : 0) + (win ? 0 : 1)]); return r < .95 ? (en ? (win ? 'Fewer, but better built. ' : 'More numerous, but badly built. ') : (win ? 'Moins nombreux, mais mieux composé. ' : 'Plus nombreux, mais mal composé. ')) + s : s; }
+  return win ? pickT(en ? ['Your army was better balanced.', 'Your mix held firm.'] : ['Ton armée était mieux équilibrée.', 'Ton mélange de classes a tenu.']) : pickT(en ? ['His army was better balanced.', 'His mix held firm.'] : ['Son armée était mieux équilibrée.', 'Son mélange de classes a tenu.']);
+}
+/* Panneau de fin : qui avait quoi, qui a survécu, quels avantages, et pourquoi */
+Duel.summary = function () {
+  const b = this.bt; if (!b) return '';
+  const A = nm(b.A), B = nm(b.B), L = b.S.last, LA = nm(L[0]), LB = nm(L[1]);
+  const adv = (me, op) => { const opN = Math.max(1, armyN(op)); return c => { const t = CL[c].beats; return op[t] / opN >= .2 && me[c] > 0 ? `<span class="adv">›${clsIc(t)}</span>` : ''; }; };
+  const col = (cls, name, S, E, av) => `<div class="fcol ${cls}"><b>${name}</b>` + CLS.filter(c => S[c] > 0).map(c => `<div class="frow">${clsIc(c)}<s>${fmtN(S[c])}</s><span class="ar">›</span>${fmtN(E[c])}${av(c)}</div>`).join('') + '</div>';
+  return `<div class="fin">${col('me', T('Toi'), A, LA, adv(A, B))}${col('op', escH(b.opp.name), B, LB, adv(B, A))}</div><p class="cause">${battleCause(A, B, L, b.S.win)}</p>` + (b.miss ? `<b>${missTxt(b.miss)}</b>` : '');
+};
+
+/* Le bouton d'objet de battle royale réserve sa place : l'astuce passe au-dessus */
+let _hasItem = false; const _stepFrameI = stepFrame;
+stepFrame = function (dt) { const r = _stepFrameI(dt); const b = $('itemBtn'), on = !!(b && !b.classList.contains('hide') && G.run === 'mp' && G.mode === 'run'); if (on !== _hasItem) { _hasItem = on; document.body.classList.toggle('hasItem', on); } return r; };
 /* ================= Simulateur sans affichage (3 profils de joueur) ================= */
 const Sim = {
   profiles: { bon: { p: .95, dodge: .95, skill: 1 }, moyen: { p: .72, dodge: .7, skill: .8 }, mauvais: { p: .4, dodge: .2, skill: .3 } },
