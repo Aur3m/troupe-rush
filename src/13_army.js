@@ -105,19 +105,40 @@ function drawArmy(team, a, d0, x0, dir, t) { // formation : boucliers devant, é
   for (const c of CLS) { CLS_IM[team][c].count = cnt[c]; CLS_IM[team][c].instanceMatrix.needsUpdate = true; }
 }
 function setInstR(im, i, x, y, z, rx) { D.position.set(x, y, z); D.rotation.set(rx, 0, 0); D.scale.set(1, 1, 1); D.updateMatrix(); im.setMatrixAt(i, D.matrix); }
-function monsterGeo(c) {
-  const P = [];
-  if (c === 'sw') P.push({ g: Box(.32, .24, .2, 0, .12, 0), c: 0x4a3420 }, { g: Cyl(.19, .25, .48, 7, 0, .48, 0), c: 0x6b4a2a }, { g: Box(.42, .08, .28, 0, .66, 0), c: 0x3a3a40 }, { g: Sph(.16, 8, 6, 0, .86, 0), c: 0x6fa040 },
-    { g: Box(.05, .07, .03, -.06, .9, -.15), c: 0xffd02a }, { g: Box(.05, .07, .03, .06, .9, -.15), c: 0xffd02a }, { g: new THREE.ConeGeometry(.03, .1, 4).translate(-.07, .78, -.14), c: 0xf4f0e0 }, { g: new THREE.ConeGeometry(.03, .1, 4).translate(.07, .78, -.14), c: 0xf4f0e0 },
-    { g: Box(.08, .32, .08, .26, .56, -.12).rotateX(-.6), c: 0x6fa040 }, { g: Box(.16, .4, .03, .27, .72, -.3).rotateX(-.3), c: 0xc0c6cc });
-  if (c === 'ar') P.push({ g: Box(.24, .18, .15, 0, .09, 0), c: 0x4b5a2a }, { g: Cyl(.13, .18, .34, 7, 0, .34, 0), c: 0x5a6a2c }, { g: Sph(.15, 8, 6, 0, .62, 0), c: 0x9ac048 },
-    { g: new THREE.ConeGeometry(.07, .22, 4).rotateZ(1.3).translate(-.2, .66, 0), c: 0x9ac048 }, { g: new THREE.ConeGeometry(.07, .22, 4).rotateZ(-1.3).translate(.2, .66, 0), c: 0x9ac048 },
-    { g: Box(.05, .05, .03, -.05, .66, -.14), c: 0xff3a2a }, { g: Box(.05, .05, .03, .05, .66, -.14), c: 0xff3a2a },
-    { g: new THREE.TorusGeometry(.24, .02, 4, 10, Math.PI).rotateZ(Math.PI / 2).translate(-.2, .45, -.12), c: 0x6a4424 }, { g: Box(.01, .48, .01, -.2, .45, -.12), c: 0xdddddd });
-  if (c === 'sh') P.push({ g: Box(.08, .26, .08, -.08, .13, 0), c: 0xe8e2d0 }, { g: Box(.08, .26, .08, .08, .13, 0), c: 0xe8e2d0 }, { g: Cyl(.15, .17, .42, 6, 0, .47, 0), c: 0x5a5f68 },
-    { g: Box(.26, .04, .08, 0, .5, -.13), c: 0xe8e2d0 }, { g: Box(.26, .04, .08, 0, .4, -.13), c: 0xe8e2d0 }, { g: Sph(.14, 8, 6, 0, .82, 0), c: 0xefe9d6 },
-    { g: Box(.05, .05, .03, -.05, .84, -.13), c: 0x111111 }, { g: Box(.05, .05, .03, .05, .84, -.13), c: 0x111111 }, { g: Cyl(.15, .16, .12, 8, 0, .93, 0), c: 0x7a5a3a },
-    { g: Box(.46, .56, .06, 0, .5, -.25), c: 0x6a1f1f }, { g: Box(.08, .5, .065, 0, .5, -.255), c: 0xc9a23a });
-  return merge(P);
+function monsterGeo(c) { /* face vers -z. Orc à hachoir, gobelin archer à capuche, squelette à bouclier rond */
+  const P = [], BN = 0xefe9d6, ST = 0xc0c6cc;
+  if (c === 'sw') {
+    const sk = 0x6fa040, skD = 0x55802e;
+    P.push({ g: AT(ACut(.14, .2, .2), -.09, .1, -.01), c: 0x4a3420 }, { g: AT(ACut(.14, .2, .2), .09, .1, -.01), c: 0x4a3420 },
+      { g: AT(ABlob(.26, 1), 0, .47, 0, 0, 0, 0, 1, 1.02, .84), c: 0x7a5230 }, { g: AT(ACut(.5, .09, .4), 0, .36, 0), c: 0x3a3a40 }, { g: AT(ACut(.1, .1, .04), 0, .36, -.2), c: 0xe0b040 },
+      { g: AT(ABlob(.115, 0), -.25, .68, 0), c: 0x5d6570 }, { g: AT(ABlob(.115, 0), .25, .68, 0), c: 0x5d6570 }, { g: AT(AHorn(.04, .13, 0, 4), -.27, .74, 0, 0, 0, .5), c: BN }, { g: AT(AHorn(.04, .13, 0, 4), .27, .74, 0, 0, 0, -.5), c: BN },
+      { g: AT(ABlob(.17, 1), 0, .87, -.02, 0, 0, 0, 1.05, .95, 1), c: sk }, { g: AT(ACut(.25, .11, .2, .9), 0, .78, -.07), c: skD }, { g: AT(ACut(.28, .05, .1), 0, .93, -.13, .2), c: skD },
+      { g: AT(AHorn(.03, .11, 0, 4), -.08, .8, -.16), c: BN }, { g: AT(AHorn(.03, .11, 0, 4), .08, .8, -.16), c: BN },
+      { g: Box(.05, .04, .03, -.07, .89, -.165), c: 0xffd02a, amp: 0, raw: 1 }, { g: Box(.05, .04, .03, .07, .89, -.165), c: 0xffd02a, amp: 0, raw: 1 },
+      { g: AT(AHorn(.06, .2, .1, 4), -.17, .9, .02, 0, 0, 1.3, 1, 1, .5), c: skD }, { g: AT(AHorn(.06, .2, .1, 4), .17, .9, .02, 0, 0, -1.3, 1, 1, .5), c: skD },
+      { g: ASeg([-.27, .64, 0], [-.3, .4, -.1], .07, .06, 5), c: sk }, { g: ASeg([.27, .64, 0], [.3, .56, -.24], .07, .065, 5), c: sk }, { g: ASeg([.3, .46, -.24], [.3, .74, -.3], .025, .025, 4), c: 0x5a3a1c },
+      { g: AT(ACut(.035, .3, .17, 1, .7), .3, .84, -.35), c: ST }, { g: AT(ACut(.04, .06, .08), .3, .97, -.3), c: 0x9aa2aa });
+  }
+  if (c === 'ar') {
+    const sk = 0x9ac048, hood = 0x3e5a2a;
+    P.push({ g: AT(ACut(.1, .16, .15), -.07, .08, 0), c: 0x4b3a2a }, { g: AT(ACut(.1, .16, .15), .07, .08, 0), c: 0x4b3a2a }, { g: AT(ABlob(.18, 1), 0, .34, 0, 0, 0, 0, 1, 1.05, .85), c: 0x5a6a2c }, { g: AT(ACut(.34, .06, .28), 0, .27, 0), c: 0x3a2a1c },
+      { g: AT(ABlob(.15, 1), 0, .62, -.02), c: sk }, { g: AT(AHorn(.075, .26, .1, 4), -.14, .64, .0, 0, 0, 1.25, 1, 1, .45), c: sk }, { g: AT(AHorn(.075, .26, .1, 4), .14, .64, .0, 0, 0, -1.25, 1, 1, .45), c: sk },
+      { g: AT(AHorn(.17, .32, .5, 6), 0, .66, .03, -.35), c: hood }, { g: AT(ABlob(.06, 0), 0, .6, -.16, 0, 0, 0, .8, .8, 1.4), c: 0x86aa3c },
+      { g: Box(.045, .04, .03, -.055, .66, -.14), c: 0xff3a2a, amp: 0, raw: 1 }, { g: Box(.045, .04, .03, .055, .66, -.14), c: 0xff3a2a, amp: 0, raw: 1 },
+      { g: ASeg([-.17, .46, 0], [-.22, .44, -.16], .045, .04, 4), c: sk }, { g: ASeg([.17, .46, 0], [.08, .42, -.14], .045, .04, 4), c: sk },
+      { g: AT(new THREE.TorusGeometry(.25, .022, 4, 9, Math.PI), -.22, .45, -.17, 0, 0, Math.PI / 2), c: 0x6a4424 }, { g: Box(.012, .5, .012, -.22, .45, -.17), c: 0xe8e8e8, amp: 0 },
+      { g: AT(ALimb(.05, .045, .26, 5), .1, .58, .15, .3), c: 0x6a4424 }, { g: AT(ACut(.07, .06, .07), .1, .6, .17), c: 0xf4f0e6 });
+  }
+  if (c === 'sh') {
+    P.push({ g: ASeg([-.08, .02, 0], [-.07, .3, 0], .04, .03, 4), c: BN }, { g: ASeg([.08, .02, 0], [.07, .3, 0], .04, .03, 4), c: BN }, { g: AT(ACut(.12, .05, .16), -.08, .03, -.03), c: BN }, { g: AT(ACut(.12, .05, .16), .08, .03, -.03), c: BN },
+      { g: AT(ACut(.24, .1, .14), 0, .33, 0), c: 0xd8d2be }, { g: ASeg([0, .36, .02], [0, .68, .02], .035, .035, 4), c: BN }, { g: AT(ABlob(.17, 0), 0, .54, 0, 0, 0, 0, 1, 1, .75), c: 0x4a4038 });
+    for (let k = 0; k < 3; k++) P.push({ g: AT(ACut(.3 - k * .03, .04, .2), 0, .6 - k * .08, -.01), c: BN });
+    P.push({ g: AT(ABlob(.14, 1), 0, .83, -.01, 0, 0, 0, 1, 1.02, 1.05), c: BN }, { g: AT(ACut(.15, .07, .13, .85), 0, .72, -.05), c: 0xd8d2be },
+      { g: Box(.05, .055, .03, -.05, .84, -.135), c: 0x16161a, amp: 0, raw: 1 }, { g: Box(.05, .055, .03, .05, .84, -.135), c: 0x16161a, amp: 0, raw: 1 }, { g: Box(.02, .03, .03, 0, .78, -.14), c: 0x16161a, amp: 0, raw: 1 },
+      { g: AT(new THREE.SphereGeometry(.16, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2), 0, .87, 0), c: 0x6a4a2e }, { g: AT(AHorn(.035, .12, 0, 4), 0, 1.02, 0), c: 0x5d6570 },
+      { g: ASeg([-.17, .64, 0], [-.14, .46, -.2], .03, .025, 4), c: BN }, { g: ASeg([.17, .64, 0], [.2, .42, -.05], .03, .025, 4), c: BN }, { g: AT(ACut(.03, .34, .05, .5), .2, .58, -.12, -.5), c: ST },
+      { g: AT(new THREE.CylinderGeometry(.27, .27, .05, 8), -.05, .5, -.26, Math.PI / 2), c: 0x7a2a22 }, { g: AT(new THREE.TorusGeometry(.26, .03, 4, 8), -.05, .5, -.275), c: 0x5d6570 }, { g: AT(ABlob(.07, 0), -.05, .5, -.3), c: 0xc9a23a });
+  }
+  return art(P, { amp: .012, f: 5, jit: .08, ao: [.78, 1.05] });
 }
 const ENEMY_IM = {}; for (const c of CLS) ENEMY_IM[c] = makeIM(monsterGeo(c), vcMat, 320, true);

@@ -1,0 +1,232 @@
+/* ================= Modèles du parcours : portes, barils, cages, pièges, fins de niveau ================= */
+// Tout passe par l'atelier (2b_art.js) : pierre taillée, bois fendu, fer martelé. Aucun cube ni cylindre brut.
+const STONE = 0xb9b3a4, STONED = 0x8d877a, STONEL = 0xd8d2c2, TIMB = 0x8a5a30, TIMBD = 0x5e3c1e, TIMBL = 0xa8743e, IRON = 0x6d7580, IROND = 0x444b55, REDW = 0xc8322a, GOLDM = 0xe6b63c;
+const amesh = (key, make, x, y, d, parent, m) => addMesh(geo(key, make), m || vcPlain, x, y, d, parent);
+const spikeR = (r, len, ang, rad, z) => { const g = AHorn(r, len, 0, 4); g.rotateZ(ang - Math.PI / 2); return g.translate(Math.cos(ang) * rad, Math.sin(ang) * rad, z || 0); };
+
+/* ---------- Portes : piliers de pierre, linteau de bois, voile coloré ---------- */
+function gateFrameGeo(w, tone) {
+  const P = [], st = tone === 'charge' ? 0xe8953a : tone === 'gold' ? 0xe9c860 : 0xe9e4d6, stD = tone === 'charge' ? 0xb86a22 : tone === 'gold' ? 0xb8922e : 0xbfb8a6, wd = tone === 'gold' ? 0xd8a838 : 0xf3eee2;
+  for (const s of [-1, 1]) {
+    const x = s * (w / 2 - .1);
+    P.push({ g: AT(ALathe([[.25, 0], [.27, .14], [.18, .24], [.15, 2.62], [.21, 2.72], [.21, 2.84], [0, 2.86]], 7), x, 0, 0, 0, s * .4), c: st }, { g: AT(ACut(.5, .2, .5), x, .1, 0, 0, .3), c: stD },
+      { g: AT(ACut(.14, .5, .05, .2), x, 2.32, .17), c: tone === 'charge' ? 0xfff0d0 : tone === 'gold' ? 0xfff3c0 : REDW });
+  }
+  P.push({ g: AT(ACut(w + .34, .26, .32), 0, 2.95, 0, 0, 0, .012), c: wd }, { g: AT(ACut(w * .42, .12, .36), 0, 3.12, 0), c: stD }, { g: AT(ABlob(.2, 0), 0, 2.95, .18, 0, 0, 0, 1, 1, .5), c: tone ? 0xfff3c0 : GOLDM });
+  return art(P, { amp: .022, f: 2.6, jit: .08, ao: [.8, 1.05] });
+}
+makeGate = function (it) {
+  const g = { d: it.d, kind: it.kind, sides: [], done: false, amp: it.amp, spd: it.spd, ph: it.ph, per: it.per };
+  const n = it.sides.length, half = it.half || HW, dw = 2 * half / n; g.half = half;
+  it.sides.forEach((s, i) => {
+    const w = it.kind === 'moving' ? s.w || 3.6 : dw - .2, x = it.kind === 'moving' ? 0 : -half + (i + .5) * dw;
+    const o = JSON.parse(JSON.stringify(s.o)), gr = grp(x, it.d), tone = o.charge ? 'charge' : o.gold ? 'gold' : '', wk = Math.round(w * 20) / 20;
+    const panel = addMesh(bx(w - .35, 2.6, .12), gateMat(o), 0, 1.45, 0, gr);
+    amesh('gfr' + wk + tone, () => gateFrameGeo(wk, tone), 0, 0, 0, gr);
+    let ring = null;
+    if (o.charge) {
+      ring = new THREE.Group(); ring.position.set(0, 1.45, .1); gr.add(ring);
+      for (const [r, c] of [[1.05, 0xffffff], [.75, 0xff3b1a], [.45, 0xffffff], [.18, 0xff3b1a]]) { const m = new THREE.Mesh(geo('ring' + r, () => new THREE.RingGeometry(r - .14, r, 28)), mat(c, { basic: 1, side: THREE.DoubleSide })); ring.add(m); }
+    }
+    if (o.op === 'lock') {
+      const dr = amesh('gdoor' + wk, () => { const P = [], k = Math.max(3, Math.round((wk - .4) / .42)); for (let j = 0; j < k; j++) P.push({ g: AT(ABox((wk - .4) / k - .03, 2.6, .2, .04), -(wk - .4) / 2 + (j + .5) * (wk - .4) / k, 0, 0), c: j % 2 ? TIMB : TIMBL });
+        P.push({ g: AT(ABox(wk - .36, .16, .26, .04), 0, .8, 0), c: IROND }, { g: AT(ABox(wk - .36, .16, .26, .04), 0, -.8, 0), c: IROND }, { g: AT(ABox(.4, .46, .3, .08), 0, 0, .04), c: GOLDM }); return art(P, { amp: .02, f: 2.5 }); }, 0, 1.45, 0, gr);
+      dr.position.z = -.15; dr.name = 'door';
+    }
+    const lab = new Label(gateLabelCls(o), o.charge ? '🎯 ' + opText(o) : opText(o));
+    g.sides.push({ x, w, o, g: gr, panel, ring, lab, pulse: 0 });
+  });
+  if (it.kind !== 'moving') for (let k = 1; k < n; k++) amesh('gdiv' + (k % 3), () => art([{ g: AT(ABox(.42, 1.05, 3.4, .1, .78, .97), 0, .52, 0), c: STONEL }, { g: AT(ACut(.5, .2, 1.0), 0, 1.12, 1.1, 0, .05), c: STONE }, { g: AT(ACut(.48, .18, .9), 0, 1.1, -.2, 0, -.04), c: STONED },
+    { g: AT(ACut(.5, .2, .9), 0, 1.12, -1.2, 0, .03), c: STONE }, { g: AT(ABlob(.2, 0), .18, .12, 1.5, 0, 0, 0, 1, .6, 1), c: 0x7aa84a }], { amp: .05, f: 1.8, seed: k % 3, jit: .1 }), -half + k * dw, 0, it.d);
+  G.gates.push(g);
+};
+
+/* ---------- Barils : douves bombées, cercles de fer, médaillon ---------- */
+function kegGeo(wood, hoop, badge, sc) {
+  const P = [{ g: ALathe([[.46, 0], [.6, .2], [.7, .62], [.7, .9], [.6, 1.3], [.47, 1.5], [.4, 1.5], [.36, 1.42], [0, 1.42]], 11), c: wood, jit: .2 }];
+  for (const [y, r] of [[.2, .625], [.56, .715], [.96, .715], [1.3, .625]]) P.push({ g: AT(new THREE.CylinderGeometry(r, r, .09, 11, 1, true), 0, y, 0), c: hoop, amp: .008 });
+  P.push({ g: AT(new THREE.CylinderGeometry(.37, .37, .07, 9), 0, .76, .69, Math.PI / 2), c: badge, amp: .01 }, { g: AT(ABlob(.07, 0), .3, 1.46, .1), c: IROND }, { g: AT(ABox(.2, .08, .14, .03), -.1, 1.47, -.15, 0, .5), c: TIMBD });
+  const g = art(P, { amp: .028, f: 2.2, jit: .1, ao: [.72, 1.06] }); if (sc) g.scale(sc, sc, sc); return g;
+}
+makeKeg = function (g, wood, hoop, badge) {
+  amesh('keg' + wood + '_' + hoop + '_' + badge, () => kegGeo(wood, hoop, badge), 0, 0, 0, g);
+  const cr = []; for (const [x, y, r] of [[-.22, .95, .5], [.18, .5, -.6], [.3, 1.05, .9]]) { const k = amesh('kcr', () => art([{ g: ABox(.06, .44, .03, .012, .3), c: 0x2a1a0c }], { amp: .015, f: 6 }), x, y, 0, g); k.position.z = .72; k.rotation.z = r; k.visible = false; cr.push(k); }
+  return cr;
+};
+makeBarrel = function (it) {
+  const g = grp(it.x, it.d);
+  amesh('kegx', () => { return art([{ g: ALathe([[.36, 0], [.46, .15], [.52, .5], [.46, .92], [.36, 1.05], [.3, 1.05], [.27, .99], [0, .99]], 9), c: 0xc8322a, jit: .16 }, { g: AT(new THREE.CylinderGeometry(.535, .535, .16, 9, 1, true), 0, .52, 0), c: 0xffd84a, amp: .008 },
+    { g: AT(new THREE.CylinderGeometry(.44, .44, .07, 9, 1, true), 0, .13, 0), c: IROND, amp: .008 }, { g: AT(new THREE.CylinderGeometry(.44, .44, .07, 9, 1, true), 0, .93, 0), c: IROND, amp: .008 },
+    { g: ASeg([.05, 1.0, 0], [.22, 1.32, .08], .035, .03, 4), c: 0xe8dcc0 }, { g: AT(ABlob(.09, 0), .24, 1.36, .09), c: 0xff9a2a, raw: 1 }, { g: AT(ABox(.26, .26, .05, .05), 0, .52, .52), c: 0x2a2420 }], { amp: .024, f: 2.4 }); }, 0, 0, 0, g);
+  G.barrels.push({ d: it.d, x: it.x, g, alive: true });
+};
+
+/* ---------- Cage de prisonniers : charpente de bois, barreaux, cadenas ---------- */
+function prisoner(c, x, z) {
+  const p = new THREE.Group(); p.position.set(x, .22, z); p.rotation.y = Math.PI;
+  p.add(new THREE.Mesh(TP.body[c].geometry, vcPlain)); const a = new THREE.Mesh(TP.arm[c].geometry, vcPlain); a.position.set(SHOULDER[c], .57, 0); a.rotation.x = REST[c]; p.add(a);
+  const t = new THREE.Mesh(TP.team[c].geometry, mat(teamCol().getHex(), { vertexColors: true })); p.add(t);
+  for (const s of [-1, 1]) { const l = new THREE.Mesh(TP.legs.geometry, mat(teamCol().getHex(), { vertexColors: true })); l.position.set(s * .075, .27, 0); p.add(l); }
+  return p;
+}
+makeCage = function (it) {
+  const g = grp(it.x, it.d);
+  amesh('cage', () => { const P = []; for (let k = 0; k < 5; k++) P.push({ g: AT(ABox(.42, .16, 2.1 + (k % 2) * .12, .04), -.86 + k * .43, .1, 0, 0, (k % 3 - 1) * .02), c: k % 2 ? TIMB : TIMBL }, { g: AT(ABox(.44, .13, 2.15 - (k % 2) * .1, .04), -.86 + k * .43, 2.2 + (k % 2) * .03, 0, 0, (k % 2 - .5) * .04), c: k % 2 ? TIMBD : TIMB });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.push({ g: ASeg([sx * .95, .1, sz * .95], [sx * .9, 2.22, sz * .9], .11, .09, 5), c: TIMBD });
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = .93 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); if (i % 3 === 0 && i % 6 !== 0) continue; P.push({ g: ASeg([Math.cos(a) * r, .15, Math.sin(a) * r], [Math.cos(a) * r * .98, 2.15, Math.sin(a) * r * .98], .05, .045, 4), c: IROND }); }
+    for (const sz of [-1, 1]) P.push({ g: AT(ACut(2.0, .1, .1), 0, 1.25, sz * .95), c: IRON }); for (const sx of [-1, 1]) P.push({ g: AT(ACut(.1, .1, 2.0), sx * .95, 1.25, 0), c: IRON });
+    P.push({ g: AT(ACut(.3, .34, .14), 0, 1.2, 1.02), c: GOLDM }, { g: AT(new THREE.TorusGeometry(.1, .03, 4, 7, Math.PI), 0, 1.4, 1.02), c: IRON });
+    return art(P, { amp: .03, f: 2.2 }); }, 0, 0, 0, g);
+  const cls = ['sw', 'ar', 'sh']; for (let i = 0; i < 3; i++) g.add(prisoner(cls[i], -.45 + i * .45, (i % 2) * .3 - .1));
+  G.cages.push({ d: it.d, x: it.x, hp: it.hp, max: it.hp, n: it.n, g, alive: true, pulse: 0, lab: new Label('crate', '') });
+};
+
+/* ---------- Pouvoir : cristal taillé sur un socle ---------- */
+makePower = function (it) {
+  const g = grp(it.x, it.d);
+  amesh('pwBase', () => art([{ g: ALathe([[.62, 0], [.66, .1], [.5, .2], [.42, .34], [0, .36]], 7), c: STONE }, { g: AT(ABlob(.16, 0), .4, .08, .3, 0, 0, 0, 1, .6, 1), c: 0x7aa84a }], { amp: .04, f: 2 }), 0, 0, 0, g);
+  const m = amesh('pwCr', () => art([{ g: AT(new THREE.OctahedronGeometry(.5, 0), 0, 0, 0, 0, .4, 0, .8, 1.35, .8), c: 0x4fe6ff, raw: 1, jit: .22 }, { g: AT(new THREE.OctahedronGeometry(.2, 0), .38, -.2, .1, .3, 0, .5, .8, 1.3, .8), c: 0x9af4ff, raw: 1, jit: .2 },
+    { g: AT(new THREE.OctahedronGeometry(.16, 0), -.36, .15, -.1, 0, 0, -.5, .8, 1.3, .8), c: 0x2bc4e8, raw: 1, jit: .2 }], { amp: .03, f: 3 }), 0, 1, 0, g, mat(0xffffff, { basic: 1, vertexColors: true, transparent: true, opacity: .88 }));
+  G.powers.push({ d: it.d, x: it.x, p: it.p, g, m, alive: true, lab: new Label('icon', POWERS[it.p].icon) });
+};
+
+/* ---------- Pièges ---------- */
+function wallSectionGeo(kind, v) {
+  const P = [];
+  if (kind === 'wall') { /* palissade : pieux inégaux taillés en pointe, traverses clouées */
+    for (let k = 0; k < 3; k++) { const h = 1.55 + A_hash(k, v, 7) * .45, x = -.34 + k * .34; P.push({ g: AT(ALimb(.15, .175, h, 6, 1.03), x, h, 0, 0, k + v), c: k % 2 ? 0xa4602e : 0x8e4e24 }, { g: AT(AHorn(.15, .34, 0, 6), x, h - .02, 0, 0, k + v), c: 0xc88a52 }); }
+    P.push({ g: AT(ACut(1.04, .16, .1), 0, .55, .17, 0, 0, .03), c: TIMBD }, { g: AT(ACut(1.04, .16, .1), 0, 1.3, .17, 0, 0, -.03), c: TIMBD }, { g: AT(ABlob(.05, 0), -.3, .55, .23), c: IRON }, { g: AT(ABlob(.05, 0), .32, 1.3, .23), c: IRON });
+  } else { /* herse coulissante : blocs de pierre bandés de fer */
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) { const off = r % 2 ? .25 : 0; P.push({ g: AT(ABox(.5, .58, .62 - A_hash(r, k, v) * .08, .07), -.25 + k * .5 + (k ? -off : off) * .0, .3 + r * .6, 0), c: [0x6a7488, 0x5a6478, 0x7a8498][(r + k + v) % 3] }); }
+    P.push({ g: AT(ACut(1.03, .12, .7), 0, 1.82, 0), c: IROND }, { g: AT(ACut(1.03, .1, .68), 0, .92, 0), c: IROND }, { g: AT(AHorn(.09, .3, 0, 4), -.25, 1.86, 0), c: IRON }, { g: AT(AHorn(.09, .3, 0, 4), .25, 1.86, 0), c: IRON });
+  }
+  return art(P, { amp: .028, f: 2.4, seed: v * 3, jit: .1 });
+}
+layoutWall = function (o, gx) {
+  const l = gx - o.gw / 2, r = gx + o.gw / 2, wl = l + HW + .4, wr = HW + .4 - r;
+  [[o.parts[0], wl, -1, l], [o.parts[1], wr, 1, r]].forEach(([p, w, s, edge]) => {
+    const ch = p.children, n = Math.ceil(w - .001);
+    for (let i = 0; i < ch.length; i++) { const m = ch[i]; if (i >= n || w <= .02) { m.visible = false; continue; } m.visible = true; const ww = i === n - 1 ? w - (n - 1) : 1; m.scale.x = Math.max(.05, ww); m.position.x = edge + s * (i + ww / 2); }
+  });
+  o.posts[0].position.x = l; o.posts[1].position.x = r; o.gx = gx;
+};
+makeObstacle = function (it) {
+  const o = Object.assign({}, it, { cd: 0 }), d = it.d;
+  if (it.t === 'saw') {
+    amesh('sawRail', () => { const P = [{ g: AT(ABox(HW * 2, .12, .46, .04), 0, .06, 0), c: TIMBD }, { g: AT(ABox(HW * 2, .06, .14, .02), 0, .13, 0), c: IROND }]; for (let k = -4; k <= 4; k++) P.push({ g: AT(ABox(.2, .16, .62, .04), k * 1.45, .08, 0, 0, (k % 3) * .06), c: k % 2 ? TIMB : TIMBL }); return art(P, { amp: .02, f: 2.5 }); }, 0, 0, d);
+    const g = grp(0, d); g.position.y = .98;
+    amesh('sawBlade', () => { const P = [{ g: AT(new THREE.CylinderGeometry(.86, .86, .07, 14), 0, 0, 0, Math.PI / 2), c: 0xc9d2dc, jit: .14 }, { g: AT(new THREE.CylinderGeometry(.34, .34, .2, 7), 0, 0, 0, Math.PI / 2), c: 0x8a3a2a }, { g: AT(new THREE.CylinderGeometry(.13, .13, .28, 6), 0, 0, 0, Math.PI / 2), c: IROND }];
+      for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2 + A_hash(k, 2, 2) * .12, t = spikeR(.2, .3 + A_hash(k, 5, 1) * .1, a + .55, .84); t.scale(1, 1, .22); P.push({ g: t, c: k % 4 === 0 ? 0xa8b0ba : 0xdfe5ea, amp: .006 }); }
+      for (let k = 0; k < 3; k++) P.push({ g: AT(ABox(.14, .5, .09, .02), Math.cos(k * 2.1) * .55, Math.sin(k * 2.1) * .55, 0, 0, 0, k * 2.1 + 1.57), c: 0x9aa4ae }); return art(P, { amp: .014, f: 3, ao: [.9, 1.05] }); }, 0, 0, 0, g);
+    o.m = g; o.x = 0; o.g = g;
+  } else if (it.t === 'bar') {
+    amesh('barPost', () => art([{ g: ALathe([[.42, 0], [.44, .14], [.3, .26], [.24, .9], [.3, 1.0], [.3, 1.12], [0, 1.14]], 7), c: STONE }, { g: AT(ABox(.9, .14, .9, .05), 0, .07, 0, 0, .4), c: STONED }], { amp: .035, f: 2.2 }), it.x, 0, d);
+    const g = grp(it.x, d); g.position.y = .78;
+    amesh('barArm', () => { const P = [{ g: AT(ALimb(.15, .13, 5.0, 7, 1.08), 2.5, 0, 0, 0, 0, -Math.PI / 2), c: TIMB }, { g: AT(new THREE.CylinderGeometry(.24, .24, .5, 7), 0, 0, 0), c: IROND }];
+      for (const s of [-1, 1]) { P.push({ g: AT(ABlob(.3, 0), s * 2.4, 0, 0, 0, 0, 0, 1.1, 1, 1), c: IROND }, { g: AT(new THREE.CylinderGeometry(.17, .17, .4, 6), s * 1.2, 0, 0, 0, 0, Math.PI / 2), c: REDW }, { g: AT(new THREE.CylinderGeometry(.165, .165, .32, 6), s * .55, 0, 0, 0, 0, Math.PI / 2), c: 0xf3eee2 }, { g: AT(new THREE.CylinderGeometry(.165, .165, .32, 6), s * 1.85, 0, 0, 0, 0, Math.PI / 2), c: 0xf3eee2 });
+        for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283, sp = AHorn(.08, .3, 0, 4); sp.rotateX(a); P.push({ g: sp.translate(s * 2.4, Math.cos(a) * .26, Math.sin(a) * .26), c: 0xdfe5ea, amp: .005 }); } P.push({ g: AT(AHorn(.09, .34, 0, 4), s * 2.62, 0, 0, 0, 0, -s * Math.PI / 2), c: 0xdfe5ea, amp: .005 }); }
+      return art(P, { amp: .022, f: 2.6, ao: [.82, 1.06] }); }, 0, 0, 0, g);
+    o.m = g; o.a = 0;
+  } else if (it.t === 'wall' || it.t === 'slider') {
+    o.g = grp(0, d); o.parts = [0, 1].map(() => { const p = new THREE.Group(); o.g.add(p); for (let i = 0; i < 10; i++) { const v = i % 3; amesh('ws' + it.t + v, () => wallSectionGeo(it.t, v), 0, 0, 0, p); } return p; });
+    o.posts = [0, 1].map(k => amesh('wpost' + it.t, () => art([{ g: ALathe([[.3, 0], [.32, .16], [.2, .28], [.17, 2.1], [.25, 2.2], [.25, 2.36], [0, 2.4]], 7), c: it.t === 'slider' ? 0x7a8498 : STONEL }, { g: AT(ABlob(.16, 0), 0, 2.52, 0, 0, 0, 0, 1, 1.3, 1), c: 0xffc23a, raw: 1 }, { g: AT(ABox(.2, .5, .06, .02, .3), 0, 1.7, .2), c: 0xffd54a }], { amp: .03, f: 2.2 }), 0, 0, 0, o.g));
+    if (it.t === 'wall') layoutWall(o, it.gx);
+  } else if (it.t === 'pit') {
+    const cx = it.side * (HW - it.w / 2), P = []; addMesh(bx(it.w, .04, it.len), mat(0x0d0d10), cx, .015, d + it.len / 2);
+    const rim = (x, z, k) => P.push({ g: AT(ABlob(.26 + A_hash(k, 1, 9) * .16, 0), x, .06, z, 0, k, 0, 1.2, .5, 1), c: [STONED, 0x6e685c, STONE][k % 3] });
+    let k = 0; for (let z = -it.len / 2; z <= it.len / 2 + .01; z += .62) { rim(-it.side * it.w / 2, z, k++); } for (let x = -it.w / 2; x <= it.w / 2; x += .62) { rim(x, -it.len / 2, k++); rim(x, it.len / 2, k++); }
+    for (let i = 0; i < Math.round(it.len * 1.2); i++) P.push({ g: AT(AHorn(.09, .5 + A_hash(i, 4, 4) * .3, .15, 4), (A_hash(i, 8, 1) - .5) * (it.w - .7), -.12, (A_hash(i, 2, 6) - .5) * (it.len - .6), (A_hash(i, 3, 3) - .5) * .5, i), c: i % 3 ? 0x8a6a4a : 0xb8a080, amp: .01 });
+    addMesh(art(P, { amp: .03, f: 2.4, ao: [.75, 1.05] }), vcPlain, cx, 0, d + it.len / 2);
+  } else if (it.t === 'roller') {
+    o.m = grp(0, d); o.m.position.y = .78;
+    amesh('rollLog', () => { const lg = new THREE.CylinderGeometry(.72, .76, 3.1, 10, 3); lg.rotateX(Math.PI / 2); const P = [{ g: lg, c: TIMB, jit: .18 }, { g: AT(new THREE.CylinderGeometry(.5, .5, 3.14, 8), 0, 0, 0, Math.PI / 2), c: 0xd8b078 }];
+      for (const z of [-1.1, 0, 1.1]) P.push({ g: AT(new THREE.CylinderGeometry(.79, .79, .2, 10, 1, true), 0, 0, z, Math.PI / 2), c: IROND, amp: .01 });
+      for (let k = 0; k < 14; k++) { const a = k * 2.4, z = -1.3 + (k % 7) * .43 + (k > 6 ? .2 : 0); P.push({ g: spikeR(.1, .34, a, .72, z), c: 0xdfe5ea, amp: .006 }); } return art(P, { amp: .04, f: 2, ao: [.82, 1.06] }); }, 0, 0, 0, o.m);
+    o.x = 0;
+  } else if (it.t === 'hammer') {
+    const f = grp(0, d);
+    amesh('hamFrame', () => { const P = []; for (const s of [-1, 1]) { P.push({ g: ASeg([s * (HW + .5), 0, 0], [s * (HW + .15), 5.5, 0], .26, .2, 6), c: TIMBD }, { g: ASeg([s * (HW + .5), 0, .9], [s * (HW + .2), 3.2, 0], .14, .12, 5), c: TIMB }, { g: ASeg([s * (HW + .5), 0, -.9], [s * (HW + .2), 3.2, 0], .14, .12, 5), c: TIMB },
+        { g: AT(ABox(.9, .3, 2.3, .08), s * (HW + .5), .15, 0), c: STONED }, { g: ASeg([s * (HW + .16), 5.3, 0], [s * (HW - 1.5), 5.45, 0], .1, .1, 4), c: TIMB }); }
+      P.push({ g: ASeg([-HW - .6, 5.42, 0], [HW + .6, 5.5, 0], .22, .2, 6), c: TIMBD }, { g: AT(ABox(.5, .5, .6, .1), 0, 5.4, 0), c: IROND }); return art(P, { amp: .04, f: 1.8 }); }, 0, 0, 0, f);
+    o.arm = new THREE.Group(); o.arm.position.set(0, 5.2, 0); f.add(o.arm);
+    amesh('hamArm', () => { const P = [{ g: ASeg([0, 0, 0], [0, -4.1, 0], .1, .12, 6), c: TIMB }, { g: AT(ABox(1.75, 1.05, 1.05, .16, .92), 0, -4.5, 0), c: STONED }, { g: AT(ABox(.3, 1.14, 1.14, .05), -.5, -4.5, 0), c: IROND }, { g: AT(ABox(.3, 1.14, 1.14, .05), .5, -4.5, 0), c: IROND },
+      { g: AT(ABox(.22, 1.16, 1.16, .05), 0, -4.5, 0), c: REDW }, { g: AT(ABox(.34, .34, .34, .08), 0, -3.95, 0), c: IRON }]; for (const s of [-1, 1]) for (const [y, z] of [[-4.2, .3], [-4.8, -.3], [-4.75, .32], [-4.25, -.3]]) P.push({ g: AT(AHorn(.1, .26, 0, 4), s * .87, y, z, 0, 0, -s * Math.PI / 2), c: 0xdfe5ea, amp: .005 });
+      return art(P, { amp: .03, f: 2.2, ao: [.85, 1.05] }); }, 0, 0, 0, o.arm);
+    o.hx = 0; o.hy = 5;
+  } else if (it.t === 'bridge') {
+    addMesh(bx(HW * 2, .05, it.len), mat(0x07070a), 0, .02, d + it.len / 2);
+    const L = Math.round(it.len * 2) / 2;
+    o.tiles = [0, 1, 2].map(k => { const safe = k === it.safe; const t = amesh('brg' + L + (safe ? 's' : 'u') + k, () => { const P = [], n = Math.round(L / .62);
+        for (let j = 0; j < n; j++) { const h = A_hash(j, k, 3); P.push({ g: AT(ABox(3.75 - h * .25, .16, L / n - .05, .035), (h - .5) * .12, 0, -L / 2 + (j + .5) * L / n, 0, (h - .5) * .05), c: safe ? [0xa87440, 0x9a6b3a, 0xb07c48][j % 3] : [0x8a5b2a, 0x7c5026, 0x94622e][j % 3] }); }
+        for (const s of [-1, 1]) P.push({ g: AT(ABox(.2, .2, L, .05), s * 1.6, -.1, 0), c: TIMBD }, { g: ASeg([s * 1.86, .1, -L / 2], [s * 1.86, .14, L / 2], .05, .05, 4), c: 0xc9b07a });
+        if (!safe) P.push({ g: AT(ABox(.07, .2, .8, .02), .5, .03, -L * .2, 0, .5), c: 0x3a2412 }, { g: AT(ABox(.07, .2, .6, .02), -.8, .03, L * .25, 0, -.6), c: 0x3a2412 }); return art(P, { amp: .022, f: 2.4, seed: k }); }, -4 + k * 4, .1, d + it.len / 2); t.userData.y = .1; return t; });
+    o.fallen = [false, false, false];
+  } else if (it.t === 'conv') {
+    addMesh(bx(HW * 2, .03, it.len), mat(0x2a2d35), 0, .02, d + it.len / 2);
+    o.arrows = []; for (let k = 0; k < 6; k++) o.arrows.push(amesh('convA' + it.dir, () => { const s = it.dir || 1, sh = new THREE.Shape(); sh.moveTo(-.5 * s, .22); sh.lineTo(.1 * s, .22); sh.lineTo(.5 * s, 0); sh.lineTo(.1 * s, -.22); sh.lineTo(-.5 * s, -.22); sh.lineTo(-.2 * s, 0); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; }, 0, .05, d + 2 + k * 2.6, null, mat(0xffd54a, { basic: 1, side: THREE.DoubleSide })));
+  }
+  G.obst.push(o);
+};
+
+/* ---------- Fins de niveau ---------- */
+function castleGeo() {
+  const P = [], st = [0xa9aeb8, 0x9aa0ab, 0xb6bbc4, 0x8d939e];
+  for (let r = 0; r < 5; r++) for (let k = 0; k < 9; k++) { const off = r % 2 ? .55 : 0, x = -4.4 + k * 1.1 + off - .27; if (Math.abs(x) < 1.35 && r < 4) continue; if (x > 4.6) continue; P.push({ g: AT(ABox(1.06, .78, 2.0 - A_hash(r, k, 1) * .12, .09), x, .4 + r * .8, 0), c: st[(r * 3 + k) % 4] }); }
+  for (let k = -4; k <= 4; k++) if (k % 2 === 0) P.push({ g: AT(ABox(.95, .7 + A_hash(k, 7, 7) * .12, 2.05, .1), k * 1.1, 4.4, 0, 0, (A_hash(k, 2, 5) - .5) * .06), c: st[(k + 8) % 4] });
+  P.push({ g: AT(ABox(10.2, .22, 2.25, .06), 0, 4.02, 0), c: 0x7d838e });
+  for (const s of [-1, 1]) {
+    P.push({ g: AT(ALathe([[1.5, 0], [1.42, .5], [1.25, .9], [1.2, 5.2], [1.45, 5.5], [1.5, 6.1], [1.2, 6.1], [0, 6.12]], 9), s * 5, 0, 0, 0, s), c: 0xa2a8b2, jit: .13 },
+      { g: AT(ALathe([[1.75, 0], [1.25, .55], [.7, 1.35], [.22, 2.1], [0, 2.4]], 9), s * 5, 6.1, 0, 0, s * .7), c: REDW, jit: .16 }, { g: AT(ABlob(.13, 0), s * 5, 8.55, 0), c: GOLDM },
+      { g: AT(ABox(.22, .7, .14, .05), s * 5, 3.6, 1.22), c: 0x2a2d35 }, { g: AT(ABox(.22, .6, .14, .05), s * 5 - s * .5, 1.9, 1.3), c: 0x2a2d35 });
+    for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + .3; P.push({ g: AT(ABox(.5, .5, .5, .08), s * 5 + Math.cos(a) * 1.3, 6.3, Math.sin(a) * 1.3, 0, -a), c: st[k % 4] }); }
+  }
+  /* porche : arc de pierre, portes de bois ferrées */
+  for (let k = 0; k <= 6; k++) { const a = Math.PI * k / 6; P.push({ g: AT(ABox(.62, .5, .5, .09), Math.cos(a) * 1.55, 2.45 + Math.sin(a) * 1.0, 1.02, 0, 0, a - Math.PI / 2), c: k === 3 ? GOLDM : 0xcfd3da }); }
+  for (const s of [-1, 1]) P.push({ g: AT(ABox(.55, 2.5, .5, .09), s * 1.58, 1.25, 1.02), c: 0xc4c8d0 });
+  for (let k = 0; k < 5; k++) P.push({ g: AT(ABox(.5, 3.1 - Math.abs(k - 2) * .16, .22, .05), -1.04 + k * .52, 1.5 - Math.abs(k - 2) * .08, .95), c: k % 2 ? TIMB : TIMBD });
+  P.push({ g: AT(ABox(2.6, .16, .28, .04), 0, 1.0, .98), c: IROND }, { g: AT(ABox(2.6, .16, .28, .04), 0, 2.2, .98), c: IROND }, { g: AT(new THREE.TorusGeometry(.16, .04, 4, 8), -.25, 1.55, 1.1), c: GOLDM }, { g: AT(new THREE.TorusGeometry(.16, .04, 4, 8), .25, 1.55, 1.1), c: GOLDM });
+  /* bannières et lierre */
+  for (const x of [-3.1, 3.1]) P.push({ g: AT(ABox(.8, 1.7, .06, .03, .7), x, 2.6, 1.05), c: REDW }, { g: AT(ABox(.3, .3, .05, .08), x, 2.9, 1.1, 0, 0, .785), c: GOLDM }, { g: AT(ABox(1.0, .1, .12, .03), x, 3.5, 1.05), c: TIMBD });
+  P.push({ g: ASeg([0, 4.7, 0], [0, 7.4, 0], .07, .05, 5), c: TIMBD }, { g: AT(ABox(1.3, .75, .05, .02, .55), .7, 6.9, 0), c: REDW });
+  for (let k = 0; k < 9; k++) P.push({ g: AT(ABlob(.28 + A_hash(k, 3, 8) * .2, 0), 4.0 - A_hash(k, 1, 1) * 1.6, .4 + k * .36, 1.03, 0, k, 0, 1, 1, .35), c: k % 2 ? 0x5a9a3e : 0x4a8232 });
+  return art(P, { amp: .05, f: 1.6, jit: .09, ao: [.68, 1.06] });
+}
+makeEnd = function (it) {
+  const E = { kind: it.kind, d: it.d, base: it.base, hp: it.hp, max: it.hp, steps: [], g: grp(0, it.d), labs: [] };
+  if (it.kind === 'stairs') {
+    CONFIG.stairs.forEach((mult, i) => {
+      const h = (i + 1) * .4, d = it.d + i * 3; tmpC.setHSL(.6 - i * .055, .62, .56); const hex = tmpC.getHex(), dk = tmpC.clone().multiplyScalar(.72).getHex();
+      amesh('stair' + i, () => { const P = [{ g: AT(ABox(HW * 2 - 1, h, 3, .1), 0, h / 2, 0), c: hex }, { g: AT(ABox(HW * 2 - .7, .14, .5, .04), 0, h + .02, 1.3), c: STONEL }];
+        for (const s of [-1, 1]) P.push({ g: AT(ABox(.5, h + .7, 3.05, .1, .85, 1), s * (HW - .3), (h + .7) / 2, 0), c: dk }, { g: AT(ABlob(.26, 0), s * (HW - .3), h + .86, .9, 0, i, 0), c: i % 2 ? GOLDM : STONEL });
+        return art(P, { amp: .04, f: 1.7, seed: i, jit: .08, ao: [.8, 1.05] }); }, 0, 0, d + 1.5);
+      E.steps.push({ d, h, mult, cost: Math.max(1, Math.round(it.base * (1 + i * .35))), lab: new Label('step', '×' + fmt(mult)) });
+    });
+  } else if (it.kind === 'castle') {
+    const m = amesh('castle', castleGeo, 0, 0, 0, E.g); m.position.z = -8;
+    E.lab = new Label('pill red', '🏰 ' + it.hp); E.castleD = it.d + 8;
+  } else {
+    amesh('twBase', () => art([{ g: ALathe([[2.7, 0], [2.75, .16], [2.4, .3], [2.3, .42], [0, .44]], 9), c: STONE, jit: .14 }, { g: AT(ABox(.9, .36, .9, .1), 2.6, .5, 0, 0, .3), c: STONED }], { amp: .05, f: 1.6 }), 0, 0, it.d + 2);
+    amesh('twPole', () => { const P = [{ g: ASeg([0, 0, 0], [.06, 12.2, 0], .17, .1, 6), c: TIMB }, { g: AT(ABlob(.2, 0), .06, 12.35, 0), c: GOLDM }, { g: AT(ABox(1.5, .85, .05, .02, .5), .85, 11.6, 0), c: REDW }];
+      for (let k = 1; k < 11; k++) P.push({ g: AT(ABox(.5, .07, .09, .02), 0, k * 1.1, 0, 0, 0, (k % 2 - .5) * .1), c: k % 2 ? GOLDM : TIMBD }); return art(P, { amp: .03, f: 2 }); }, 2.6, .4, it.d + 2);
+    CONFIG.stairs.forEach((mult, i) => { E.steps.push({ d: it.d, h: (i + 1) * 1.1, mult, cost: Math.max(1, Math.round(it.base * (1 + i * .35))), lab: new Label('step', '×' + fmt(mult)) }); });
+    E.stack = [];
+  }
+  G.end = E;
+};
+
+/* ---------- Héros : chevalier en armure, cape et tabard à ses couleurs ---------- */
+buildHeroMesh = function () {
+  if (heroMesh) { scene.remove(heroMesh); heroMesh.geometry.dispose(); heroMesh = null; }
+  const h = CONFIG.heroes[SAVE.hero]; if (!h || !SAVE.heroes[SAVE.hero]) return;
+  const col = h.color, dk = shadeHex(col, .62), ST = 0xc9d2dc, STD = 0x8a94a0, BN = 0xf0e6c8;
+  const P = [{ g: AT(ACut(.13, .22, .2), -.09, .11, -.01), c: 0x3a2a1e }, { g: AT(ACut(.13, .22, .2), .09, .11, -.01), c: 0x3a2a1e }, { g: AT(ALimb(.08, .07, .2, 5), -.09, .42, 0), c: STD }, { g: AT(ALimb(.08, .07, .2, 5), .09, .42, 0), c: STD },
+    { g: AT(ABlob(.22, 1), 0, .55, 0, 0, 0, 0, 1, 1.1, .82), c: ST }, { g: AT(ACut(.24, .34, .05, 1, 1), 0, .5, -.17), c: col }, { g: AT(ACut(.1, .1, .03), 0, .56, -.2, 0, 0, .785), c: GOLDM }, { g: AT(ACut(.4, .07, .34), 0, .4, 0), c: 0x5a3a1c },
+    { g: AT(ABlob(.13, 0), -.25, .7, 0, 0, 0, 0, 1.1, .8, 1.1), c: ST }, { g: AT(ABlob(.13, 0), .25, .7, 0, 0, 0, 0, 1.1, .8, 1.1), c: ST }, { g: AT(ACut(.5, .62, .05, .6), 0, .42, .2, .12), c: dk }, { g: AT(ACut(.44, .1, .1), 0, .72, .14), c: col },
+    { g: AT(ABlob(.14, 1), 0, .86, 0), c: ST }, { g: Box(.2, .03, .04, 0, .87, -.13), c: 0x1e2228, amp: 0, raw: 1 }, { g: Box(.03, .12, .04, 0, .82, -.13), c: 0x1e2228, amp: 0, raw: 1 },
+    { g: ASeg([.27, .66, 0], [.33, .5, -.16], .06, .055, 5), c: STD }, { g: ASeg([.33, .42, -.16], [.33, .62, -.16], .025, .025, 4), c: 0x5a3a1c }, { g: AT(ACut(.2, .04, .05), .33, .63, -.16), c: GOLDM }, { g: AT(ACut(.07, .62, .025, .25), .33, .95, -.16), c: 0xeef3f8 },
+    { g: ASeg([-.27, .66, 0], [-.3, .48, -.14], .06, .055, 5), c: STD }, { g: AT(ACut(.36, .5, .05, 1.25), -.32, .5, -.22, 0, .25), c: col }, { g: AT(ACut(.07, .4, .03), -.32, .5, -.25, 0, .25), c: GOLDM }, { g: AT(ACut(.26, .07, .03), -.32, .56, -.25, 0, .25), c: GOLDM }];
+  if (SAVE.hero === 'furie') P.push({ g: AT(AHorn(.05, .26, .3, 5), -.12, .93, 0, 0, 0, .9), c: BN }, { g: AT(AHorn(.05, .26, .3, 5), .12, .93, 0, 0, 0, -.9), c: BN });
+  else P.push({ g: AT(ACut(.05, .16, .3, .6), 0, 1.04, .03), c: col }, { g: AT(new THREE.TorusGeometry(.14, .025, 4, 8), 0, .93, 0, Math.PI / 2), c: GOLDM });
+  heroMesh = new THREE.Mesh(art(P, { amp: .012, f: 5, jit: .07, ao: [.78, 1.05] }), vcPlain); heroMesh.scale.setScalar(1.7); scene.add(heroMesh);
+};
+buildHeroMesh();

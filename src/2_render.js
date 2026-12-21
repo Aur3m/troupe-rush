@@ -30,17 +30,9 @@ function mat(c, o) {
 }
 const tmat = (c, op) => mat(c, { basic: 1, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
 
-function merge(parts) {
-  const pos = [], nor = [], col = [], idx = []; let off = 0;
-  for (const p of parts) {
-    const g = p.g, pa = g.attributes.position, na = g.attributes.normal, c = new THREE.Color(p.c);
-    for (let i = 0; i < pa.count; i++) { pos.push(pa.getX(i), pa.getY(i), pa.getZ(i)); nor.push(na.getX(i), na.getY(i), na.getZ(i)); col.push(c.r, c.g, c.b); }
-    if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + off); else for (let i = 0; i < pa.count; i++) idx.push(i + off);
-    off += pa.count;
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
+function merge(parts) { /* toutes les pièces passent par l'atelier : facettes, teintes par face, ombre cuite, légère irrégularité proportionnelle à la taille */
+  let lo = 1e9, hi = -1e9; for (const p of parts) { p.g.computeBoundingBox(); const bb = p.g.boundingBox; lo = Math.min(lo, bb.min.x, bb.min.y, bb.min.z); hi = Math.max(hi, bb.max.x, bb.max.y, bb.max.z); }
+  return art(parts, { amp: clamp((hi - lo) * .011, .003, .03), f: 3.2 / Math.max(.3, hi - lo) * 2, jit: .07, ao: [.8, 1.05] });
 }
 const Box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x || 0, y || 0, z || 0);
 const Cyl = (r1, r2, h, s, x, y, z) => new THREE.CylinderGeometry(r1, r2, h, s).translate(x || 0, y || 0, z || 0);
@@ -91,13 +83,16 @@ const MAXU = 420, MAXE = 460, MAXB = 900, MAXP = 700, MAXEB = 60, MAXC = 260;
 const soldierIM = makeIM(soldierGeo.pistol, vcMat, MAXU, true);
 IM_READY = true;
 const enemyIM = makeIM(humanGeo({ enemy: 1, body: 0xe0302a, legs: 0x6a1a1a, helmC: 0x7a1010, skin: 0xf0b8a0 }), vcMat, MAXE, true);
-const droneIM = makeIM(merge([{ g: Box(.7, .25, .7, 0, 0, 0), c: 0x6a2aa8 }, { g: Sph(.2, 8, 6, 0, -.15, -.2), c: 0xff3030 }, { g: Box(1.4, .04, .12, 0, .2, 0), c: 0x222222 }, { g: Box(.12, .04, 1.4, 0, .2, 0), c: 0x222222 }]), vcMat, 80, true);
-const shieldIM = makeIM(merge([{ g: Box(.75, .85, .08, 0, .5, .32), c: 0x8aa0b8 }, { g: Box(.5, .08, .1, 0, .62, .37), c: 0xffd84a }]), vcMat, 120, true);
-const flagIM = makeIM(merge([{ g: Cyl(.03, .03, 1.6, 5, -.25, 1.1, 0), c: 0x444444 }, { g: Box(.5, .32, .03, -.02, 1.7, 0), c: 0xff2a2a }, { g: Box(.18, .1, .04, -.02, 1.72, 0), c: 0xffffff }]), vcMat, 40, true);
+const A_wing = s => { const v = [], c = [0, .05, 0], pts = [[s * .2, .1, -.25], [s * .75, .3, -.2], [s * .62, .12, .02], [s * .7, .22, .28], [s * .42, .06, .22], [s * .3, .1, .42], [s * .12, 0, .2]]; for (let i = 0; i < pts.length - 1; i++) v.push(...c, ...pts[i], ...pts[i + 1], ...c, ...pts[i + 1], ...pts[i]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g; };
+const droneIM = makeIM(art([{ g: AT(ABlob(.22, 1), 0, 0, 0, 0, 0, 0, .9, .9, 1.3), c: 0x5a3a7a }, { g: AT(ABlob(.15, 0), 0, .06, -.26), c: 0x6a4a8a }, { g: AT(AHorn(.06, .2, 0, 4), -.09, .14, -.26, 0, 0, .3), c: 0x4a2a6a }, { g: AT(AHorn(.06, .2, 0, 4), .09, .14, -.26, 0, 0, -.3), c: 0x4a2a6a },
+  { g: Box(.05, .04, .03, -.06, .08, -.4), c: 0xff3030, amp: 0, raw: 1 }, { g: Box(.05, .04, .03, .06, .08, -.4), c: 0xff3030, amp: 0, raw: 1 }, { g: A_wing(-1), c: 0x7a3a8a, amp: 0, jit: .18 }, { g: A_wing(1), c: 0x7a3a8a, amp: 0, jit: .18 },
+  { g: AT(AHorn(.03, .12, 0, 3), -.06, -.2, 0, Math.PI), c: 0xe8e2d0 }, { g: AT(AHorn(.03, .12, 0, 3), .06, -.2, 0, Math.PI), c: 0xe8e2d0 }], { amp: .015, f: 4, ao: [.85, 1.05] }), vcMat, 80, true);
+const shieldIM = makeIM(art([{ g: AT(ACut(.78, .9, .08, .82), 0, .5, .34), c: 0x7a8ea4 }, { g: AT(ACut(.84, .1, .1), 0, .9, .34), c: 0x5d6570 }, { g: AT(ACut(.1, .8, .1), 0, .5, .37), c: 0xe0b040 }, { g: AT(ACut(.5, .09, .1), 0, .62, .37), c: 0xe0b040 }, { g: AT(ABlob(.08, 0), 0, .62, .42), c: 0x5d6570 }], { amp: .015, f: 4 }), vcMat, 120, true);
+const flagIM = makeIM(art([{ g: ASeg([-.25, .3, 0], [-.27, 1.95, 0], .035, .028, 5), c: 0x5e3c1e }, { g: AT(AHorn(.05, .14, 0, 4), -.27, 1.95, 0), c: 0xe0b040 }, { g: AT(ACut(.56, .42, .03, .55), .03, 1.66, 0), c: 0xd8281e }, { g: AT(ABlob(.07, 0), .02, 1.68, 0, 0, 0, 0, 1, 1, .5), c: 0xf4f0e6 }], { amp: .012, f: 4 }), vcMat, 40, true);
 const bulletMat = new THREE.MeshBasicMaterial({ color: 0xf0dcb0 });
 const bulletIM = makeIM(new THREE.BoxGeometry(.05, .05, .7), bulletMat, MAXB); bulletIM.count = MAXB;
 const ebIM = makeIM(new THREE.SphereGeometry(.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff7a1a }), MAXEB); ebIM.count = MAXEB;
-const partIM = makeIM(new THREE.BoxGeometry(.13, .13, .13), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXP, true); partIM.count = MAXP;
+const partIM = makeIM(new THREE.TetrahedronGeometry(.11, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXP, true); partIM.count = MAXP;
 const coinIM = makeIM(new THREE.CylinderGeometry(.28, .28, .07, 14).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffc400, emissive: 0x553300 }), MAXC);
 const D = new THREE.Object3D(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 for (let i = 0; i < MAXB; i++) bulletIM.setMatrixAt(i, ZERO);

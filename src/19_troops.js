@@ -7,9 +7,9 @@ const SHOULDER = { sw: .21, sh: -.21, ar: -.2 }, REST = { sw: .45, sh: .3, ar: 1
 const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 function troopBody(c) {
   const col = clsHex(c), dk = shadeHex(col, .7), P = [
-    { g: Cyl(.15, .19, .33, 8, 0, .43, 0), c: col },
-    { g: Box(.33, .05, .24, 0, .36, 0), c: LEATHC }, { g: Box(.06, .05, .02, 0, .36, -.125), c: GOLDC }, { g: Sph(.12, 8, 6, 0, .72, 0), c: SKINC }];
-  if (c !== 'ar') { const f = c === 'sw' ? -.21 : .21; P.push({ g: Box(.075, .25, .075, f, .47, 0), c: col }, { g: Sph(.042, 6, 4, f, .33, 0), c: SKINC }); }
+    { g: AT(ALimb(.145, .195, .34, 7, 1.06), 0, .6, 0), c: col }, { g: AT(ACut(.2, .16, .03), 0, .5, -.165), c: dk },
+    { g: AT(ACut(.35, .055, .27), 0, .36, 0), c: LEATHC }, { g: Box(.06, .05, .02, 0, .36, -.14), c: GOLDC }, { g: AT(ABlob(.122, 1), 0, .72, 0), c: SKINC }];
+  if (c !== 'ar') { const f = c === 'sw' ? -.21 : .21; P.push({ g: AT(ALimb(.045, .038, .25, 5), f, .595, 0), c: col }, { g: AT(ABlob(.045, 0), f, .33, 0), c: SKINC }); }
   if (c === 'sw') P.push({ g: new THREE.SphereGeometry(.135, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, .75, 0), c: STEELC }, { g: Cyl(.175, .175, .02, 10, 0, .75, 0), c: STEELC }, { g: Box(.022, .08, .02, 0, .71, -.125), c: STEELC },
     { g: new THREE.BoxGeometry(.04, .3, .04).rotateX(.5).translate(-.13, .3, .08), c: LEATHC });
   if (c === 'sh') P.push({ g: Cyl(.14, .14, .2, 8, 0, .79, 0), c: STEELC }, { g: Cyl(.15, .14, .03, 8, 0, .895, 0), c: IRONC }, { g: Box(.2, .025, .02, 0, .79, -.14), c: 0x1e2228 }, { g: Box(.03, .1, .02, 0, .75, -.14), c: 0x1e2228 },
@@ -20,17 +20,17 @@ function troopBody(c) {
   return merge(P);
 }
 function troopArm(c) {
-  const col = clsHex(c), P = [{ g: Box(.08, .25, .08, 0, -.12, 0), c: col }, { g: Sph(.045, 6, 4, 0, -.26, 0), c: SKINC }];
-  if (c === 'sw') P.push({ g: Box(.035, .035, .11, 0, -.26, .03), c: LEATHC }, { g: Box(.15, .03, .035, 0, -.26, -.04), c: GOLDC }, { g: Box(.052, .022, .46, 0, -.26, -.28), c: 0xeef3f8 }, { g: Box(.02, .024, .4, 0, -.26, -.27), c: 0xb8c2cc });
-  if (c === 'sh') P.push({ g: Box(.54, .64, .05, .15, -.14, -.2), c: col }, { g: Box(.58, .68, .03, .15, -.14, -.175), c: STEELC }, { g: Box(.06, .42, .02, .15, -.14, -.23), c: GOLDC }, { g: Box(.3, .06, .02, .15, -.08, -.23), c: GOLDC }, { g: Sph(.055, 6, 4, .15, -.14, -.24), c: STEELC });
+  const col = clsHex(c), P = [{ g: ALimb(.048, .04, .25, 5), c: col }, { g: AT(ABlob(.048, 0), 0, -.26, 0), c: SKINC }];
+  if (c === 'sw') P.push({ g: Box(.035, .035, .11, 0, -.26, .03), c: LEATHC }, { g: Box(.15, .03, .035, 0, -.26, -.04), c: GOLDC }, { g: AT(ACut(.058, .46, .022, .3, 1), 0, -.26, -.28, -Math.PI / 2), c: 0xeef3f8 }, { g: Box(.018, .026, .36, 0, -.26, -.25), c: 0xb8c2cc });
+  if (c === 'sh') P.push({ g: AT(ACut(.46, .64, .05, 1.22, 1), .15, -.14, -.2), c: col }, { g: AT(ACut(.5, .68, .03, 1.22, 1), .15, -.14, -.175), c: STEELC }, { g: Box(.06, .42, .02, .15, -.14, -.23), c: GOLDC }, { g: Box(.3, .06, .02, .15, -.08, -.23), c: GOLDC }, { g: Sph(.055, 6, 4, .15, -.14, -.24), c: STEELC });
   if (c === 'ar') P.push({ g: new THREE.TorusGeometry(.3, .018, 4, 12, Math.PI).rotateZ(Math.PI).rotateY(-Math.PI / 2).translate(0, -.26, 0), c: 0x7a4e26 }, { g: Box(.008, .008, .6, 0, -.25, 0), c: 0xf0f0f0 });
   return merge(P);
 }
-const troopLeg = () => merge([{ g: Box(.1, .2, .11, 0, -.1, 0), c: 0xffffff }, { g: Box(.11, .09, .16, 0, -.235, -.02), c: 0x6a5a4a }]);
+const troopLeg = () => merge([{ g: AT(ACut(.1, .2, .11, 1.1), 0, -.1, 0), c: 0xffffff }, { g: AT(ACut(.115, .09, .17, .85), 0, -.235, -.025), c: 0x6a5a4a }]);
 const PLUME = { sw: [0, .86, 0, 0], sh: [0, .905, 0, 0], ar: [.08, .9, .02, -.6] };
 function troopTeam(c) { // épaulières et plumet aux couleurs de l'équipe : on distingue les camps sans cacher la classe
-  const p = PLUME[c], pl = new THREE.BoxGeometry(.035, .12, .22).rotateZ(p[3]).translate(p[0], p[1] + .06, p[2] + .02);
-  return merge([{ g: Box(.38, .1, .23, 0, .585, 0), c: 0xffffff }, { g: Box(.13, .07, .24, -.17, .555, 0), c: 0xe8e8e8 }, { g: Box(.13, .07, .24, .17, .555, 0), c: 0xe8e8e8 }, { g: pl, c: 0xffffff }]);
+  const p = PLUME[c], pl = AHorn(.05, .2, .55, 4).rotateZ(p[3]).translate(p[0], p[1], p[2] - .02);
+  return merge([{ g: AT(ACut(.3, .07, .22), 0, .6, 0), c: 0xffffff }, { g: AT(ABlob(.09, 0), -.19, .585, 0, 0, 0, 0, 1.15, .78, 1.3), c: 0xe8e8e8 }, { g: AT(ABlob(.09, 0), .19, .585, 0, 0, 0, 0, 1.15, .78, 1.3), c: 0xe8e8e8 }, { g: pl, c: 0xffffff }]);
 }
 const NTB = MAXU + 300, TP = { body: {}, arm: {}, team: {}, legs: makeIM(troopLeg(), vcMat, NTB * 3 * 2, true) };
 for (const c of CLS) { TP.body[c] = makeIM(troopBody(c), vcMat, NTB, true); TP.arm[c] = makeIM(troopArm(c), vcMat, NTB, true); TP.team[c] = makeIM(troopTeam(c), vcMat, NTB, true); }
