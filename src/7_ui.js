@@ -56,7 +56,7 @@ function updateCamera(dt) {
   camera.lookAt(G.camX * .7, G.y + .5 + (G.camLift || 0) * .6, -(G.d + 10));
 }
 function updateLabels() {
-  const fog = fogOn(), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 2); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
+  const fog = fogOn(), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 3); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, next.indexOf(g) === 2 ? .8 : 1); }
   const hpb = c => `<i class="hpb"><i style="width:${Math.max(4, Math.round(c.hp / c.max * 20) * 5)}%"></i></i>`; // une barre de vie plutôt qu'un nombre
   for (const c of G.crates) if (c.alive) { c.lab.set(kegLab(c)); c.lab.place(c.x, 2.4, c.d, 1); }
   for (const c of G.cages) if (c.alive) { c.lab.set('<b>+' + c.n + '</b>' + hpb(c)); c.lab.place(c.x, 2.9, c.d, 1); }

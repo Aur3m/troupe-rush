@@ -28,9 +28,9 @@ function spawnBullet(x, y, d, ang, dmg, w, big) {
     const i = (bCur + t) % MAXB, b = BL[i]; if (b.on) continue;
     bCur = (i + 1) % MAXB; b.on = true; b.x = x; b.y = y; b.d = d; b.ang = ang;
     b.vx = Math.sin(ang) * w.speed; b.vd = Math.cos(ang) * w.speed; b.life = w.range * G.P.range / w.speed;
-    b.dmg = dmg; b.pierce = w.pierce ? 99 : G.P.pierce + (w.pierceN || 0); b.hits.length = 0; b.rocket = !!w.splash; b.frag = !!w.frag;
+    b.life0 = b.life; b.arc = 0; b.dmg = dmg; b.pierce = w.pierce ? 99 : G.P.pierce + (w.pierceN || 0); b.hits.length = 0; b.rocket = !!w.splash; b.frag = !!w.frag;
     b.sc = (w.splash ? 2.6 : 1) * (1 + .07 * (tier() - 1)) * (big ? 1.5 : 1); b.len = w.pierce ? (G.evo ? 7 : 4) : 1;
-    return;
+    return b;
   }
 }
 function fireVolley() {
@@ -39,11 +39,13 @@ function fireVolley() {
   const k = Math.min(n, CONFIG.shooterCap, Math.max(4, Math.round(8 + Math.sqrt(G.N) * 1.2)), Math.max(2, Math.floor(70 / per0)));
   const total = effN() * sh * CONFIG.archerPow * w.dmg * G.P.dmg * (1 + .3 * w.extra) * (w.pellets * (1 + w.extra) / per0) * (G.hero.rage > 0 ? 1.5 : 1), per = total / (k * per0);
   const sp = Math.max(w.spread, per0 > 1 ? .035 * per0 : 0);
+  const off = Math.floor(Math.random() * n), d0 = shooters[0].wd; /* les tireurs changent à chaque volée, sur tous les rangs */
   for (let j = 0; j < k; j++) {
-    const u = shooters[j]; if (!u) break;
+    const u = shooters[(off + Math.floor(j * n / k)) % n]; if (!u) break; u.fireT = G.time;
     for (let p = 0; p < per0; p++) {
       const a = per0 > 1 ? (p / (per0 - 1) - .5) * 2 * sp + (Math.random() - .5) * .04 : (Math.random() - .5) * 2 * w.spread;
-      spawnBullet(u.wx + .15, .6 * US[u.k] + G.y, u.wd + .4, a, per, w, u.k > 0);
+      const b = spawnBullet(u.wx + .15, .6 * US[u.k] + G.y, u.wd + .4, a, per, w, u.k > 0);
+      if (b) { const back = Math.max(0, d0 - u.wd); b.life += back / w.speed; b.life0 = b.life; b.arc = .55 + Math.min(1.5, back * .3) + Math.random() * .25; b.arcT = Math.min(b.life0, (back + 7) / w.speed); } /* même portée utile depuis le dernier rang ; la flèche passe en cloche au-dessus des rangs de devant */
     }
   }
   SFX.shoot(G.weapon);
@@ -74,7 +76,8 @@ function updateBullets(dt) {
       }
     }
     if (dead) { b.on = false; bulletIM.setMatrixAt(i, ZERO); continue; }
-    if (!G.sim) { D.position.set(b.x, b.y, -b.d); D.rotation.set(0, -b.ang, 0); D.scale.set(b.sc, b.sc, b.sc * b.len); D.updateMatrix(); bulletIM.setMatrixAt(i, D.matrix); }
+    if (!G.sim) { let yy = b.y, pitch = 0; if (b.arc) { const q = Math.min(1, (b.life0 - b.life) / b.arcT); yy += b.arc * 4 * q * (1 - q); pitch = q < 1 ? Math.atan2(b.arc * 4 * (1 - 2 * q) / b.arcT, Math.hypot(b.vx, b.vd)) : 0; }
+      D.position.set(b.x, yy, -b.d); D.rotation.set(pitch, -b.ang, 0, 'YXZ'); D.scale.set(b.sc, b.sc, b.sc * b.len); D.updateMatrix(); D.rotation.order = 'XYZ'; bulletIM.setMatrixAt(i, D.matrix); }
   }
   bulletIM.instanceMatrix.needsUpdate = true;
 }

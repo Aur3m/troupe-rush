@@ -89,8 +89,12 @@ const droneIM = makeIM(art([{ g: AT(ABlob(.22, 1), 0, 0, 0, 0, 0, 0, .9, .9, 1.3
   { g: AT(AHorn(.03, .12, 0, 3), -.06, -.2, 0, Math.PI), c: 0xe8e2d0 }, { g: AT(AHorn(.03, .12, 0, 3), .06, -.2, 0, Math.PI), c: 0xe8e2d0 }], { amp: .015, f: 4, ao: [.85, 1.05] }), vcMat, 80, true);
 const shieldIM = makeIM(art([{ g: AT(ACut(.78, .9, .08, .82), 0, .5, .34), c: 0x7a8ea4 }, { g: AT(ACut(.84, .1, .1), 0, .9, .34), c: 0x5d6570 }, { g: AT(ACut(.1, .8, .1), 0, .5, .37), c: 0xe0b040 }, { g: AT(ACut(.5, .09, .1), 0, .62, .37), c: 0xe0b040 }, { g: AT(ABlob(.08, 0), 0, .62, .42), c: 0x5d6570 }], { amp: .015, f: 4 }), vcMat, 120, true);
 const flagIM = makeIM(art([{ g: ASeg([-.25, .3, 0], [-.27, 1.95, 0], .035, .028, 5), c: 0x5e3c1e }, { g: AT(AHorn(.05, .14, 0, 4), -.27, 1.95, 0), c: 0xe0b040 }, { g: AT(ACut(.56, .42, .03, .55), .03, 1.66, 0), c: 0xd8281e }, { g: AT(ABlob(.07, 0), .02, 1.68, 0, 0, 0, 0, 1, 1, .5), c: 0xf4f0e6 }], { amp: .012, f: 4 }), vcMat, 40, true);
-const bulletMat = new THREE.MeshBasicMaterial({ color: 0xf0dcb0 });
-const bulletIM = makeIM(new THREE.BoxGeometry(.05, .05, .7), bulletMat, MAXB); bulletIM.count = MAXB;
+const bulletMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
+const arrowGeo = (() => { /* hampe, pointe, empennage ; pointe vers -z */
+  const fl = (rz) => { const g = new THREE.BufferGeometry(), a = [0, 0, .2, 0, .09, .36, 0, 0, .36, 0, 0, .2, 0, 0, .36, 0, .09, .36, 0, 0, .2, 0, -.09, .36, 0, 0, .36, 0, 0, .2, 0, 0, .36, 0, -.09, .36]; g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); return g.rotateZ(rz); };
+  return art([{ g: new THREE.BoxGeometry(.045, .045, .72), c: 0xb08a5a, raw: 1 }, { g: new THREE.ConeGeometry(.075, .2, 3, 1).rotateX(-Math.PI / 2).translate(0, 0, -.44), c: 0xffffff, raw: 1 }, { g: fl(0), c: 0xffffff, raw: 1 }, { g: fl(Math.PI / 2), c: 0xff6a4a, raw: 1 }], { amp: 0, jit: 0, ao: [1, 1] }).scale(1.35, 1.35, 1.35);
+})();
+const bulletIM = makeIM(arrowGeo, bulletMat, MAXB); bulletIM.count = MAXB;
 const ebIM = makeIM(new THREE.SphereGeometry(.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff7a1a }), MAXEB); ebIM.count = MAXEB;
 const partIM = makeIM(new THREE.TetrahedronGeometry(.11, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXP, true); partIM.count = MAXP;
 const coinIM = makeIM(new THREE.CylinderGeometry(.28, .28, .07, 14).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffc400, emissive: 0x553300 }), MAXC);

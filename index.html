@@ -720,8 +720,12 @@ const droneIM = makeIM(art([{ g: AT(ABlob(.22, 1), 0, 0, 0, 0, 0, 0, .9, .9, 1.3
   { g: AT(AHorn(.03, .12, 0, 3), -.06, -.2, 0, Math.PI), c: 0xe8e2d0 }, { g: AT(AHorn(.03, .12, 0, 3), .06, -.2, 0, Math.PI), c: 0xe8e2d0 }], { amp: .015, f: 4, ao: [.85, 1.05] }), vcMat, 80, true);
 const shieldIM = makeIM(art([{ g: AT(ACut(.78, .9, .08, .82), 0, .5, .34), c: 0x7a8ea4 }, { g: AT(ACut(.84, .1, .1), 0, .9, .34), c: 0x5d6570 }, { g: AT(ACut(.1, .8, .1), 0, .5, .37), c: 0xe0b040 }, { g: AT(ACut(.5, .09, .1), 0, .62, .37), c: 0xe0b040 }, { g: AT(ABlob(.08, 0), 0, .62, .42), c: 0x5d6570 }], { amp: .015, f: 4 }), vcMat, 120, true);
 const flagIM = makeIM(art([{ g: ASeg([-.25, .3, 0], [-.27, 1.95, 0], .035, .028, 5), c: 0x5e3c1e }, { g: AT(AHorn(.05, .14, 0, 4), -.27, 1.95, 0), c: 0xe0b040 }, { g: AT(ACut(.56, .42, .03, .55), .03, 1.66, 0), c: 0xd8281e }, { g: AT(ABlob(.07, 0), .02, 1.68, 0, 0, 0, 0, 1, 1, .5), c: 0xf4f0e6 }], { amp: .012, f: 4 }), vcMat, 40, true);
-const bulletMat = new THREE.MeshBasicMaterial({ color: 0xf0dcb0 });
-const bulletIM = makeIM(new THREE.BoxGeometry(.05, .05, .7), bulletMat, MAXB); bulletIM.count = MAXB;
+const bulletMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
+const arrowGeo = (() => { /* hampe, pointe, empennage ; pointe vers -z */
+  const fl = (rz) => { const g = new THREE.BufferGeometry(), a = [0, 0, .2, 0, .09, .36, 0, 0, .36, 0, 0, .2, 0, 0, .36, 0, .09, .36, 0, 0, .2, 0, -.09, .36, 0, 0, .36, 0, 0, .2, 0, 0, .36, 0, -.09, .36]; g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); return g.rotateZ(rz); };
+  return art([{ g: new THREE.BoxGeometry(.045, .045, .72), c: 0xb08a5a, raw: 1 }, { g: new THREE.ConeGeometry(.075, .2, 3, 1).rotateX(-Math.PI / 2).translate(0, 0, -.44), c: 0xffffff, raw: 1 }, { g: fl(0), c: 0xffffff, raw: 1 }, { g: fl(Math.PI / 2), c: 0xff6a4a, raw: 1 }], { amp: 0, jit: 0, ao: [1, 1] }).scale(1.35, 1.35, 1.35);
+})();
+const bulletIM = makeIM(arrowGeo, bulletMat, MAXB); bulletIM.count = MAXB;
 const ebIM = makeIM(new THREE.SphereGeometry(.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff7a1a }), MAXEB); ebIM.count = MAXEB;
 const partIM = makeIM(new THREE.TetrahedronGeometry(.11, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXP, true); partIM.count = MAXP;
 const coinIM = makeIM(new THREE.CylinderGeometry(.28, .28, .07, 14).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffc400, emissive: 0x553300 }), MAXC);
@@ -1665,9 +1669,9 @@ function spawnBullet(x, y, d, ang, dmg, w, big) {
     const i = (bCur + t) % MAXB, b = BL[i]; if (b.on) continue;
     bCur = (i + 1) % MAXB; b.on = true; b.x = x; b.y = y; b.d = d; b.ang = ang;
     b.vx = Math.sin(ang) * w.speed; b.vd = Math.cos(ang) * w.speed; b.life = w.range * G.P.range / w.speed;
-    b.dmg = dmg; b.pierce = w.pierce ? 99 : G.P.pierce + (w.pierceN || 0); b.hits.length = 0; b.rocket = !!w.splash; b.frag = !!w.frag;
+    b.life0 = b.life; b.arc = 0; b.dmg = dmg; b.pierce = w.pierce ? 99 : G.P.pierce + (w.pierceN || 0); b.hits.length = 0; b.rocket = !!w.splash; b.frag = !!w.frag;
     b.sc = (w.splash ? 2.6 : 1) * (1 + .07 * (tier() - 1)) * (big ? 1.5 : 1); b.len = w.pierce ? (G.evo ? 7 : 4) : 1;
-    return;
+    return b;
   }
 }
 function fireVolley() {
@@ -1676,11 +1680,13 @@ function fireVolley() {
   const k = Math.min(n, CONFIG.shooterCap, Math.max(4, Math.round(8 + Math.sqrt(G.N) * 1.2)), Math.max(2, Math.floor(70 / per0)));
   const total = effN() * sh * CONFIG.archerPow * w.dmg * G.P.dmg * (1 + .3 * w.extra) * (w.pellets * (1 + w.extra) / per0) * (G.hero.rage > 0 ? 1.5 : 1), per = total / (k * per0);
   const sp = Math.max(w.spread, per0 > 1 ? .035 * per0 : 0);
+  const off = Math.floor(Math.random() * n), d0 = shooters[0].wd; /* les tireurs changent à chaque volée, sur tous les rangs */
   for (let j = 0; j < k; j++) {
-    const u = shooters[j]; if (!u) break;
+    const u = shooters[(off + Math.floor(j * n / k)) % n]; if (!u) break; u.fireT = G.time;
     for (let p = 0; p < per0; p++) {
       const a = per0 > 1 ? (p / (per0 - 1) - .5) * 2 * sp + (Math.random() - .5) * .04 : (Math.random() - .5) * 2 * w.spread;
-      spawnBullet(u.wx + .15, .6 * US[u.k] + G.y, u.wd + .4, a, per, w, u.k > 0);
+      const b = spawnBullet(u.wx + .15, .6 * US[u.k] + G.y, u.wd + .4, a, per, w, u.k > 0);
+      if (b) { const back = Math.max(0, d0 - u.wd); b.life += back / w.speed; b.life0 = b.life; b.arc = .55 + Math.min(1.5, back * .3) + Math.random() * .25; b.arcT = Math.min(b.life0, (back + 7) / w.speed); } /* même portée utile depuis le dernier rang ; la flèche passe en cloche au-dessus des rangs de devant */
     }
   }
   SFX.shoot(G.weapon);
@@ -1711,7 +1717,8 @@ function updateBullets(dt) {
       }
     }
     if (dead) { b.on = false; bulletIM.setMatrixAt(i, ZERO); continue; }
-    if (!G.sim) { D.position.set(b.x, b.y, -b.d); D.rotation.set(0, -b.ang, 0); D.scale.set(b.sc, b.sc, b.sc * b.len); D.updateMatrix(); bulletIM.setMatrixAt(i, D.matrix); }
+    if (!G.sim) { let yy = b.y, pitch = 0; if (b.arc) { const q = Math.min(1, (b.life0 - b.life) / b.arcT); yy += b.arc * 4 * q * (1 - q); pitch = q < 1 ? Math.atan2(b.arc * 4 * (1 - 2 * q) / b.arcT, Math.hypot(b.vx, b.vd)) : 0; }
+      D.position.set(b.x, yy, -b.d); D.rotation.set(pitch, -b.ang, 0, 'YXZ'); D.scale.set(b.sc, b.sc, b.sc * b.len); D.updateMatrix(); D.rotation.order = 'XYZ'; bulletIM.setMatrixAt(i, D.matrix); }
   }
   bulletIM.instanceMatrix.needsUpdate = true;
 }
@@ -2481,7 +2488,7 @@ function updateCamera(dt) {
   camera.lookAt(G.camX * .7, G.y + .5 + (G.camLift || 0) * .6, -(G.d + 10));
 }
 function updateLabels() {
-  const fog = fogOn(), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 2); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, 1); }
+  const fog = fogOn(), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 3); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, next.indexOf(g) === 2 ? .8 : 1); }
   const hpb = c => `<i class="hpb"><i style="width:${Math.max(4, Math.round(c.hp / c.max * 20) * 5)}%"></i></i>`; // une barre de vie plutôt qu'un nombre
   for (const c of G.crates) if (c.alive) { c.lab.set(kegLab(c)); c.lab.place(c.x, 2.4, c.d, 1); }
   for (const c of G.cages) if (c.alive) { c.lab.set('<b>+' + c.n + '</b>' + hpb(c)); c.lab.place(c.x, 2.9, c.d, 1); }
@@ -3278,7 +3285,7 @@ const Master = {
     for (const o of this.objs) {
       if (o.done) continue;
       const vis = !this.mechs.fog || o.d - G.d < ROWGAP * 3 + 2;
-      o.labs.forEach((lb, l) => { if (vis) lb.place(o.row.t === 'wall' ? 0 : LANES[l], 3.7, o.d, o.row.t === 'quiz' ? .8 : 1); else lb.hide(); });
+      { const far = clamp((o.d - G.d - 22) / 40, 0, 1), k = 1 - .2 * far; o.labs.forEach((lb, l) => { if (vis) lb.place(o.row.t === 'wall' ? 0 : LANES[l], 3.7, o.d, (o.row.t === 'quiz' ? .8 : 1) * k); else lb.hide(); }); } /* rangées lointaines un peu plus petites : moins de chevauchement */
       if (o.g) o.g.visible = vis;
       // rangée en cours : voies inaccessibles éteintes ; rangée d'après : aperçu des voies atteignables depuis la voie visée
       o.gates.forEach((gt, l) => { gt.g.visible = vis; const ok = o.i === this.ri ? reach.includes(l) : o.i === this.nextI ? this.reach(this.aim).includes(l) : true; gt.m.opacity = ok ? gt.m.userData.op : (o.i === this.ri ? .06 : .16); o.labs[l].el.style.opacity = ok ? 1 : (o.i === this.ri ? .2 : .35); });
@@ -3329,8 +3336,10 @@ const Master = {
     if (this.ghost) { scene.remove(this.ghost); this.ghost = null; }
     const coins = this.opt.labo ? 0 : Math.round(20 + 60 * pct * pct + 5 * this.maxStreak); SAVE.coins += coins; Store.save(SAVE);
     AN.ev('master_end', { L: this.opt.L, pct: Math.round(pct * 100), labo: !!this.opt.labo });
-    if (this.opt.camp) G.stars = campWin(this.opt.camp, campStars('pct', pct));
-    G.result = { win: this.opt.camp ? true : grade !== 'C', coins, stars: this.opt.camp ? G.stars : 0, camp: this.opt.camp, master: { pct, grade, opt, greedy: this.opt.greedyN, rec, quiz: pure ? [this.qRight, this.qTot] : null } };
+    /* campagne : il faut un minimum pour passer. 2 étoiles tolèrent un ×2 raté (50 %), sauf sur les derniers niveaux de maîtrise */
+    const late = (this.opt.L || 1) >= 7, th = pure ? [.34, .85, .98] : late ? [.25, .85, .98] : [.12, .5, .98], pass = pct >= th[0];
+    if (this.opt.camp && pass) G.stars = campWin(this.opt.camp, pct >= th[2] ? 3 : pct >= th[1] ? 2 : 1);
+    G.result = { win: this.opt.camp ? pass : grade !== 'C', coins, stars: this.opt.camp && pass ? G.stars : 0, camp: this.opt.camp, master: { th, pct, grade, opt, greedy: this.opt.greedyN, rec, quiz: pure ? [this.qRight, this.qTot] : null } };
     if (!G.sim) { $('quiz').classList.add('hide'); setTimeout(showEnd, 300); }
   },
 };
@@ -3793,7 +3802,7 @@ const EN = {
   'Automatique': 'Automatic', 'Haute': 'High', 'Moyenne': 'Medium', 'Économie': 'Battery saver', 'Efface toute la progression': 'Erases all progress', 'Effacer toute ta progression ?': 'Erase all your progress?',
   'Aucune donnée personnelle collectée': 'No personal data collected', 'Un e-mail avec la version du jeu': 'An e-mail with the game version', 'version': 'version', 'Version': 'Version', 'Niveau': 'Level',
   'Quitter le jeu ?': 'Quit the game?', 'Un problème est survenu, retour à l’accueil': 'Something went wrong, back to home', 'Nouveautés': 'What\'s new',
-  'Soldats animés : épées en mêlée, coups de bouclier, archers en retrait': 'Animated soldiers: swords in melee, shield bashes, archers at the back', 'Combat final en lignes, avec charge et volées': 'Final battle in lines, with charges and volleys', 'Boss animés': 'Animated bosses', 'Cinq régions et leurs décors': 'Five regions with their own scenery', 'Objets en battle royale : fumée, tornade, confusion': 'Battle royale items: smoke, tornado, confusion', 'Choisis ta porte': 'Pick your gate', 'Glisse le doigt vers la porte qui grossit ton armée.': 'Slide your finger to the gate that grows your army.', 'Trois classes': 'Three classes', 'Les épées battent les archers, les archers battent les boucliers, les boucliers battent les épées.': 'Swords beat archers, archers beat shields, shields beat swords.', 'Conversion': 'Conversion', 'Cette porte change des épées en une autre classe. Passe-la avant un ×2 : les convertis doublent aussi.': 'This gate turns swords into another class. Take it before a ×2: the converted troops double too.', 'Combat final': 'Final battle', 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.': 'The colours show the classes in each army. Take the class that beats the other side.', 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.': 'Your rival runs the same course on the next track. You fight at the finish.', 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.': 'Four armies. The smallest are knocked out along the way, the last two fight it out.', 'Objets': 'Items', 'Passe dans un coffre ?, puis touche le bouton pour lancer l’objet sur un rival.': 'Go through a ? chest, then tap the button to throw the item at a rival.', 'Comment jouer': 'How to play', 'Précédent': 'Back', 'Suivant': 'Next', 'Revoir en jouant': 'Replay while playing', 'Les explications reviennent pendant tes parties': 'The tips will come back during your games', 'Chacun son rôle': 'Everyone has a job', 'Les archers tirent de loin. Les épées frappent au contact. Les boucliers réduisent les pertes.': 'Archers shoot from afar. Swords strike up close. Shields cut your losses.', 'Renforts': 'Reinforcements', 'Tes archers tirent avant qu’ils arrivent': 'Your archers shoot before they reach you', 'Portée': 'Range', 'Projectile': 'Projectile', 'Dégâts': 'Damage', 'Classement général': 'Global leaderboard', 'Les meilleurs joueurs de chaque saison': 'The best players of each season', 'Chaque classe a son rôle : les archers tirent, les épées frappent au contact, les boucliers protègent': 'Each class has a job: archers shoot, swords strike up close, shields protect', 'Ton armée double pour de vrai, et les pièges font mal': 'Your army really doubles, and traps hurt', 'Des barils qui explosent et livrent leur bonus': 'Barrels that explode and deliver their bonus', 'Jusqu’à 300 soldats à l’écran': 'Up to 300 soldiers on screen', 'Un didacticiel et « Comment jouer »': 'A tutorial and “How to play”', 'Passer': 'Skip', 'Bonnes portes': 'Good gates', 'toutes': 'all', 'Survivants': 'Survivors', 'meilleur chemin': 'best path', 'bat': 'beats', 'départ › reste': 'start › left', 'Tous les modèles refaits : boss, ennemis, soldats, pièges, portes, château': 'All models redone: bosses, enemies, soldiers, traps, gates, castle', 'Une formation par classe : boucliers devant, épées au milieu, archers derrière': 'One formation per class: shields in front, swords in the middle, archers behind', 'Combat final refait, avec bandeau VS et bouton Passer': 'Reworked final battle, with a VS banner and a Skip button', 'Fin de combat détaillée : qui avait quoi, et pourquoi': 'Detailed battle results: who had what, and why', 'Portes dorées ×2, rares et gardées': 'Golden ×2 gates, rare and guarded', 'Course infinie plus progressive': 'A smoother endless run', 'Nouvel univers médiéval': 'New medieval world', 'Épées, archers et boucliers': 'Swords, archers and shields', 'Campagne notée en étoiles': 'Campaign rated with stars', 'Combos et « sans faute »': 'Combos and flawless runs', 'Combats finaux en Duel et Battle royale': 'Final battles in Duel and Battle royale',
+  'Soldats animés : épées en mêlée, coups de bouclier, archers en retrait': 'Animated soldiers: swords in melee, shield bashes, archers at the back', 'Combat final en lignes, avec charge et volées': 'Final battle in lines, with charges and volleys', 'Boss animés': 'Animated bosses', 'Cinq régions et leurs décors': 'Five regions with their own scenery', 'Objets en battle royale : fumée, tornade, confusion': 'Battle royale items: smoke, tornado, confusion', 'Choisis ta porte': 'Pick your gate', 'Glisse le doigt vers la porte qui grossit ton armée.': 'Slide your finger to the gate that grows your army.', 'Trois classes': 'Three classes', 'Les épées battent les archers, les archers battent les boucliers, les boucliers battent les épées.': 'Swords beat archers, archers beat shields, shields beat swords.', 'Conversion': 'Conversion', 'Cette porte change des épées en une autre classe. Passe-la avant un ×2 : les convertis doublent aussi.': 'This gate turns swords into another class. Take it before a ×2: the converted troops double too.', 'Combat final': 'Final battle', 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.': 'The colours show the classes in each army. Take the class that beats the other side.', 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.': 'Your rival runs the same course on the next track. You fight at the finish.', 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.': 'Four armies. The smallest are knocked out along the way, the last two fight it out.', 'Objets': 'Items', 'Passe dans un coffre ?, puis touche le bouton pour lancer l’objet sur un rival.': 'Go through a ? chest, then tap the button to throw the item at a rival.', 'Comment jouer': 'How to play', 'Précédent': 'Back', 'Suivant': 'Next', 'Revoir en jouant': 'Replay while playing', 'Les explications reviennent pendant tes parties': 'The tips will come back during your games', 'Chacun son rôle': 'Everyone has a job', 'Les archers tirent de loin. Les épées frappent au contact. Les boucliers réduisent les pertes.': 'Archers shoot from afar. Swords strike up close. Shields cut your losses.', 'Renforts': 'Reinforcements', 'Tes archers tirent avant qu’ils arrivent': 'Your archers shoot before they reach you', 'Portée': 'Range', 'Projectile': 'Projectile', 'Dégâts': 'Damage', 'Classement général': 'Global leaderboard', 'Les meilleurs joueurs de chaque saison': 'The best players of each season', 'Chaque classe a son rôle : les archers tirent, les épées frappent au contact, les boucliers protègent': 'Each class has a job: archers shoot, swords strike up close, shields protect', 'Ton armée double pour de vrai, et les pièges font mal': 'Your army really doubles, and traps hurt', 'Des barils qui explosent et livrent leur bonus': 'Barrels that explode and deliver their bonus', 'Jusqu’à 300 soldats à l’écran': 'Up to 300 soldiers on screen', 'Un didacticiel et « Comment jouer »': 'A tutorial and “How to play”', 'Passer': 'Skip', 'Bonnes portes': 'Good gates', 'toutes': 'all', 'Survivants': 'Survivors', 'meilleur chemin': 'best path', 'minimum': 'minimum', 'bat': 'beats', 'départ › reste': 'start › left', 'Tous les modèles refaits : boss, ennemis, soldats, pièges, portes, château': 'All models redone: bosses, enemies, soldiers, traps, gates, castle', 'Une formation par classe : boucliers devant, épées au milieu, archers derrière': 'One formation per class: shields in front, swords in the middle, archers behind', 'Combat final refait, avec bandeau VS et bouton Passer': 'Reworked final battle, with a VS banner and a Skip button', 'Fin de combat détaillée : qui avait quoi, et pourquoi': 'Detailed battle results: who had what, and why', 'Portes dorées ×2, rares et gardées': 'Golden ×2 gates, rare and guarded', 'Course infinie plus progressive': 'A smoother endless run', 'Nouvel univers médiéval': 'New medieval world', 'Épées, archers et boucliers': 'Swords, archers and shields', 'Campagne notée en étoiles': 'Campaign rated with stars', 'Combos et « sans faute »': 'Combos and flawless runs', 'Combats finaux en Duel et Battle royale': 'Final battles in Duel and Battle royale',
   'Culture générale': 'Quiz', 'Questions': 'Questions', 'Mixte': 'Mixed', 'Catégories': 'Categories', 'Ouvrir': 'Open', 'Puzzle du jour': 'Daily puzzle', 'Le même pour tout le monde aujourd’hui': 'The same for everyone today',
   'Missions du jour et récompenses': 'Daily missions and rewards', 'Ouvre tes coffres avec des clés': 'Open your chests with keys', 'Couleurs et casques de ton armée': 'Your army\'s colors and helmets', 'Route de la saison': 'Season road', 'Recrues produites hors ligne': 'Recruits produced offline',
   'Améliorations': 'Upgrades', 'Armurerie': 'Armory', 'Premium': 'Premium', 'Puissance': 'Power', 'Cadence': 'Fire rate', 'Défense': 'Defense', 'Recrues': 'Recruits', 'Butin': 'Loot',
@@ -4149,6 +4158,7 @@ function drawMine() {
     else if ((fight && !bt && u.tz > G.R * .2 && c !== 'ar') || (bt && bt.melee && u.front)) { const p = attackPose(c, bt ? t : t * .7, u.ph); arm = p[0]; lunge = bt ? p[1] : 0; walk = bt ? .15 : 0; } // en course : on reste en place et on frappe
     else if (c === 'ar' && (fight || (bt && bt.melee) || shot)) arm = attackPose('ar', t, u.ph)[0] + (shot ? .2 : 0);
     let tint = null; if (rage || u.k > 0) { const k = UCOL[u.k]; tint = _tc.setRGB(k[0] * (rage ? 1.5 : 1), k[1] * (rage ? .7 : 1), k[2] * (rage ? .7 : 1)).clone(); }
+    if (c === 'ar' && !cheer) { const ft = t - (u.fireT || -9); if (ft >= 0 && ft < .32) { const q = 1 - ft / .32; arm = attackPose('ar', t, u.ph)[0] + .55 * q; lunge = -.1 * q; y += .05 * q; } } /* l'archer qui vient de tirer : bras levé puis recul */
     troop(c, u.wx, y, -u.wd, 0, s, arm, walk, lunge, 0, team, tint);
   }
 }
@@ -5357,12 +5367,9 @@ stepFrame = function (dt) { const r = _stepFrameLab(dt); const hide = G.mode ===
   decorateEnd = function (r) {
     _de(r); let e = $('eStarRule'); if (!e) { e = document.createElement('div'); e.id = 'eStarRule'; $('eStars').after(e); }
     let t = ''; const S = n => ic('starF').repeat(n), pc = v => Math.round(v * 100) + ' %';
-    if (r.stars) {
-      if (r.master && r.camp) t = `${T('Score')} <b>${pc(r.master.pct)}</b> · ${S(2)} 85 % · ${S(3)} 98 %`;
-    }
-    if (r.master && !r.master.quiz && r.master.opt) { /* le pourcentage seul ne dit rien : on montre l'armée obtenue et celle du meilleur chemin */
+    if (r.master && r.camp) { const th = r.master.th || [0, .85, .98]; t = `${T('Score')} <b>${pc(r.master.pct)}</b> · ${T('minimum')} ${pc(th[0])} · ${S(2)} ${pc(th[1])} · ${S(3)} ${pc(th[2])}`; }
+    if (r.master && !r.master.quiz && r.master.opt) /* le pourcentage seul ne dit rien : on montre l'armée obtenue et celle du meilleur chemin */
       t = `${T('Ton armée')} <b>${fmtN(G.N)}</b> · ${T('meilleur chemin')} <b>${fmtN(Math.round(r.master.opt))}</b>` + (t ? '<br>' + t : '');
-    }
     if (r.stars && !(r.master && r.camp)) {
       if (G.run === 'army') t = `${T('Survivants')} <b>${pc(G.battleKeep || 0)}</b> · ${S(2)} 20 % · ${S(3)} 50 %`;
       else if (G.run === 'level' && G.ch && G.ch.n) t = `${T('Bonnes portes')} <b>${G.ch.ok}/${G.ch.n}</b> · ${S(2)} 75 % · ${S(3)} ${T('toutes')}`;

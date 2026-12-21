@@ -93,7 +93,7 @@ const Master = {
     for (const o of this.objs) {
       if (o.done) continue;
       const vis = !this.mechs.fog || o.d - G.d < ROWGAP * 3 + 2;
-      o.labs.forEach((lb, l) => { if (vis) lb.place(o.row.t === 'wall' ? 0 : LANES[l], 3.7, o.d, o.row.t === 'quiz' ? .8 : 1); else lb.hide(); });
+      { const far = clamp((o.d - G.d - 22) / 40, 0, 1), k = 1 - .2 * far; o.labs.forEach((lb, l) => { if (vis) lb.place(o.row.t === 'wall' ? 0 : LANES[l], 3.7, o.d, (o.row.t === 'quiz' ? .8 : 1) * k); else lb.hide(); }); } /* rangées lointaines un peu plus petites : moins de chevauchement */
       if (o.g) o.g.visible = vis;
       // rangée en cours : voies inaccessibles éteintes ; rangée d'après : aperçu des voies atteignables depuis la voie visée
       o.gates.forEach((gt, l) => { gt.g.visible = vis; const ok = o.i === this.ri ? reach.includes(l) : o.i === this.nextI ? this.reach(this.aim).includes(l) : true; gt.m.opacity = ok ? gt.m.userData.op : (o.i === this.ri ? .06 : .16); o.labs[l].el.style.opacity = ok ? 1 : (o.i === this.ri ? .2 : .35); });
@@ -144,8 +144,10 @@ const Master = {
     if (this.ghost) { scene.remove(this.ghost); this.ghost = null; }
     const coins = this.opt.labo ? 0 : Math.round(20 + 60 * pct * pct + 5 * this.maxStreak); SAVE.coins += coins; Store.save(SAVE);
     AN.ev('master_end', { L: this.opt.L, pct: Math.round(pct * 100), labo: !!this.opt.labo });
-    if (this.opt.camp) G.stars = campWin(this.opt.camp, campStars('pct', pct));
-    G.result = { win: this.opt.camp ? true : grade !== 'C', coins, stars: this.opt.camp ? G.stars : 0, camp: this.opt.camp, master: { pct, grade, opt, greedy: this.opt.greedyN, rec, quiz: pure ? [this.qRight, this.qTot] : null } };
+    /* campagne : il faut un minimum pour passer. 2 étoiles tolèrent un ×2 raté (50 %), sauf sur les derniers niveaux de maîtrise */
+    const late = (this.opt.L || 1) >= 7, th = pure ? [.34, .85, .98] : late ? [.25, .85, .98] : [.12, .5, .98], pass = pct >= th[0];
+    if (this.opt.camp && pass) G.stars = campWin(this.opt.camp, pct >= th[2] ? 3 : pct >= th[1] ? 2 : 1);
+    G.result = { win: this.opt.camp ? pass : grade !== 'C', coins, stars: this.opt.camp && pass ? G.stars : 0, camp: this.opt.camp, master: { th, pct, grade, opt, greedy: this.opt.greedyN, rec, quiz: pure ? [this.qRight, this.qTot] : null } };
     if (!G.sim) { $('quiz').classList.add('hide'); setTimeout(showEnd, 300); }
   },
 };

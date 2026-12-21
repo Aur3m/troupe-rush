@@ -94,6 +94,7 @@ function drawMine() {
     else if ((fight && !bt && u.tz > G.R * .2 && c !== 'ar') || (bt && bt.melee && u.front)) { const p = attackPose(c, bt ? t : t * .7, u.ph); arm = p[0]; lunge = bt ? p[1] : 0; walk = bt ? .15 : 0; } // en course : on reste en place et on frappe
     else if (c === 'ar' && (fight || (bt && bt.melee) || shot)) arm = attackPose('ar', t, u.ph)[0] + (shot ? .2 : 0);
     let tint = null; if (rage || u.k > 0) { const k = UCOL[u.k]; tint = _tc.setRGB(k[0] * (rage ? 1.5 : 1), k[1] * (rage ? .7 : 1), k[2] * (rage ? .7 : 1)).clone(); }
+    if (c === 'ar' && !cheer) { const ft = t - (u.fireT || -9); if (ft >= 0 && ft < .32) { const q = 1 - ft / .32; arm = attackPose('ar', t, u.ph)[0] + .55 * q; lunge = -.1 * q; y += .05 * q; } } /* l'archer qui vient de tirer : bras levé puis recul */
     troop(c, u.wx, y, -u.wd, 0, s, arm, walk, lunge, 0, team, tint);
   }
 }
