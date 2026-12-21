@@ -181,8 +181,8 @@ function makeGen(o) {
         else for (let g = 0; g < nG && st.d < dEnd; g++) { gate(); extras(); st.d += rr(17, 22); }
         if (st.d >= dEnd) break;
         if (perkFr && perkFr.length && st.d / len >= perkFr[0] && U('perk')) { perkFr.shift(); push({ t: 'perk', d: st.d }); st.d += 16; }
-        if (U('mini') && ((o.endless && st.d > st.nextMini) || (!o.endless && !st.miniDone && st.d / len > .55))) {
-          st.miniDone = true; st.nextMini += 300; push({ t: 'wave', d: st.d + 8, hp: enemyHp(), enemies: [{ type: 'mini', x: 0, dOff: 0 }] });
+        if ((o.endless && st.d > st.nextMini) || (!o.endless && U('mini') && !st.miniDone && st.d / len > .55)) { /* course infinie : un champion tous les 350 m à partir de 450 m, quel que soit le niveau du joueur */
+          st.miniDone = true; st.nextMini += 350; push({ t: 'wave', d: st.d + 8, hp: enemyHp(), enemies: [{ type: o.endless ? 'champ' : 'mini', x: 0, dOff: 0 }] });
           st.Nb -= Math.round(.1 * st.Nb); st.Nw -= Math.round(.3 * st.Nw); st.d += 28; continue;
         }
         const opts = (o.endless ? ['group', 'group', 'wave'] : ['group', 'wave']).concat(U('crate') ? ['crate'] : [], ['saw', 'bar', 'wall', 'pit', 'roller', 'hammer', 'bridge', 'conv', 'slider'].some(U) ? ['obst', 'obst'] : [], U('rival') && !st.rivalDone && (o.endless || st.d / len > .3) ? ['rival', 'rival'] : []).filter(x => x !== st.last);

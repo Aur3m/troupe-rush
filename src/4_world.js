@@ -162,11 +162,14 @@ const ETYPES = {
   flyer:   { hp: .8,  spd: 4,   sc: 1,   bite: 1, steer: 1.2, fly: true },
   flag:    { hp: 2.5, spd: 1.3, sc: 1.1, bite: 2, steer: .2, col: [1.2, 1.2, 1.2], aura: 4.5 },
   mini:    { hp: 25,  spd: 1.2, sc: 2.7, bite: 12, steer: .4, col: [.6, .7, .6], label: true },
+  /* champion (course infinie) : recule devant l'armée en lançant des boules de feu, puis charge s'il n'est pas tombé à temps */
+  champ:   { hp: 45,  spd: 2,   sc: 3.2, bite: 18, steer: .9, col: [.62, .5, .85], label: true, stopAt: 13, champ: true },
 };
 function makeWave(it) {
   for (const e of it.enemies) {
     const T = ETYPES[e.type], hp = it.hp * T.hp;
     const en = { x: e.x, d: it.d + e.dOff, hp, max: hp, type: e.type, T, moving: false, alive: true, flash: 0, ph: Math.random() * 6, shieldHp: T.shield ? hp * T.shield : 0, fireT: 1 + Math.random(), lab: T.label ? new Label('small', '') : null };
+    if (T.champ && !G.sim) en.ring = addMesh(geo('champRing', () => new THREE.RingGeometry(1.5, 1.8, 28).rotateX(-Math.PI / 2)), mat(0xb040ff, { basic: 1, transparent: true, opacity: .7 }), e.x, .04, en.d);
     if (T.aura) { en.ring = addMesh(geo('aura', () => new THREE.RingGeometry(4.2, 4.5, 32).rotateX(-Math.PI / 2)), mat(0xff3b3b, { basic: 1, transparent: true, opacity: .45 }), e.x, .04, en.d); }
     G.enemies.push(en);
   }

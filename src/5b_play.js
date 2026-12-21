@@ -4,13 +4,20 @@ function updateEnemies(dt) {
   for (const e of G.enemies) {
     if (!e.alive) continue;
     e.aura = e.type !== 'flag' && flags.some(f => (f.x - e.x) ** 2 + (f.d - e.d) ** 2 < 20);
-    if (!e.moving && e.d - G.d < 30) e.moving = true;
+    if (!e.moving && e.d - G.d < 30) { e.moving = true; if (e.T.champ) { e.holdT = 11; e.fireT = 1.4; e.pd = G.d; if (!G.sim) { SFX.horn(); G.shake = Math.max(G.shake, .25); floatText(T('Champion !'), e.x, 5, e.d - 6, 'bad'); } } }
+    const chg = e.T.champ && e.holdT <= 0;
     const sp = e.T.spd * (e.aura ? 1.3 : 1) * dt;
     if (e.moving) {
-      if (e.T.stopAt && e.d - G.d <= e.T.stopAt) {
-        e.d = Math.max(e.d - sp, G.d + e.T.stopAt - (G.clash || G.bossHold ? 0 : 0));
-        e.fireT -= dt; if (e.fireT <= 0) { e.fireT = 2.2; enemyShot(e.x, e.d - .5); }
-      } else e.d -= sp;
+      const keep = e.T.stopAt ? e.T.stopAt + (e.T.champ ? G.R * .8 : 0) : 0; /* le champion se tient devant le premier rang, quelle que soit la taille de l'armée */
+      if (keep && e.d - G.d <= keep && !chg) {
+        e.d = Math.max(e.d - sp, G.d + keep);
+        e.fireT -= dt;
+        if (e.T.champ) { /* boule de feu annoncée par un cercle au sol, là où l'armée sera dans 1,2 s : on l'esquive sur le côté */
+          const v = clamp((G.d - e.pd) / Math.max(dt, 1e-3), 0, 14); e.pd = G.d; e.holdT -= dt;
+          if (e.fireT <= 0) { e.fireT = 1.9; const T0 = 1.2, tx = clamp(G.x, -HW + 1, HW - 1), td = G.d + v * T0; G.bossFx.push({ t: 'orb', tx, td, sx: e.x, sy: 3.4, sd: e.d, T: T0, T0, ring: G.sim ? null : fxMesh(geo('oring', () => new THREE.RingGeometry(1.1, 1.45, 24).rotateX(-Math.PI / 2)), 0xff3020, .75, tx, .06, td), m: G.sim ? null : addMesh(geo('orb', () => new THREE.SphereGeometry(.45, 10, 8)), mat(0xff7a1a, { basic: 1 }), e.x, 3.4, e.d) }); SFX.warn(); }
+          if (e.holdT <= 0 && !G.sim) { floatText(T('Charge !'), e.x, 5, e.d, 'bad'); SFX.warn(); }
+        } else if (e.fireT <= 0) { e.fireT = 2.2; enemyShot(e.x, e.d - .5); }
+      } else e.d -= sp * (chg ? 4 : 1);
       e.x = clamp(e.x + clamp(G.x - e.x, -1, 1) * e.T.steer * dt, -HW + .4, HW - .4);
     }
     if (e.ring) e.ring.position.set(e.x, .04, -e.d);

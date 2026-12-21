@@ -102,10 +102,11 @@ function damageEnemy(e, dmg, pierceShield) {
   if (e.shieldHp > 0 && !pierceShield) { e.shieldHp -= dmg; e.flash = .06; if (e.shieldHp <= 0) { burst(e.x, .8, e.d - .3, 0x8aa0b8, 10, 4); SFX.hit(); } return; }
   e.hp -= dmg; e.flash = .09;
   if (e.hp <= 0) {
-    e.alive = false; onKill(e.type === 'mini' ? 15 : 1); burst(e.x, e.T.fly ? 2.4 : .7, e.d, e.type === 'runner' ? 0xff9a30 : e.T.fly ? 0x8a3ad8 : 0xe3262f, e.T.sc > 1.5 ? 18 : 6, 4, e.T.sc > 1.5 ? 1.6 : 1); SFX.die();
+    e.alive = false; onKill(e.type === 'mini' || e.T.champ ? 15 : 1); burst(e.x, e.T.fly ? 2.4 : .7, e.d, e.type === 'runner' ? 0xff9a30 : e.T.fly ? 0x8a3ad8 : 0xe3262f, e.T.sc > 1.5 ? 18 : 6, 4, e.T.sc > 1.5 ? 1.6 : 1); SFX.die();
     if (e.lab) { e.lab.remove(); e.lab = null; } if (e.ring) { G.world.remove(e.ring); e.ring = null; }
     if (e.type === 'bomber') explode(e.x, e.d, 2.4, e.max * 3, false, true);
     if (e.type === 'mini') { G.runCoins += 25; floatText('+25', e.x, 3, e.d, 'gold'); }
+    if (e.T.champ) { G.runCoins += 40; floatText('+40', e.x, 3.6, e.d, 'gold'); SFX.boom(false); G.shake = Math.max(G.shake, .3); G.champs = (G.champs || 0) + 1; }
   } else SFX.hit();
 }
 function damageGroup(g, dmg) {
