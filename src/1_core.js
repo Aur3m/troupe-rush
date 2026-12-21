@@ -189,6 +189,19 @@ const SFX = (() => {
   const shot = { pistol: [1100, .06, .10], assault: [1700, .04, .07], shotgun: [600, .14, .18], rocket: [300, .28, .16], minigun: [2000, .03, .05] };
   return {
     init, setMuted(m) { if (master) master.gain.value = m ? 0 : .45; },
+    /* rumeur de public : bruit filtré sur trois bandes de voix, volume qui ondule ; v = 0 coupe */
+    crowd(v) {
+      if (!ok()) return; const t = ctx.currentTime;
+      if (!this._cg) {
+        if (!v) return; const g = this._cg = ctx.createGain(); g.gain.value = 0; g.connect(master);
+        for (const [f, q, k] of [[520, 1.1, 1], [1150, 1.4, .7], [2300, 1.8, .35]]) {
+          const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = .8 + Math.random() * .4; const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q;
+          const gg = ctx.createGain(); gg.gain.value = k; const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .6 + Math.random() * 1.4; lg.gain.value = k * .45; lfo.connect(lg); lg.connect(gg.gain); lfo.start();
+          s.connect(fl); fl.connect(gg); gg.connect(g); s.start();
+        }
+      }
+      if (this._cv !== v) { this._cv = v; this._cg.gain.setTargetAtTime(v, t, v > (this._cl || 0) ? .12 : .5); this._cl = v; }
+    },
     shoot(w) {
       if (!every('shot', w === 'minigun' || w === 'assault' ? 60 : 80)) return;
       if (w === 'laser') { tone(1800, .12, 'sawtooth', .035, 500); return; }

@@ -207,10 +207,32 @@ function arenaGeo() {
   P.push({ g: AT(ABlob(.5, 0), 0, 2.9, -64, 0, 0, 0, 1, 1, .5), c: GOLDM });
   return art(P, { amp: .035, f: 1.8, jit: .08, ao: [.75, 1.05] });
 }
+/* Public : deux rangs de spectateurs de chaque côté du champ de bataille, en deux groupes qui sautent en décalé */
+function publicGeo(par) {
+  const P = [], COL = [0xc8503c, 0x3c78c8, 0xe0b040, 0x5aa050, 0x9a5ab0, 0xe8e2d0, 0x7a5a3c], SK = [0xf2c9a0, 0xd9a878, 0x9a6a48];
+  for (const s of [-1, 1]) for (let r = 0; r < 2; r++) for (let k = 0; k < 50; k++) {
+    if ((k + r + (s > 0)) % 2 !== par) continue; const h = A_hash(k, r, s + 2), x = s * (HW + 1.05 + r * .85 + (h - .5) * .2), y = r * .45, z = -23 - k * .7 - h * .2, sc = .85 + h * .3;
+    P.push({ g: AT(ACut(.36, .55, .26, .7), x, y + .42 * sc, z, 0, 0, 0, sc), c: COL[(k * 3 + r + (s > 0)) % 7], amp: .015 }, { g: AT(ABlob(.14, 0), x, y + .86 * sc, z, 0, k, 0, sc), c: SK[(k + r) % 3], amp: .01 });
+    if (h > .55) P.push({ g: AT(ACut(.07, .34, .07), x + (h > .8 ? .2 : -.2) * sc, y + .92 * sc, z, 0, 0, h > .8 ? -.4 : .4, sc), c: SK[(k + r) % 3], amp: 0 }); /* bras levé */
+  }
+  return art(P, { amp: .01, f: 4, jit: .1, ao: [.8, 1.05] });
+}
+function standsGeo() { const P = []; for (const s of [-1, 1]) { P.push({ g: AT(ABox(.8, .45, 36, .08), s * (HW + 1.9), .22, -40.5), c: STONE }, { g: ASeg([s * (HW + .55), .7, -22.5], [s * (HW + .55), .7, -58.5], .04, .04, 4), c: 0xc9b07a }); for (let k = 0; k < 7; k++) P.push({ g: ASeg([s * (HW + .55), 0, -22.5 - k * 6], [s * (HW + .55), .78, -22.5 - k * 6], .06, .05, 4), c: TIMBD }); } return art(P, { amp: .03, f: 2 }); }
 function makeArena(it) {
   const E = { kind: 'arena', d: it.d, base: it.base, hp: 0, max: 1, steps: [], g: grp(0, it.d - 34), labs: [] }; /* l'arche est franchie 20 m avant le combat : elle ne masque pas les armées */
-  amesh('arena', arenaGeo, 0, 0, 0, E.g); G.end = E;
+  amesh('arena', arenaGeo, 0, 0, 0, E.g); amesh('stands', standsGeo, 0, 0, 0, E.g);
+  E.pub = [0, 1].map(par => amesh('public' + par, () => publicGeo(par), 0, 0, 0, E.g)); G.end = E;
 }
+/* Le public saute et gronde : calme à l'approche, plus fort pendant le combat, ovation au choc et à la fin */
+let _pubV = 0; const _stepFramePub = stepFrame;
+stepFrame = function (dt) {
+  const r = _stepFramePub(dt); if (G.sim) return r; const E = G.end, live = E && E.pub && (G.run === 'duel' || G.run === 'mp') && (G.mode === 'run' || G.mode === 'battle') && E.d - 34 - G.d < 45;
+  let v = 0;
+  if (live) { const bt = G.mode === 'battle'; if (bt && BT && BT.hit && BT.hitT === undefined) BT.hitT = G.time; const ov = bt && BT && (BT.cheer || (BT.hitT !== undefined && G.time - BT.hitT < 1.4));
+    v = ov ? .2 : bt ? .09 : .045; const amp = ov ? .3 : bt ? .14 : .06, sp = ov ? 11 : 7; E.pub.forEach((m, i) => m.position.y = Math.abs(Math.sin(G.time * sp + i * 1.57)) * amp); }
+  if (v !== _pubV) { _pubV = v; if (SFX.crowd) SFX.crowd(v); }
+  return r;
+};
 makeEnd = function (it) {
   if (G.run === 'duel' || G.run === 'mp') return makeArena(it);
   const E = { kind: it.kind, d: it.d, base: it.base, hp: it.hp, max: it.hp, steps: [], g: grp(0, it.d), labs: [] };

@@ -19,6 +19,7 @@
 .fin{display:flex;gap:8px;width:100%;max-width:400px;margin:4px auto}
 .fin .fcol{flex:1;background:rgba(0,0,0,.28);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px}
 .fin .fcol.me{box-shadow:inset 0 0 0 2px #2f6fd6}.fin .fcol.op{box-shadow:inset 0 0 0 2px #c8372f}
+.fin .fh{font-size:10px;opacity:.6;font-weight:700;margin-top:-3px}.fin .adv{font-size:11px;white-space:nowrap}
 .fin .fcol>b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fin .frow{display:flex;align-items:center;gap:5px;font-family:'Lilita One',sans-serif;font-size:17px}
 .fin .frow .cl{width:20px;height:20px}.fin .frow .cl .ic{width:13px;height:13px}
@@ -101,8 +102,8 @@ function battleCause(A, B, L, win) {
 Duel.summary = function () {
   const b = this.bt; if (!b) return '';
   const A = nm(b.A), B = nm(b.B), L = b.S.last, LA = nm(L[0]), LB = nm(L[1]);
-  const adv = (me, op) => { const opN = Math.max(1, armyN(op)); return c => { const t = CL[c].beats; return op[t] / opN >= .2 && me[c] > 0 ? `<span class="adv">›${clsIc(t)}</span>` : ''; }; };
-  const col = (cls, name, S, E, av) => `<div class="fcol ${cls}"><b>${name}</b>` + CLS.filter(c => S[c] > 0).map(c => `<div class="frow">${clsIc(c)}<s>${fmtN(S[c])}</s><span class="ar">›</span>${fmtN(E[c])}${av(c)}</div>`).join('') + '</div>';
+  const adv = (me, op) => { const opN = Math.max(1, armyN(op)); return c => { const t = CL[c].beats; return op[t] / opN >= .2 && me[c] > 0 ? `<span class="adv">${T('bat')} ${clsIc(t)}</span>` : ''; }; };
+  const col = (cls, name, S, E, av) => `<div class="fcol ${cls}"><b>${name}</b><small class="fh">${T('départ › reste')}</small>` + CLS.filter(c => S[c] > 0).map(c => `<div class="frow">${clsIc(c)}<s>${fmtN(S[c])}</s><span class="ar">›</span>${fmtN(E[c])}${av(c)}</div>`).join('') + '</div>';
   return `<div class="fin">${col('me', T('Toi'), A, LA, adv(A, B))}${col('op', escH(b.opp.name), B, LB, adv(B, A))}</div><p class="cause">${battleCause(A, B, L, b.S.win)}</p>` + (b.miss ? `<b>${missTxt(b.miss)}</b>` : '');
 };
 

@@ -461,6 +461,19 @@ const SFX = (() => {
   const shot = { pistol: [1100, .06, .10], assault: [1700, .04, .07], shotgun: [600, .14, .18], rocket: [300, .28, .16], minigun: [2000, .03, .05] };
   return {
     init, setMuted(m) { if (master) master.gain.value = m ? 0 : .45; },
+    /* rumeur de public : bruit filtré sur trois bandes de voix, volume qui ondule ; v = 0 coupe */
+    crowd(v) {
+      if (!ok()) return; const t = ctx.currentTime;
+      if (!this._cg) {
+        if (!v) return; const g = this._cg = ctx.createGain(); g.gain.value = 0; g.connect(master);
+        for (const [f, q, k] of [[520, 1.1, 1], [1150, 1.4, .7], [2300, 1.8, .35]]) {
+          const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = .8 + Math.random() * .4; const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q;
+          const gg = ctx.createGain(); gg.gain.value = k; const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .6 + Math.random() * 1.4; lg.gain.value = k * .45; lfo.connect(lg); lg.connect(gg.gain); lfo.start();
+          s.connect(fl); fl.connect(gg); gg.connect(g); s.start();
+        }
+      }
+      if (this._cv !== v) { this._cv = v; this._cg.gain.setTargetAtTime(v, t, v > (this._cl || 0) ? .12 : .5); this._cl = v; }
+    },
     shoot(w) {
       if (!every('shot', w === 'minigun' || w === 'assault' ? 60 : 80)) return;
       if (w === 'laser') { tone(1800, .12, 'sawtooth', .035, 500); return; }
@@ -3780,7 +3793,7 @@ const EN = {
   'Automatique': 'Automatic', 'Haute': 'High', 'Moyenne': 'Medium', 'Économie': 'Battery saver', 'Efface toute la progression': 'Erases all progress', 'Effacer toute ta progression ?': 'Erase all your progress?',
   'Aucune donnée personnelle collectée': 'No personal data collected', 'Un e-mail avec la version du jeu': 'An e-mail with the game version', 'version': 'version', 'Version': 'Version', 'Niveau': 'Level',
   'Quitter le jeu ?': 'Quit the game?', 'Un problème est survenu, retour à l’accueil': 'Something went wrong, back to home', 'Nouveautés': 'What\'s new',
-  'Soldats animés : épées en mêlée, coups de bouclier, archers en retrait': 'Animated soldiers: swords in melee, shield bashes, archers at the back', 'Combat final en lignes, avec charge et volées': 'Final battle in lines, with charges and volleys', 'Boss animés': 'Animated bosses', 'Cinq régions et leurs décors': 'Five regions with their own scenery', 'Objets en battle royale : fumée, tornade, confusion': 'Battle royale items: smoke, tornado, confusion', 'Choisis ta porte': 'Pick your gate', 'Glisse le doigt vers la porte qui grossit ton armée.': 'Slide your finger to the gate that grows your army.', 'Trois classes': 'Three classes', 'Les épées battent les archers, les archers battent les boucliers, les boucliers battent les épées.': 'Swords beat archers, archers beat shields, shields beat swords.', 'Conversion': 'Conversion', 'Cette porte change des épées en une autre classe. Passe-la avant un ×2 : les convertis doublent aussi.': 'This gate turns swords into another class. Take it before a ×2: the converted troops double too.', 'Combat final': 'Final battle', 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.': 'The colours show the classes in each army. Take the class that beats the other side.', 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.': 'Your rival runs the same course on the next track. You fight at the finish.', 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.': 'Four armies. The smallest are knocked out along the way, the last two fight it out.', 'Objets': 'Items', 'Passe dans un coffre ?, puis touche le bouton pour lancer l’objet sur un rival.': 'Go through a ? chest, then tap the button to throw the item at a rival.', 'Comment jouer': 'How to play', 'Précédent': 'Back', 'Suivant': 'Next', 'Revoir en jouant': 'Replay while playing', 'Les explications reviennent pendant tes parties': 'The tips will come back during your games', 'Chacun son rôle': 'Everyone has a job', 'Les archers tirent de loin. Les épées frappent au contact. Les boucliers réduisent les pertes.': 'Archers shoot from afar. Swords strike up close. Shields cut your losses.', 'Renforts': 'Reinforcements', 'Tes archers tirent avant qu’ils arrivent': 'Your archers shoot before they reach you', 'Portée': 'Range', 'Projectile': 'Projectile', 'Dégâts': 'Damage', 'Classement général': 'Global leaderboard', 'Les meilleurs joueurs de chaque saison': 'The best players of each season', 'Chaque classe a son rôle : les archers tirent, les épées frappent au contact, les boucliers protègent': 'Each class has a job: archers shoot, swords strike up close, shields protect', 'Ton armée double pour de vrai, et les pièges font mal': 'Your army really doubles, and traps hurt', 'Des barils qui explosent et livrent leur bonus': 'Barrels that explode and deliver their bonus', 'Jusqu’à 300 soldats à l’écran': 'Up to 300 soldiers on screen', 'Un didacticiel et « Comment jouer »': 'A tutorial and “How to play”', 'Passer': 'Skip', 'Tous les modèles refaits : boss, ennemis, soldats, pièges, portes, château': 'All models redone: bosses, enemies, soldiers, traps, gates, castle', 'Une formation par classe : boucliers devant, épées au milieu, archers derrière': 'One formation per class: shields in front, swords in the middle, archers behind', 'Combat final refait, avec bandeau VS et bouton Passer': 'Reworked final battle, with a VS banner and a Skip button', 'Fin de combat détaillée : qui avait quoi, et pourquoi': 'Detailed battle results: who had what, and why', 'Portes dorées ×2, rares et gardées': 'Golden ×2 gates, rare and guarded', 'Course infinie plus progressive': 'A smoother endless run', 'Nouvel univers médiéval': 'New medieval world', 'Épées, archers et boucliers': 'Swords, archers and shields', 'Campagne notée en étoiles': 'Campaign rated with stars', 'Combos et « sans faute »': 'Combos and flawless runs', 'Combats finaux en Duel et Battle royale': 'Final battles in Duel and Battle royale',
+  'Soldats animés : épées en mêlée, coups de bouclier, archers en retrait': 'Animated soldiers: swords in melee, shield bashes, archers at the back', 'Combat final en lignes, avec charge et volées': 'Final battle in lines, with charges and volleys', 'Boss animés': 'Animated bosses', 'Cinq régions et leurs décors': 'Five regions with their own scenery', 'Objets en battle royale : fumée, tornade, confusion': 'Battle royale items: smoke, tornado, confusion', 'Choisis ta porte': 'Pick your gate', 'Glisse le doigt vers la porte qui grossit ton armée.': 'Slide your finger to the gate that grows your army.', 'Trois classes': 'Three classes', 'Les épées battent les archers, les archers battent les boucliers, les boucliers battent les épées.': 'Swords beat archers, archers beat shields, shields beat swords.', 'Conversion': 'Conversion', 'Cette porte change des épées en une autre classe. Passe-la avant un ×2 : les convertis doublent aussi.': 'This gate turns swords into another class. Take it before a ×2: the converted troops double too.', 'Combat final': 'Final battle', 'Les couleurs montrent les classes de chaque armée. Prends la classe qui bat celle d’en face.': 'The colours show the classes in each army. Take the class that beats the other side.', 'Ton rival fait le même parcours sur la piste d’à côté. Vous vous battez à l’arrivée.': 'Your rival runs the same course on the next track. You fight at the finish.', 'Quatre armées. Les plus petites sont éliminées en route, les deux dernières s’affrontent.': 'Four armies. The smallest are knocked out along the way, the last two fight it out.', 'Objets': 'Items', 'Passe dans un coffre ?, puis touche le bouton pour lancer l’objet sur un rival.': 'Go through a ? chest, then tap the button to throw the item at a rival.', 'Comment jouer': 'How to play', 'Précédent': 'Back', 'Suivant': 'Next', 'Revoir en jouant': 'Replay while playing', 'Les explications reviennent pendant tes parties': 'The tips will come back during your games', 'Chacun son rôle': 'Everyone has a job', 'Les archers tirent de loin. Les épées frappent au contact. Les boucliers réduisent les pertes.': 'Archers shoot from afar. Swords strike up close. Shields cut your losses.', 'Renforts': 'Reinforcements', 'Tes archers tirent avant qu’ils arrivent': 'Your archers shoot before they reach you', 'Portée': 'Range', 'Projectile': 'Projectile', 'Dégâts': 'Damage', 'Classement général': 'Global leaderboard', 'Les meilleurs joueurs de chaque saison': 'The best players of each season', 'Chaque classe a son rôle : les archers tirent, les épées frappent au contact, les boucliers protègent': 'Each class has a job: archers shoot, swords strike up close, shields protect', 'Ton armée double pour de vrai, et les pièges font mal': 'Your army really doubles, and traps hurt', 'Des barils qui explosent et livrent leur bonus': 'Barrels that explode and deliver their bonus', 'Jusqu’à 300 soldats à l’écran': 'Up to 300 soldiers on screen', 'Un didacticiel et « Comment jouer »': 'A tutorial and “How to play”', 'Passer': 'Skip', 'bat': 'beats', 'départ › reste': 'start › left', 'Tous les modèles refaits : boss, ennemis, soldats, pièges, portes, château': 'All models redone: bosses, enemies, soldiers, traps, gates, castle', 'Une formation par classe : boucliers devant, épées au milieu, archers derrière': 'One formation per class: shields in front, swords in the middle, archers behind', 'Combat final refait, avec bandeau VS et bouton Passer': 'Reworked final battle, with a VS banner and a Skip button', 'Fin de combat détaillée : qui avait quoi, et pourquoi': 'Detailed battle results: who had what, and why', 'Portes dorées ×2, rares et gardées': 'Golden ×2 gates, rare and guarded', 'Course infinie plus progressive': 'A smoother endless run', 'Nouvel univers médiéval': 'New medieval world', 'Épées, archers et boucliers': 'Swords, archers and shields', 'Campagne notée en étoiles': 'Campaign rated with stars', 'Combos et « sans faute »': 'Combos and flawless runs', 'Combats finaux en Duel et Battle royale': 'Final battles in Duel and Battle royale',
   'Culture générale': 'Quiz', 'Questions': 'Questions', 'Mixte': 'Mixed', 'Catégories': 'Categories', 'Ouvrir': 'Open', 'Puzzle du jour': 'Daily puzzle', 'Le même pour tout le monde aujourd’hui': 'The same for everyone today',
   'Missions du jour et récompenses': 'Daily missions and rewards', 'Ouvre tes coffres avec des clés': 'Open your chests with keys', 'Couleurs et casques de ton armée': 'Your army\'s colors and helmets', 'Route de la saison': 'Season road', 'Recrues produites hors ligne': 'Recruits produced offline',
   'Améliorations': 'Upgrades', 'Armurerie': 'Armory', 'Premium': 'Premium', 'Puissance': 'Power', 'Cadence': 'Fire rate', 'Défense': 'Defense', 'Recrues': 'Recruits', 'Butin': 'Loot',
@@ -4913,6 +4926,7 @@ updateRun = function (dt) {
 .fin{display:flex;gap:8px;width:100%;max-width:400px;margin:4px auto}
 .fin .fcol{flex:1;background:rgba(0,0,0,.28);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px}
 .fin .fcol.me{box-shadow:inset 0 0 0 2px #2f6fd6}.fin .fcol.op{box-shadow:inset 0 0 0 2px #c8372f}
+.fin .fh{font-size:10px;opacity:.6;font-weight:700;margin-top:-3px}.fin .adv{font-size:11px;white-space:nowrap}
 .fin .fcol>b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fin .frow{display:flex;align-items:center;gap:5px;font-family:'Lilita One',sans-serif;font-size:17px}
 .fin .frow .cl{width:20px;height:20px}.fin .frow .cl .ic{width:13px;height:13px}
@@ -4995,8 +5009,8 @@ function battleCause(A, B, L, win) {
 Duel.summary = function () {
   const b = this.bt; if (!b) return '';
   const A = nm(b.A), B = nm(b.B), L = b.S.last, LA = nm(L[0]), LB = nm(L[1]);
-  const adv = (me, op) => { const opN = Math.max(1, armyN(op)); return c => { const t = CL[c].beats; return op[t] / opN >= .2 && me[c] > 0 ? `<span class="adv">›${clsIc(t)}</span>` : ''; }; };
-  const col = (cls, name, S, E, av) => `<div class="fcol ${cls}"><b>${name}</b>` + CLS.filter(c => S[c] > 0).map(c => `<div class="frow">${clsIc(c)}<s>${fmtN(S[c])}</s><span class="ar">›</span>${fmtN(E[c])}${av(c)}</div>`).join('') + '</div>';
+  const adv = (me, op) => { const opN = Math.max(1, armyN(op)); return c => { const t = CL[c].beats; return op[t] / opN >= .2 && me[c] > 0 ? `<span class="adv">${T('bat')} ${clsIc(t)}</span>` : ''; }; };
+  const col = (cls, name, S, E, av) => `<div class="fcol ${cls}"><b>${name}</b><small class="fh">${T('départ › reste')}</small>` + CLS.filter(c => S[c] > 0).map(c => `<div class="frow">${clsIc(c)}<s>${fmtN(S[c])}</s><span class="ar">›</span>${fmtN(E[c])}${av(c)}</div>`).join('') + '</div>';
   return `<div class="fin">${col('me', T('Toi'), A, LA, adv(A, B))}${col('op', escH(b.opp.name), B, LB, adv(B, A))}</div><p class="cause">${battleCause(A, B, L, b.S.win)}</p>` + (b.miss ? `<b>${missTxt(b.miss)}</b>` : '');
 };
 
@@ -5212,10 +5226,32 @@ function arenaGeo() {
   P.push({ g: AT(ABlob(.5, 0), 0, 2.9, -64, 0, 0, 0, 1, 1, .5), c: GOLDM });
   return art(P, { amp: .035, f: 1.8, jit: .08, ao: [.75, 1.05] });
 }
+/* Public : deux rangs de spectateurs de chaque côté du champ de bataille, en deux groupes qui sautent en décalé */
+function publicGeo(par) {
+  const P = [], COL = [0xc8503c, 0x3c78c8, 0xe0b040, 0x5aa050, 0x9a5ab0, 0xe8e2d0, 0x7a5a3c], SK = [0xf2c9a0, 0xd9a878, 0x9a6a48];
+  for (const s of [-1, 1]) for (let r = 0; r < 2; r++) for (let k = 0; k < 50; k++) {
+    if ((k + r + (s > 0)) % 2 !== par) continue; const h = A_hash(k, r, s + 2), x = s * (HW + 1.05 + r * .85 + (h - .5) * .2), y = r * .45, z = -23 - k * .7 - h * .2, sc = .85 + h * .3;
+    P.push({ g: AT(ACut(.36, .55, .26, .7), x, y + .42 * sc, z, 0, 0, 0, sc), c: COL[(k * 3 + r + (s > 0)) % 7], amp: .015 }, { g: AT(ABlob(.14, 0), x, y + .86 * sc, z, 0, k, 0, sc), c: SK[(k + r) % 3], amp: .01 });
+    if (h > .55) P.push({ g: AT(ACut(.07, .34, .07), x + (h > .8 ? .2 : -.2) * sc, y + .92 * sc, z, 0, 0, h > .8 ? -.4 : .4, sc), c: SK[(k + r) % 3], amp: 0 }); /* bras levé */
+  }
+  return art(P, { amp: .01, f: 4, jit: .1, ao: [.8, 1.05] });
+}
+function standsGeo() { const P = []; for (const s of [-1, 1]) { P.push({ g: AT(ABox(.8, .45, 36, .08), s * (HW + 1.9), .22, -40.5), c: STONE }, { g: ASeg([s * (HW + .55), .7, -22.5], [s * (HW + .55), .7, -58.5], .04, .04, 4), c: 0xc9b07a }); for (let k = 0; k < 7; k++) P.push({ g: ASeg([s * (HW + .55), 0, -22.5 - k * 6], [s * (HW + .55), .78, -22.5 - k * 6], .06, .05, 4), c: TIMBD }); } return art(P, { amp: .03, f: 2 }); }
 function makeArena(it) {
   const E = { kind: 'arena', d: it.d, base: it.base, hp: 0, max: 1, steps: [], g: grp(0, it.d - 34), labs: [] }; /* l'arche est franchie 20 m avant le combat : elle ne masque pas les armées */
-  amesh('arena', arenaGeo, 0, 0, 0, E.g); G.end = E;
+  amesh('arena', arenaGeo, 0, 0, 0, E.g); amesh('stands', standsGeo, 0, 0, 0, E.g);
+  E.pub = [0, 1].map(par => amesh('public' + par, () => publicGeo(par), 0, 0, 0, E.g)); G.end = E;
 }
+/* Le public saute et gronde : calme à l'approche, plus fort pendant le combat, ovation au choc et à la fin */
+let _pubV = 0; const _stepFramePub = stepFrame;
+stepFrame = function (dt) {
+  const r = _stepFramePub(dt); if (G.sim) return r; const E = G.end, live = E && E.pub && (G.run === 'duel' || G.run === 'mp') && (G.mode === 'run' || G.mode === 'battle') && E.d - 34 - G.d < 45;
+  let v = 0;
+  if (live) { const bt = G.mode === 'battle'; if (bt && BT && BT.hit && BT.hitT === undefined) BT.hitT = G.time; const ov = bt && BT && (BT.cheer || (BT.hitT !== undefined && G.time - BT.hitT < 1.4));
+    v = ov ? .2 : bt ? .09 : .045; const amp = ov ? .3 : bt ? .14 : .06, sp = ov ? 11 : 7; E.pub.forEach((m, i) => m.position.y = Math.abs(Math.sin(G.time * sp + i * 1.57)) * amp); }
+  if (v !== _pubV) { _pubV = v; if (SFX.crowd) SFX.crowd(v); }
+  return r;
+};
 makeEnd = function (it) {
   if (G.run === 'duel' || G.run === 'mp') return makeArena(it);
   const E = { kind: it.kind, d: it.d, base: it.base, hp: it.hp, max: it.hp, steps: [], g: grp(0, it.d), labs: [] };
