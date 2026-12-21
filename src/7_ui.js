@@ -71,7 +71,7 @@ function updateLabels() {
     if (E.steps) for (const s of E.steps) { if (G.mode === 'bonus' || G.mode === 'end' || E.d - G.d < 30) { if (E.kind === 'tower') s.lab.place(3.4, s.h, E.d + 2, .9); else s.lab.place(0, s.h + .3, s.d + .2, 1); } else s.lab.hide(); }
     if (E.lab) { if (E.d - G.d < 60 && E.hp > 0) E.lab.place(0, 7.2, E.castleD, 1.2); else E.lab.hide(); }
   }
-  if (G.cnt) { if (G.N > 0 && G.mode !== 'battle') G.cnt.place(G.x, G.y + 1.3 + G.Rs * .1, G.d + .2, 1.05); else G.cnt.hide(); }
+  if (G.cnt) { if (G.N > 0 && G.mode !== 'battle') G.cnt.place(G.x, G.y + 2.1, G.d + (G.front && G.front[0] ? G.front[0].tz : G.Rs) + 1.1, .9); /* au-dessus et devant le premier rang : l'armée reste entièrement visible */ else G.cnt.hide(); }
 }
 const hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }

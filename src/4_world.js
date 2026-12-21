@@ -69,7 +69,7 @@ function spawnItem(it) {
     case 'barrel': return makeBarrel(it);
     case 'power': return makePower(it);
     case 'coins': return makeCoins(it);
-    case 'group': return G.groups.push({ d: it.d, x: it.x, count: it.count, unitHp: it.unitHp, acc: 0, final: it.final, rivalOf: it.rivalOf, alive: true, r: 1, cls: it.cls, lab: new Label('pill red' + (it.cls ? ' cls cl-' + it.cls : ''), it.cls ? clsIc(it.cls) + ' ' + it.count : it.count) });
+    case 'group': return G.groups.push({ d: it.d, x: it.x, count: it.count, unitHp: it.unitHp, acc: 0, final: it.final, rivalOf: it.rivalOf, alive: true, r: 1, cls: it.cls, lab: new Label('pill red' + (it.cls ? ' cls' : ''), it.cls ? clsIc(it.cls) + ' ' + it.count : it.count) });
     case 'wave': return makeWave(it);
     case 'perk': return makePerk(it);
     case 'boss': return makeBoss(it);
