@@ -9,10 +9,10 @@ function gateFrameGeo(w, tone) {
   const P = [], st = tone === 'charge' ? 0xe8953a : tone === 'gold' ? 0xe9c860 : 0xe9e4d6, stD = tone === 'charge' ? 0xb86a22 : tone === 'gold' ? 0xb8922e : 0xbfb8a6, wd = tone === 'gold' ? 0xd8a838 : 0xf3eee2;
   for (const s of [-1, 1]) {
     const x = s * (w / 2 - .1);
-    P.push({ g: AT(ALathe([[.25, 0], [.27, .14], [.18, .24], [.15, 2.62], [.21, 2.72], [.21, 2.84], [0, 2.86]], 7), x, 0, 0, 0, s * .4), c: st }, { g: AT(ACut(.5, .2, .5), x, .1, 0, 0, .3), c: stD },
-      { g: AT(ACut(.14, .5, .05, .2), x, 2.32, .17), c: tone === 'charge' ? 0xfff0d0 : tone === 'gold' ? 0xfff3c0 : REDW });
+    P.push({ g: AT(ALathe([[.15, 0], [.16, .1], [.1, .18], [.085, 2.68], [.13, 2.76], [.13, 2.84], [0, 2.86]], 6), x, 0, 0, 0, s * .4), c: st }, { g: AT(ACut(.3, .12, .3), x, .06, 0, 0, .3), c: stD },
+      { g: AT(ACut(.09, .36, .04, .2), x, 2.4, .11), c: tone === 'charge' ? 0xfff0d0 : tone === 'gold' ? 0xfff3c0 : REDW });
   }
-  P.push({ g: AT(ACut(w + .34, .26, .32), 0, 2.95, 0, 0, 0, .012), c: wd }, { g: AT(ACut(w * .42, .12, .36), 0, 3.12, 0), c: stD }, { g: AT(ABlob(.2, 0), 0, 2.95, .18, 0, 0, 0, 1, 1, .5), c: tone ? 0xfff3c0 : GOLDM });
+  P.push({ g: AT(ACut(w + .2, .13, .2), 0, 2.9, 0, 0, 0, .012), c: wd }, { g: AT(ABlob(.12, 0), 0, 2.9, .11, 0, 0, 0, 1, 1, .5), c: tone ? 0xfff3c0 : GOLDM });
   return art(P, { amp: .022, f: 2.6, jit: .08, ao: [.8, 1.05] });
 }
 makeGate = function (it) {
