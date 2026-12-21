@@ -103,7 +103,7 @@ function updateObstacles(dt) {
       case 'bridge':
         if (rel < 8 && rel > -o.len) sqT = Math.min(sqT, fit(3.6));
         for (let k = 0; k < 3; k++) { if (k === o.safe) continue; const t = o.tiles[k];
-          if (rel < 6 && !o.fallen[k]) { o.fallen[k] = true; SFX.warn(); }
+          if (rel - Math.max(0, G.R * .75 - 1.3) < 6 && !o.fallen[k]) { o.fallen[k] = true; SFX.warn(); } /* compté depuis le premier rang : même temps de réaction quelle que soit la taille de l'armée */
           if (o.fallen[k]) { t.position.y = Math.max(-6, t.position.y - dt * 9); } else if (rel < 13) t.position.y = .1 + (Math.random() - .5) * .08; }
         break;
       case 'conv':
@@ -137,6 +137,10 @@ function updateObstacles(dt) {
         if (!G.sim) { floatText('−' + fmtN(k), G.x, 2.6, G.d + 1, 'bad'); flash('#ff3344', .18); }
       }
     }
+  }
+  for (const g of G.gates) { // devant une rangée de portes, l'armée se resserre à la largeur d'une porte : on n'en traverse qu'une
+    if (g.done || g.kind === 'moving') continue; const rel = g.d - G.d;
+    if (rel < 7 && rel > -1.5) { const w = 2 * (g.half || HW) / g.sides.length; sqT = Math.min(sqT, Math.max(.25, (w / 2 - .25) / Math.max(.3, G.R - .25))); }
   }
   G.sq += (sqT - G.sq) * Math.min(1, dt * 8);
 }
@@ -321,7 +325,7 @@ function updateRun(dt) {
     return;
   }
   if (G.mode === 'run') {
-    const spd = CONFIG.speed * ((G.pw.speed || 0) > 0 ? 1.45 : 1) * (G.run === 'endless' ? 1 + Math.min(.8, G.d / 2500) : 1);
+    const spd = CONFIG.speed * ((G.pw.speed || 0) > 0 ? 1.45 : 1) * (G.run === 'endless' ? 1 + Math.min(.4, G.d / 9000) : 1);
     if (!G.clash && !G.bossHold) G.d += spd * comboSpeed() * dt;
     spawnAhead();
     const w = W(); let iv = w.interval;

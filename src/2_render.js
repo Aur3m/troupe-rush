@@ -132,9 +132,10 @@ class Label {
   place(x, y, d, k) {
     if (G.sim) return;
     const dist = d - G.camD, p = project(x, y, d);
-    if (p.z > 1 || dist > 80 || dist < 1 || (/crate|gate/.test(this.el.className) && (d < G.d - 1 || G.mode === 'battle'))) { this.hide(); return; } // pas d'étiquette pour un objet déjà dépassé
+    const isGate = this.el.className.indexOf('gate') >= 0; /* les valeurs des portes se lisent dès que la porte apparaît */
+    if (p.z > 1 || dist > (isGate ? 120 : 80) || dist < 1 || (/crate|gate/.test(this.el.className) && (d < G.d - 1 || G.mode === 'battle'))) { this.hide(); return; } // pas d'étiquette pour un objet déjà dépassé
     if (!this.vis) { this.el.style.display = ''; this.vis = true; }
-    const s = clamp(14 / dist, .3, 1.25) * (k || 1) * (1 + this.bump * .35); this.bump *= .85;
+    const s = (isGate ? clamp(22 / dist, .55, 1.25) : clamp(14 / dist, .3, 1.25)) * (k || 1) * (1 + this.bump * .35); this.bump *= .85;
     this.el.style.transform = `translate3d(${((p.x + 1) / 2 * VW) | 0}px,${((1 - p.y) / 2 * VH) | 0}px,0) scale(${s.toFixed(3)})`;
   }
   hide() { if (this.vis) { this.el.style.display = 'none'; this.vis = false; } }

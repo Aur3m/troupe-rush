@@ -23,12 +23,7 @@ function syncCrowd(pop) {
     const par = pop && !G.sim && have[c][k] < want[c][k] ? G.units.filter(u => u.c === c && u.s > .6) : null; // les nouveaux sortent d'un soldat existant : on voit l'armée se dédoubler
     while (have[c][k] < want[c][k]) { const p = par && par.length ? par[(Math.random() * par.length) | 0] : null; G.units.push({ c, k, x: p ? p.x : (Math.random() - .5) * .3, z: p ? p.z : (Math.random() - .5) * .3, tx: 0, tz: 0, s: pop ? (p ? .6 : 0) : 1, ph: Math.random() * 6.28, wx: p ? p.wx : G.x, wd: p ? p.wd : G.d, hopT: p ? G.time + Math.random() * .12 : -9 }); have[c][k]++; }
   }
-  G.units.sort((a, b) => b.k - a.k);
-  const sp = CONFIG.spacing; let cum = 0;
-  G.units.forEach((u, i) => { const r = sp * Math.sqrt(cum + UW[u.k] * .5), a = i * 2.39996; u.tx = Math.cos(a) * r; u.tz = Math.sin(a) * r; cum += UW[u.k]; });
-  const ORD = { sh: 0, sw: 1, ar: 2 }; // formation : boucliers devant, épées au milieu, archers derrière
-  for (let k = 0; k < 4; k++) { const us = G.units.filter(u => u.k === k); if (us.length < 2) continue; const slots = us.map(u => [u.tx, u.tz]).sort((a, b) => b[1] - a[1]); us.sort((a, b) => ORD[a.c] - ORD[b.c]).forEach((u, i) => { u.tx = slots[i][0]; u.tz = slots[i][1]; }); }
-  G.R = sp * Math.sqrt(cum + .4) + .25;
+  crowdFormation();
   G.front = G.units.slice().sort((a, b) => b.tz - a.tz);
   G.peakN = Math.max(G.peakN, G.N);
   if (G.cnt) { G.cnt.set(fmtN(G.N)); G.cnt.bump = 1; }
@@ -122,4 +117,34 @@ function makeEnd(it) {
 
 function superFx(c) { // fusion en super-troupe : lumière, son, texte
   G.superSeen = G.superSeen || {}; if (!G.superSeen[c]) { G.superSeen[c] = 1; floatText(SUPER[c], G.x, 3.2, G.d + 1, 'big'); } burst(G.x, 1.4, G.d, 0xffd84a, 40, 8); burst(G.x, 1.4, G.d, parseInt(CL[c].col.slice(1), 16), 30, 6); flash('#fff2c0', .35); SFX.win && SFX.good(); G.shake = .25;
+}
+
+/* Formation : un bloc par classe. Boucliers en ligne devant, épées au milieu, archers derrière, plus espacés.
+   Les vétérans, colosses et super-troupes mènent leur bloc, au premier rang et au centre. */
+const FCS = { sh: .44, sw: .42, ar: .47 }, FRS = { sh: .44, sw: .4, ar: .52 }, FGAP = .28;
+function crowdFormation() {
+  const n = G.units.length; if (!n) { G.R = .5; return; }
+  const maxW = HW * 2 * .74, C = clamp(Math.ceil(Math.sqrt(n * 1.15) * 1.3), 4, Math.floor(maxW / .42)), rowW = C * .42;
+  const groups = []; let z = 0, halfW = .3;
+  for (const c of ['sh', 'sw', 'ar']) {
+    let any = false;
+    for (let k = 3; k >= 0; k--) {
+      const us = G.units.filter(u => u.c === c && u.k === k); if (!us.length) continue; any = true;
+      const cw = FCS[c] * (k ? US[k] * 1.12 : 1), rw = FRS[c] * (k ? US[k] * .95 : 1), per = Math.max(1, Math.floor(rowW / cw)), slots = [];
+      for (let i = 0, row = 0; i < us.length; row++) {
+        const m = Math.min(per, us.length - i), off = (m === per && row % 2 && !k) ? cw * .25 : 0; // rangs légèrement décalés : moins raide qu'une grille
+        for (let j = 0; j < m; j++, i++) { const x = (j - (m - 1) / 2) * cw + off; slots.push([x, z - rw / 2 - .03 * x * x]); halfW = Math.max(halfW, Math.abs(x) + cw / 2); } // front légèrement arrondi
+        z -= rw;
+      }
+      groups.push([us, slots]);
+    }
+    if (any) z -= FGAP;
+  }
+  const D = -z - FGAP, mid = D / 2;
+  for (const [us, slots] of groups) { // chaque soldat prend la place libre la plus proche : la formation ne se mélange pas quand quelqu'un tombe
+    for (const p of slots) p[1] += mid;
+    us.sort((a, b) => b.z - a.z);
+    for (const u of us) { if (u.jx === undefined) { u.jx = (Math.random() - .5) * .09; u.jz = (Math.random() - .5) * .09; } let bi = 0, bd = 1e9; for (let j = 0; j < slots.length; j++) { const dx = slots[j][0] - u.x, dz = slots[j][1] - u.z, dd = dx * dx + dz * dz; if (dd < bd) { bd = dd; bi = j; } } const p = slots.splice(bi, 1)[0]; u.tx = p[0] + u.jx; u.tz = p[1] + u.jz; } // un peu de désordre : pas une grille parfaite
+  }
+  G.R = Math.max(halfW, mid * .85) + .2;
 }

@@ -11,7 +11,7 @@ const CONFIG = {
   hpGrowth: 1.10,
   groupFrac: 0.40, groupFracPerLvl: 0.02, groupFracMax: 0.68,
   waveBase: 6, wavePerLvl: 1.4, waveMax: 44,
-  enemyHp: 0.75, crateHp: 4.0, bossTime: 10, clashTick: 0.04, shooterCap: 30,
+  enemyHp: 0.75, crateHp: 4.0, bossTime: 10, clashTick: 0.04, shooterCap: 12,
   stairs: [1.2, 1.4, 1.6, 1.8, 2, 2.5, 3, 3.5, 4, 5],
   keyChance: .4, offlineCap: 8, midgameGap: 180,
   upgrades: {

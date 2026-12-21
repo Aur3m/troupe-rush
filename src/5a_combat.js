@@ -2,8 +2,8 @@
 function W() {
   if (G.Wc) return G.Wc;
   const w = Object.assign({}, CONFIG.weapons[G.weapon]); if (G.evo) Object.assign(w, CONFIG.evos[G.weapon].o);
-  const lv = SAVE.weapons[G.weapon] || 1, rf = 1 + .2 * G.wup.rate;
-  w.dmg *= (1 + .1 * (lv - 1)) * (1 + .3 * G.wup.dmg); w.interval /= rf; if (w.minInterval) w.minInterval /= rf;
+  const lv = SAVE.weapons[G.weapon] || 1, rr = G.wup.rate || 0, rf = 1 + .15 * Math.min(4, rr); // cadence : plafonnée après 4 améliorations, la suite renforce les dégâts
+  w.dmg *= (1 + .1 * (lv - 1)) * (1 + .3 * G.wup.dmg) * (1 + .2 * Math.max(0, rr - 4)) * 1.4; w.interval = Math.max(.2, w.interval * 1.4 / rf); if (w.minInterval) w.minInterval = Math.max(.2, w.minInterval * 1.4 / rf); // volées plus lentes et plus lourdes
   w.range *= 1 + .2 * G.wup.range; w.extra = Math.min(3, G.wup.proj);
   return (G.Wc = w);
 }
@@ -35,9 +35,9 @@ function spawnBullet(x, y, d, ang, dmg, w, big) {
 }
 function fireVolley() {
   const w = W(), A = G.army, sh = A ? A.ar / Math.max(1, armyN(A)) : 1, shooters = (G.front || G.units).filter(u => u.c === 'ar'), n = shooters.length; if (!n || sh <= 0) return; // pas d'archers : personne ne tire
-  const per0 = w.pellets * (1 + w.extra);
+  const per0 = Math.min(3, w.pellets * (1 + w.extra)); // au plus 3 flèches par tireur : moins de traits, mêmes dégâts
   const k = Math.min(n, CONFIG.shooterCap, Math.max(4, Math.round(8 + Math.sqrt(G.N) * 1.2)), Math.max(2, Math.floor(70 / per0)));
-  const total = effN() * sh * CONFIG.archerPow * w.dmg * G.P.dmg * (1 + .3 * w.extra) * (G.hero.rage > 0 ? 1.5 : 1), per = total / (k * per0);
+  const total = effN() * sh * CONFIG.archerPow * w.dmg * G.P.dmg * (1 + .3 * w.extra) * (w.pellets * (1 + w.extra) / per0) * (G.hero.rage > 0 ? 1.5 : 1), per = total / (k * per0);
   const sp = Math.max(w.spread, per0 > 1 ? .035 * per0 : 0);
   for (let j = 0; j < k; j++) {
     const u = shooters[j]; if (!u) break;

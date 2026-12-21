@@ -45,7 +45,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;font-family:
 #perkTags{position:absolute;left:10px;bottom:calc(52px + env(safe-area-inset-bottom));display:flex;gap:4px;flex-wrap:wrap;max-width:45%}
 #perkTags span{background:rgba(0,0,0,.5);border-radius:8px;padding:3px 7px;font-size:14px;font-weight:800}
 #powers{position:absolute;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top));display:flex;gap:6px}
-#powers span{background:rgba(0,0,0,.55);border-radius:10px;padding:3px 8px;font-size:15px;font-weight:900}
+#powers>span{display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.55);border-radius:10px;padding:3px 9px;font-size:15px;font-weight:900}#powers>span .ic{width:16px;height:16px}
 #skill{pointer-events:auto;position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;border:3px solid #fff;font-size:32px;color:#fff;background:conic-gradient(#ffd84a var(--p,0%),rgba(0,0,0,.55) 0);box-shadow:0 4px 0 rgba(0,0,0,.35);cursor:pointer;font-family:inherit}
 #skill.ready{animation:glow .8s ease-in-out infinite;border-color:#ffd84a}
 #skill small{position:absolute;left:0;right:0;bottom:-18px;font-size:11px;font-weight:900;text-shadow:0 1px 0 #000}

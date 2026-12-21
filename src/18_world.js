@@ -52,7 +52,11 @@ function farGeo(k) {
 }
 const own = m => { m.userData.own = true; return m; };
 const ENVX = { ims: [], pd: [], far: null, fd: [], sky: null, pts: null, pv: null, lava: null, ld: [], rut: [], gate: null, torch: null, fx: null, theme: null };
-function buildEnv(theme) {
+function buildEnv(theme, keep) {
+  if (ENVX.old) { scene.remove(ENVX.old); ENVX.old.traverse(o => { if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); ENVX.old = null; }
+  if (keep && ENV.group) { // transition : les objets de l'ancienne région restent en place jusqu'à ce qu'on les dépasse
+    const old = new THREE.Group(); for (const o of [ENV.props, ENVX.patch, ENVX.lava]) if (o) { ENV.group.remove(o); old.add(o); } scene.add(old); ENVX.old = old; ENVX.oldUntil = G.d + 120;
+  }
   if (ENV.group) { scene.remove(ENV.group); ENV.group.traverse(o => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); if (o.material && o.material.userData.own) o.material.dispose(); }); } // libère la mémoire du décor précédent
   const T = THEMES.find(t => t.name === theme.name) || THEMES[0]; ENVX.theme = T; ENVX.zone = undefined;
   const W = new THREE.Group(); scene.add(W); ENV.group = W;
@@ -61,12 +65,12 @@ function buildEnv(theme) {
   // ciel en dégradé
   const sg = new THREE.SphereGeometry(210, 18, 12), cols = [], ct = new THREE.Color(T.skyT), cb = new THREE.Color(T.skyB), tmp = new THREE.Color();
   for (let i = 0; i < sg.attributes.position.count; i++) { const y = sg.attributes.position.getY(i) / 210; tmp.copy(cb).lerp(ct, Math.max(0, Math.min(1, y * 1.6 + .05))); cols.push(tmp.r, tmp.g, tmp.b); }
-  sg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  sg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); ENVX.skyGeo = sg;
   ENVX.sky = new THREE.Mesh(sg, own(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }))); W.add(ENVX.sky);
-  ENV.ground = new THREE.Mesh(bx(340, .1, 300), mat(T.ground)); ENV.ground.position.y = -.08; W.add(ENV.ground);
-  ENV.road = new THREE.Mesh(bx(HW * 2, .1, 300), mat(T.road)); ENV.road.position.y = -.05; W.add(ENV.road);
-  ENVX.rut = [-2.7, 2.7].map(x => { const r = new THREE.Mesh(bx(.8, .02, 300), mat(T.rut)); r.position.set(x, .005, 0); W.add(r); return r; });
-  ENV.edges = [-1, 1].map(s => { const e = new THREE.Mesh(bx(.36, .3, 300), mat(T.edge)); e.position.set(s * (HW + .1), .12, 0); W.add(e); return e; });
+  ENV.ground = new THREE.Mesh(bx(340, .1, 300), own(mat(T.ground).clone())); ENV.ground.position.y = -.08; W.add(ENV.ground);
+  ENV.road = new THREE.Mesh(bx(HW * 2, .1, 300), own(mat(T.road).clone())); ENV.road.position.y = -.05; W.add(ENV.road);
+  ENVX.rut = [-2.7, 2.7].map(x => { const r = new THREE.Mesh(bx(.8, .02, 300), own(mat(T.rut).clone())); r.position.set(x, .005, 0); W.add(r); return r; });
+  ENVX.edgeMat = own(mat(T.edge).clone()); ENV.edges = [-1, 1].map(s => { const e = new THREE.Mesh(bx(.36, .3, 300), ENVX.edgeMat); e.position.set(s * (HW + .1), .12, 0); W.add(e); return e; });
   ENV.dash = new THREE.InstancedMesh(bx(.7, .03, .9), mat(0xd9cbb0), 30); W.add(ENV.dash);
   // taches de sol
   const pm = own(new THREE.MeshLambertMaterial({ color: 0xffffff })); ENVX.patch = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), pm, 70); W.add(ENVX.patch); ENVX.patchD = [];
@@ -105,13 +109,28 @@ function buildEnv(theme) {
   ENVX.side = []; if (sideL) ENVX.side.push(-10.5); if (sideR) ENVX.side.push(10.5);
   ENVX.post = null; ENVX.torch = null;
   if (ENVX.side.length) {
-    for (const x of ENVX.side) for (const s of [-1, 1]) { const e = new THREE.Mesh(bx(.3, .26, 300), mat(T.edge)); e.position.set(x + s * 3.6, .1, 0); e.userData.side = 1; W.add(e); ENV.edges.push(e); }
+    for (const x of ENVX.side) for (const s of [-1, 1]) { const e = new THREE.Mesh(bx(.3, .26, 300), ENVX.edgeMat); e.position.set(x + s * 3.6, .1, 0); e.userData.side = 1; W.add(e); ENV.edges.push(e); }
     ENVX.post = new THREE.InstancedMesh(merge([{ g: Box(.45, 3.2, .45, 0, 1.6, 0), c: 0xe0a01e }]), vcMat, 80); ENVX.bar = new THREE.InstancedMesh(merge([{ g: Box(7.2, .5, .45, 0, 3.3, 0), c: 0xf2b233 }]), vcMat, 40);
     ENVX.pane = new THREE.InstancedMesh(new THREE.BoxGeometry(6.4, 2.9, .05).translate(0, 1.5, 0), own(new THREE.MeshBasicMaterial({ color: 0x6fb4ff, transparent: true, opacity: .28, depthWrite: false })), 40);
     ENVX.torch = new THREE.InstancedMesh(merge([{ g: Cyl(.07, .09, 1.6, 5, 0, .8, 0), c: 0x5a3a1c }, { g: Cone(.18, .45, 6, 0, 1.85, 0), c: 0xffa030 }, { g: Cone(.1, .3, 6, 0, 1.95, 0), c: 0xfff0a0 }]), vcMat, 40);
     for (const im of [ENVX.post, ENVX.bar, ENVX.pane, ENVX.torch]) { im.frustumCulled = false; if (im.instanceColor === null && im.material === vcMat) { for (let i = 0; i < im.count; i++) im.setColorAt(i, tmp.setRGB(1, 1, 1)); } W.add(im); }
   }
+  if (keep) { const ahead = p => { p.d = G.d + 70 + Math.random() * Math.max(20, ENV.span - 100); }; ENVX.pd.forEach(a => a.forEach(ahead)); ENVX.patchD.forEach(ahead); ENVX.ld.forEach(ahead); }
   ENV.lastD = -1e9;
+  try { renderer.compile(scene, camera); } catch (e) { } // prépare les matériaux tout de suite, pas au moment où ils apparaissent
+}
+/* Course infinie : les couleurs glissent vers la région suivante sur les 140 derniers mètres */
+const _cA = new THREE.Color(), _cB = new THREE.Color();
+function envBlend(T, Tn, f) {
+  const L = (obj, a, b) => obj.copy(_cA.setHex(a)).lerp(_cB.setHex(b), f);
+  L(scene.background, T.skyB, Tn.skyB); if (scene.fog) L(scene.fog.color, T.fog, Tn.fog);
+  L(hemiL.color, T.hemi[0], Tn.hemi[0]); L(hemiL.groundColor, T.hemi[1], Tn.hemi[1]); L(sun.color, T.sun, Tn.sun);
+  L(ENV.ground.material.color, T.ground, Tn.ground); L(ENV.road.material.color, T.road, Tn.road); for (const r of ENVX.rut) L(r.material.color, T.rut, Tn.rut); if (ENVX.edgeMat) L(ENVX.edgeMat.color, T.edge, Tn.edge);
+  if (ENVX.skyGeo && every('skyBlend', 120)) {
+    const g = ENVX.skyGeo, c = g.attributes.color, cb = new THREE.Color(T.skyB).lerp(new THREE.Color(Tn.skyB), f), ct = new THREE.Color(T.skyT).lerp(new THREE.Color(Tn.skyT), f), tmp = new THREE.Color();
+    for (let i = 0; i < c.count; i++) { const y = g.attributes.position.getY(i) / 210; tmp.copy(cb).lerp(ct, Math.max(0, Math.min(1, y * 1.6 + .05))); c.setXYZ(i, tmp.r, tmp.g, tmp.b); }
+    c.needsUpdate = true;
+  }
 }
 function updateEnv() {
   const z = -(G.d + 60), T = ENVX.theme;
@@ -124,7 +143,12 @@ function updateEnv() {
   updateFx();
   if (ENVX.post) ghostGates();
   if (!G.sim && every('armyHud', 300)) armyHud();
-  if (G.run === 'endless' && !G.sim) { const T = THEMES[Math.floor(G.d / 600) % THEMES.length]; if (ENVX.theme !== T) { if (G.d > 5) flash('#ffffff', .35); buildEnv(T); } } // course infinie : toujours le même ordre de régions, en boucle
+  if (G.run === 'endless' && !G.sim) {
+    const i = Math.floor(G.d / 600), T = THEMES[i % THEMES.length], seg = G.d - i * 600;
+    if (ENVX.theme !== T) buildEnv(T, G.d > 5); // changement de région progressif : pas de flash, l'ancien décor reste derrière
+    else if (seg > 460) envBlend(T, THEMES[(i + 1) % THEMES.length], sm((seg - 460) / 140));
+  }
+  if (ENVX.old && G.d > ENVX.oldUntil) { scene.remove(ENVX.old); ENVX.old.traverse(o => { if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); ENVX.old = null; } // course infinie : toujours le même ordre de régions, en boucle
   if (Math.abs(G.d - ENV.lastD) < 1) return; ENV.lastD = G.d;
   const wrap = p => { while (p.d < G.d - 30) p.d += ENV.span; while (p.d > G.d - 30 + ENV.span) p.d -= ENV.span; };
   const spans = G.rivals.filter(r => !r.dead).map(r => [r.d0 - 6, r.d0 + r.len + 14]), clear = p => p.x > 0 && p.x < 17 && spans.some(s => p.d > s[0] && p.d < s[1]) ? 9 : 0; // le décor laisse la place aux pistes des rivaux

@@ -45,7 +45,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;font-family:
 #perkTags{position:absolute;left:10px;bottom:calc(52px + env(safe-area-inset-bottom));display:flex;gap:4px;flex-wrap:wrap;max-width:45%}
 #perkTags span{background:rgba(0,0,0,.5);border-radius:8px;padding:3px 7px;font-size:14px;font-weight:800}
 #powers{position:absolute;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top));display:flex;gap:6px}
-#powers span{background:rgba(0,0,0,.55);border-radius:10px;padding:3px 8px;font-size:15px;font-weight:900}
+#powers>span{display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.55);border-radius:10px;padding:3px 9px;font-size:15px;font-weight:900}#powers>span .ic{width:16px;height:16px}
 #skill{pointer-events:auto;position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;border:3px solid #fff;font-size:32px;color:#fff;background:conic-gradient(#ffd84a var(--p,0%),rgba(0,0,0,.55) 0);box-shadow:0 4px 0 rgba(0,0,0,.35);cursor:pointer;font-family:inherit}
 #skill.ready{animation:glow .8s ease-in-out infinite;border-color:#ffd84a}
 #skill small{position:absolute;left:0;right:0;bottom:-18px;font-size:11px;font-weight:900;text-shadow:0 1px 0 #000}
@@ -283,7 +283,7 @@ const CONFIG = {
   hpGrowth: 1.10,
   groupFrac: 0.40, groupFracPerLvl: 0.02, groupFracMax: 0.68,
   waveBase: 6, wavePerLvl: 1.4, waveMax: 44,
-  enemyHp: 0.75, crateHp: 4.0, bossTime: 10, clashTick: 0.04, shooterCap: 30,
+  enemyHp: 0.75, crateHp: 4.0, bossTime: 10, clashTick: 0.04, shooterCap: 12,
   stairs: [1.2, 1.4, 1.6, 1.8, 2, 2.5, 3, 3.5, 4, 5],
   keyChance: .4, offlineCap: 8, midgameGap: 180,
   upgrades: {
@@ -669,9 +669,10 @@ class Label {
   place(x, y, d, k) {
     if (G.sim) return;
     const dist = d - G.camD, p = project(x, y, d);
-    if (p.z > 1 || dist > 80 || dist < 1 || (/crate|gate/.test(this.el.className) && (d < G.d - 1 || G.mode === 'battle'))) { this.hide(); return; } // pas d'étiquette pour un objet déjà dépassé
+    const isGate = this.el.className.indexOf('gate') >= 0; /* les valeurs des portes se lisent dès que la porte apparaît */
+    if (p.z > 1 || dist > (isGate ? 120 : 80) || dist < 1 || (/crate|gate/.test(this.el.className) && (d < G.d - 1 || G.mode === 'battle'))) { this.hide(); return; } // pas d'étiquette pour un objet déjà dépassé
     if (!this.vis) { this.el.style.display = ''; this.vis = true; }
-    const s = clamp(14 / dist, .3, 1.25) * (k || 1) * (1 + this.bump * .35); this.bump *= .85;
+    const s = (isGate ? clamp(22 / dist, .55, 1.25) : clamp(14 / dist, .3, 1.25)) * (k || 1) * (1 + this.bump * .35); this.bump *= .85;
     this.el.style.transform = `translate3d(${((p.x + 1) / 2 * VW) | 0}px,${((1 - p.y) / 2 * VH) | 0}px,0) scale(${s.toFixed(3)})`;
   }
   hide() { if (this.vis) { this.el.style.display = 'none'; this.vis = false; } }
@@ -1060,7 +1061,7 @@ function buildLevel(L, run, opt) { G.superSeen = {};
 // Les éléments du niveau sont créés à l'approche et retirés une fois dépassés
 function spawnAhead() {
   const P = G.plan;
-  if (P.endless && P.items.length - G.pi < 12) { P.gen.until(P.gen.st.d + 500); const rest = P.gen.st.items.slice(P.items.length).sort((a, b) => a.d - b.d); P.items.push(...rest); }
+  if (P.endless && P.items.length - G.pi < 12) { const st = P.gen.st; st.Nb = Math.max(10, G.N); st.Nm = Math.max(5, Math.round(G.N * .8)); st.Nw = Math.max(1, Math.round(G.N * .4)); P.gen.until(st.d + 500); /* la suite se règle sur l'armée réelle */ const rest = P.gen.st.items.slice(P.items.length).sort((a, b) => a.d - b.d); P.items.push(...rest); }
   while (G.pi < P.items.length && P.items[G.pi].d < G.d + 140) spawnItem(P.items[G.pi++]);
 }
 function spawnItem(it) {
@@ -1268,12 +1269,7 @@ function syncCrowd(pop) {
     const par = pop && !G.sim && have[c][k] < want[c][k] ? G.units.filter(u => u.c === c && u.s > .6) : null; // les nouveaux sortent d'un soldat existant : on voit l'armée se dédoubler
     while (have[c][k] < want[c][k]) { const p = par && par.length ? par[(Math.random() * par.length) | 0] : null; G.units.push({ c, k, x: p ? p.x : (Math.random() - .5) * .3, z: p ? p.z : (Math.random() - .5) * .3, tx: 0, tz: 0, s: pop ? (p ? .6 : 0) : 1, ph: Math.random() * 6.28, wx: p ? p.wx : G.x, wd: p ? p.wd : G.d, hopT: p ? G.time + Math.random() * .12 : -9 }); have[c][k]++; }
   }
-  G.units.sort((a, b) => b.k - a.k);
-  const sp = CONFIG.spacing; let cum = 0;
-  G.units.forEach((u, i) => { const r = sp * Math.sqrt(cum + UW[u.k] * .5), a = i * 2.39996; u.tx = Math.cos(a) * r; u.tz = Math.sin(a) * r; cum += UW[u.k]; });
-  const ORD = { sh: 0, sw: 1, ar: 2 }; // formation : boucliers devant, épées au milieu, archers derrière
-  for (let k = 0; k < 4; k++) { const us = G.units.filter(u => u.k === k); if (us.length < 2) continue; const slots = us.map(u => [u.tx, u.tz]).sort((a, b) => b[1] - a[1]); us.sort((a, b) => ORD[a.c] - ORD[b.c]).forEach((u, i) => { u.tx = slots[i][0]; u.tz = slots[i][1]; }); }
-  G.R = sp * Math.sqrt(cum + .4) + .25;
+  crowdFormation();
   G.front = G.units.slice().sort((a, b) => b.tz - a.tz);
   G.peakN = Math.max(G.peakN, G.N);
   if (G.cnt) { G.cnt.set(fmtN(G.N)); G.cnt.bump = 1; }
@@ -1367,6 +1363,36 @@ function makeEnd(it) {
 
 function superFx(c) { // fusion en super-troupe : lumière, son, texte
   G.superSeen = G.superSeen || {}; if (!G.superSeen[c]) { G.superSeen[c] = 1; floatText(SUPER[c], G.x, 3.2, G.d + 1, 'big'); } burst(G.x, 1.4, G.d, 0xffd84a, 40, 8); burst(G.x, 1.4, G.d, parseInt(CL[c].col.slice(1), 16), 30, 6); flash('#fff2c0', .35); SFX.win && SFX.good(); G.shake = .25;
+}
+
+/* Formation : un bloc par classe. Boucliers en ligne devant, épées au milieu, archers derrière, plus espacés.
+   Les vétérans, colosses et super-troupes mènent leur bloc, au premier rang et au centre. */
+const FCS = { sh: .44, sw: .42, ar: .47 }, FRS = { sh: .44, sw: .4, ar: .52 }, FGAP = .28;
+function crowdFormation() {
+  const n = G.units.length; if (!n) { G.R = .5; return; }
+  const maxW = HW * 2 * .74, C = clamp(Math.ceil(Math.sqrt(n * 1.15) * 1.3), 4, Math.floor(maxW / .42)), rowW = C * .42;
+  const groups = []; let z = 0, halfW = .3;
+  for (const c of ['sh', 'sw', 'ar']) {
+    let any = false;
+    for (let k = 3; k >= 0; k--) {
+      const us = G.units.filter(u => u.c === c && u.k === k); if (!us.length) continue; any = true;
+      const cw = FCS[c] * (k ? US[k] * 1.12 : 1), rw = FRS[c] * (k ? US[k] * .95 : 1), per = Math.max(1, Math.floor(rowW / cw)), slots = [];
+      for (let i = 0, row = 0; i < us.length; row++) {
+        const m = Math.min(per, us.length - i), off = (m === per && row % 2 && !k) ? cw * .25 : 0; // rangs légèrement décalés : moins raide qu'une grille
+        for (let j = 0; j < m; j++, i++) { const x = (j - (m - 1) / 2) * cw + off; slots.push([x, z - rw / 2 - .03 * x * x]); halfW = Math.max(halfW, Math.abs(x) + cw / 2); } // front légèrement arrondi
+        z -= rw;
+      }
+      groups.push([us, slots]);
+    }
+    if (any) z -= FGAP;
+  }
+  const D = -z - FGAP, mid = D / 2;
+  for (const [us, slots] of groups) { // chaque soldat prend la place libre la plus proche : la formation ne se mélange pas quand quelqu'un tombe
+    for (const p of slots) p[1] += mid;
+    us.sort((a, b) => b.z - a.z);
+    for (const u of us) { if (u.jx === undefined) { u.jx = (Math.random() - .5) * .09; u.jz = (Math.random() - .5) * .09; } let bi = 0, bd = 1e9; for (let j = 0; j < slots.length; j++) { const dx = slots[j][0] - u.x, dz = slots[j][1] - u.z, dd = dx * dx + dz * dz; if (dd < bd) { bd = dd; bi = j; } } const p = slots.splice(bi, 1)[0]; u.tx = p[0] + u.jx; u.tz = p[1] + u.jz; } // un peu de désordre : pas une grille parfaite
+  }
+  G.R = Math.max(halfW, mid * .85) + .2;
 }
 /* ================= Armée : épées, archers, boucliers ================= */
 // Triangle : les épées battent les archers, les boucliers battent les épées, les archers battent les boucliers (tirs en cloche)
@@ -1495,8 +1521,8 @@ const ENEMY_IM = {}; for (const c of CLS) ENEMY_IM[c] = makeIM(monsterGeo(c), vc
 function W() {
   if (G.Wc) return G.Wc;
   const w = Object.assign({}, CONFIG.weapons[G.weapon]); if (G.evo) Object.assign(w, CONFIG.evos[G.weapon].o);
-  const lv = SAVE.weapons[G.weapon] || 1, rf = 1 + .2 * G.wup.rate;
-  w.dmg *= (1 + .1 * (lv - 1)) * (1 + .3 * G.wup.dmg); w.interval /= rf; if (w.minInterval) w.minInterval /= rf;
+  const lv = SAVE.weapons[G.weapon] || 1, rr = G.wup.rate || 0, rf = 1 + .15 * Math.min(4, rr); // cadence : plafonnée après 4 améliorations, la suite renforce les dégâts
+  w.dmg *= (1 + .1 * (lv - 1)) * (1 + .3 * G.wup.dmg) * (1 + .2 * Math.max(0, rr - 4)) * 1.4; w.interval = Math.max(.2, w.interval * 1.4 / rf); if (w.minInterval) w.minInterval = Math.max(.2, w.minInterval * 1.4 / rf); // volées plus lentes et plus lourdes
   w.range *= 1 + .2 * G.wup.range; w.extra = Math.min(3, G.wup.proj);
   return (G.Wc = w);
 }
@@ -1528,9 +1554,9 @@ function spawnBullet(x, y, d, ang, dmg, w, big) {
 }
 function fireVolley() {
   const w = W(), A = G.army, sh = A ? A.ar / Math.max(1, armyN(A)) : 1, shooters = (G.front || G.units).filter(u => u.c === 'ar'), n = shooters.length; if (!n || sh <= 0) return; // pas d'archers : personne ne tire
-  const per0 = w.pellets * (1 + w.extra);
+  const per0 = Math.min(3, w.pellets * (1 + w.extra)); // au plus 3 flèches par tireur : moins de traits, mêmes dégâts
   const k = Math.min(n, CONFIG.shooterCap, Math.max(4, Math.round(8 + Math.sqrt(G.N) * 1.2)), Math.max(2, Math.floor(70 / per0)));
-  const total = effN() * sh * CONFIG.archerPow * w.dmg * G.P.dmg * (1 + .3 * w.extra) * (G.hero.rage > 0 ? 1.5 : 1), per = total / (k * per0);
+  const total = effN() * sh * CONFIG.archerPow * w.dmg * G.P.dmg * (1 + .3 * w.extra) * (w.pellets * (1 + w.extra) / per0) * (G.hero.rage > 0 ? 1.5 : 1), per = total / (k * per0);
   const sp = Math.max(w.spread, per0 > 1 ? .035 * per0 : 0);
   for (let j = 0; j < k; j++) {
     const u = shooters[j]; if (!u) break;
@@ -1900,7 +1926,7 @@ function updateObstacles(dt) {
       case 'bridge':
         if (rel < 8 && rel > -o.len) sqT = Math.min(sqT, fit(3.6));
         for (let k = 0; k < 3; k++) { if (k === o.safe) continue; const t = o.tiles[k];
-          if (rel < 6 && !o.fallen[k]) { o.fallen[k] = true; SFX.warn(); }
+          if (rel - Math.max(0, G.R * .75 - 1.3) < 6 && !o.fallen[k]) { o.fallen[k] = true; SFX.warn(); } /* compté depuis le premier rang : même temps de réaction quelle que soit la taille de l'armée */
           if (o.fallen[k]) { t.position.y = Math.max(-6, t.position.y - dt * 9); } else if (rel < 13) t.position.y = .1 + (Math.random() - .5) * .08; }
         break;
       case 'conv':
@@ -1934,6 +1960,10 @@ function updateObstacles(dt) {
         if (!G.sim) { floatText('−' + fmtN(k), G.x, 2.6, G.d + 1, 'bad'); flash('#ff3344', .18); }
       }
     }
+  }
+  for (const g of G.gates) { // devant une rangée de portes, l'armée se resserre à la largeur d'une porte : on n'en traverse qu'une
+    if (g.done || g.kind === 'moving') continue; const rel = g.d - G.d;
+    if (rel < 7 && rel > -1.5) { const w = 2 * (g.half || HW) / g.sides.length; sqT = Math.min(sqT, Math.max(.25, (w / 2 - .25) / Math.max(.3, G.R - .25))); }
   }
   G.sq += (sqT - G.sq) * Math.min(1, dt * 8);
 }
@@ -2118,7 +2148,7 @@ function updateRun(dt) {
     return;
   }
   if (G.mode === 'run') {
-    const spd = CONFIG.speed * ((G.pw.speed || 0) > 0 ? 1.45 : 1) * (G.run === 'endless' ? 1 + Math.min(.8, G.d / 2500) : 1);
+    const spd = CONFIG.speed * ((G.pw.speed || 0) > 0 ? 1.45 : 1) * (G.run === 'endless' ? 1 + Math.min(.4, G.d / 9000) : 1);
     if (!G.clash && !G.bossHold) G.d += spd * comboSpeed() * dt;
     spawnAhead();
     const w = W(); let iv = w.interval;
@@ -2277,7 +2307,7 @@ function noveltyFor(L) {
 }
 /* ================= Affichage des entités ================= */
 function renderEntities(dt) {
-  const k = Math.min(1, dt * 10), moving = (G.mode === 'run' && !G.clash && !G.bossHold) || G.mode === 'bonus', rage = G.hero.rage > 0;
+  const k = Math.min(1, dt * 5), moving = (G.mode === 'run' && !G.clash && !G.bossHold) || G.mode === 'bonus', rage = G.hero.rage > 0;
   const cix = { sw: 0, ar: 0, sh: 0 };
   G.units.forEach(u => {
     u.x += (u.tx - u.x) * k; u.z += (u.tz - u.z) * k; u.s += (1 - u.s) * Math.min(1, dt * 7);
@@ -2360,7 +2390,7 @@ function updateHUD() {
   sk.classList.toggle('hide', !on);
   if (on) { const pc = Math.floor(G.hero.charge * 100); if (pc >= 100) Tips.on('skill'); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); if (sk.dataset.h !== SAVE.hero) { sk.dataset.h = SAVE.hero; sk.innerHTML = icx(CONFIG.heroes[SAVE.hero].icon) || ic('helmet'); } } } // icône du héros, posée une seule fois
   const pw = Object.keys(G.pw).filter(k => G.pw[k] > 0).map(k => POWERS[k].icon + ' ' + Math.ceil(G.pw[k])).join('|') + (G.hero.rage > 0 ? '|🔥 ' + Math.ceil(G.hero.rage) : '');
-  if (hudCache.pw !== pw) { hudCache.pw = pw; $('powers').innerHTML = pw ? pw.split('|').filter(Boolean).map(s => '<span>' + s + '</span>').join('') : ''; }
+  if (hudCache.pw !== pw) { hudCache.pw = pw; $('powers').innerHTML = pw ? pw.split('|').filter(Boolean).map(s => '<span>' + icx(s) + '</span>').join('') : ''; }
 }
 
 /* ================= Écrans ================= */
@@ -3766,7 +3796,11 @@ function farGeo(k) {
 }
 const own = m => { m.userData.own = true; return m; };
 const ENVX = { ims: [], pd: [], far: null, fd: [], sky: null, pts: null, pv: null, lava: null, ld: [], rut: [], gate: null, torch: null, fx: null, theme: null };
-function buildEnv(theme) {
+function buildEnv(theme, keep) {
+  if (ENVX.old) { scene.remove(ENVX.old); ENVX.old.traverse(o => { if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); ENVX.old = null; }
+  if (keep && ENV.group) { // transition : les objets de l'ancienne région restent en place jusqu'à ce qu'on les dépasse
+    const old = new THREE.Group(); for (const o of [ENV.props, ENVX.patch, ENVX.lava]) if (o) { ENV.group.remove(o); old.add(o); } scene.add(old); ENVX.old = old; ENVX.oldUntil = G.d + 120;
+  }
   if (ENV.group) { scene.remove(ENV.group); ENV.group.traverse(o => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); if (o.material && o.material.userData.own) o.material.dispose(); }); } // libère la mémoire du décor précédent
   const T = THEMES.find(t => t.name === theme.name) || THEMES[0]; ENVX.theme = T; ENVX.zone = undefined;
   const W = new THREE.Group(); scene.add(W); ENV.group = W;
@@ -3775,12 +3809,12 @@ function buildEnv(theme) {
   // ciel en dégradé
   const sg = new THREE.SphereGeometry(210, 18, 12), cols = [], ct = new THREE.Color(T.skyT), cb = new THREE.Color(T.skyB), tmp = new THREE.Color();
   for (let i = 0; i < sg.attributes.position.count; i++) { const y = sg.attributes.position.getY(i) / 210; tmp.copy(cb).lerp(ct, Math.max(0, Math.min(1, y * 1.6 + .05))); cols.push(tmp.r, tmp.g, tmp.b); }
-  sg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  sg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); ENVX.skyGeo = sg;
   ENVX.sky = new THREE.Mesh(sg, own(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }))); W.add(ENVX.sky);
-  ENV.ground = new THREE.Mesh(bx(340, .1, 300), mat(T.ground)); ENV.ground.position.y = -.08; W.add(ENV.ground);
-  ENV.road = new THREE.Mesh(bx(HW * 2, .1, 300), mat(T.road)); ENV.road.position.y = -.05; W.add(ENV.road);
-  ENVX.rut = [-2.7, 2.7].map(x => { const r = new THREE.Mesh(bx(.8, .02, 300), mat(T.rut)); r.position.set(x, .005, 0); W.add(r); return r; });
-  ENV.edges = [-1, 1].map(s => { const e = new THREE.Mesh(bx(.36, .3, 300), mat(T.edge)); e.position.set(s * (HW + .1), .12, 0); W.add(e); return e; });
+  ENV.ground = new THREE.Mesh(bx(340, .1, 300), own(mat(T.ground).clone())); ENV.ground.position.y = -.08; W.add(ENV.ground);
+  ENV.road = new THREE.Mesh(bx(HW * 2, .1, 300), own(mat(T.road).clone())); ENV.road.position.y = -.05; W.add(ENV.road);
+  ENVX.rut = [-2.7, 2.7].map(x => { const r = new THREE.Mesh(bx(.8, .02, 300), own(mat(T.rut).clone())); r.position.set(x, .005, 0); W.add(r); return r; });
+  ENVX.edgeMat = own(mat(T.edge).clone()); ENV.edges = [-1, 1].map(s => { const e = new THREE.Mesh(bx(.36, .3, 300), ENVX.edgeMat); e.position.set(s * (HW + .1), .12, 0); W.add(e); return e; });
   ENV.dash = new THREE.InstancedMesh(bx(.7, .03, .9), mat(0xd9cbb0), 30); W.add(ENV.dash);
   // taches de sol
   const pm = own(new THREE.MeshLambertMaterial({ color: 0xffffff })); ENVX.patch = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), pm, 70); W.add(ENVX.patch); ENVX.patchD = [];
@@ -3819,13 +3853,28 @@ function buildEnv(theme) {
   ENVX.side = []; if (sideL) ENVX.side.push(-10.5); if (sideR) ENVX.side.push(10.5);
   ENVX.post = null; ENVX.torch = null;
   if (ENVX.side.length) {
-    for (const x of ENVX.side) for (const s of [-1, 1]) { const e = new THREE.Mesh(bx(.3, .26, 300), mat(T.edge)); e.position.set(x + s * 3.6, .1, 0); e.userData.side = 1; W.add(e); ENV.edges.push(e); }
+    for (const x of ENVX.side) for (const s of [-1, 1]) { const e = new THREE.Mesh(bx(.3, .26, 300), ENVX.edgeMat); e.position.set(x + s * 3.6, .1, 0); e.userData.side = 1; W.add(e); ENV.edges.push(e); }
     ENVX.post = new THREE.InstancedMesh(merge([{ g: Box(.45, 3.2, .45, 0, 1.6, 0), c: 0xe0a01e }]), vcMat, 80); ENVX.bar = new THREE.InstancedMesh(merge([{ g: Box(7.2, .5, .45, 0, 3.3, 0), c: 0xf2b233 }]), vcMat, 40);
     ENVX.pane = new THREE.InstancedMesh(new THREE.BoxGeometry(6.4, 2.9, .05).translate(0, 1.5, 0), own(new THREE.MeshBasicMaterial({ color: 0x6fb4ff, transparent: true, opacity: .28, depthWrite: false })), 40);
     ENVX.torch = new THREE.InstancedMesh(merge([{ g: Cyl(.07, .09, 1.6, 5, 0, .8, 0), c: 0x5a3a1c }, { g: Cone(.18, .45, 6, 0, 1.85, 0), c: 0xffa030 }, { g: Cone(.1, .3, 6, 0, 1.95, 0), c: 0xfff0a0 }]), vcMat, 40);
     for (const im of [ENVX.post, ENVX.bar, ENVX.pane, ENVX.torch]) { im.frustumCulled = false; if (im.instanceColor === null && im.material === vcMat) { for (let i = 0; i < im.count; i++) im.setColorAt(i, tmp.setRGB(1, 1, 1)); } W.add(im); }
   }
+  if (keep) { const ahead = p => { p.d = G.d + 70 + Math.random() * Math.max(20, ENV.span - 100); }; ENVX.pd.forEach(a => a.forEach(ahead)); ENVX.patchD.forEach(ahead); ENVX.ld.forEach(ahead); }
   ENV.lastD = -1e9;
+  try { renderer.compile(scene, camera); } catch (e) { } // prépare les matériaux tout de suite, pas au moment où ils apparaissent
+}
+/* Course infinie : les couleurs glissent vers la région suivante sur les 140 derniers mètres */
+const _cA = new THREE.Color(), _cB = new THREE.Color();
+function envBlend(T, Tn, f) {
+  const L = (obj, a, b) => obj.copy(_cA.setHex(a)).lerp(_cB.setHex(b), f);
+  L(scene.background, T.skyB, Tn.skyB); if (scene.fog) L(scene.fog.color, T.fog, Tn.fog);
+  L(hemiL.color, T.hemi[0], Tn.hemi[0]); L(hemiL.groundColor, T.hemi[1], Tn.hemi[1]); L(sun.color, T.sun, Tn.sun);
+  L(ENV.ground.material.color, T.ground, Tn.ground); L(ENV.road.material.color, T.road, Tn.road); for (const r of ENVX.rut) L(r.material.color, T.rut, Tn.rut); if (ENVX.edgeMat) L(ENVX.edgeMat.color, T.edge, Tn.edge);
+  if (ENVX.skyGeo && every('skyBlend', 120)) {
+    const g = ENVX.skyGeo, c = g.attributes.color, cb = new THREE.Color(T.skyB).lerp(new THREE.Color(Tn.skyB), f), ct = new THREE.Color(T.skyT).lerp(new THREE.Color(Tn.skyT), f), tmp = new THREE.Color();
+    for (let i = 0; i < c.count; i++) { const y = g.attributes.position.getY(i) / 210; tmp.copy(cb).lerp(ct, Math.max(0, Math.min(1, y * 1.6 + .05))); c.setXYZ(i, tmp.r, tmp.g, tmp.b); }
+    c.needsUpdate = true;
+  }
 }
 function updateEnv() {
   const z = -(G.d + 60), T = ENVX.theme;
@@ -3838,7 +3887,12 @@ function updateEnv() {
   updateFx();
   if (ENVX.post) ghostGates();
   if (!G.sim && every('armyHud', 300)) armyHud();
-  if (G.run === 'endless' && !G.sim) { const T = THEMES[Math.floor(G.d / 600) % THEMES.length]; if (ENVX.theme !== T) { if (G.d > 5) flash('#ffffff', .35); buildEnv(T); } } // course infinie : toujours le même ordre de régions, en boucle
+  if (G.run === 'endless' && !G.sim) {
+    const i = Math.floor(G.d / 600), T = THEMES[i % THEMES.length], seg = G.d - i * 600;
+    if (ENVX.theme !== T) buildEnv(T, G.d > 5); // changement de région progressif : pas de flash, l'ancien décor reste derrière
+    else if (seg > 460) envBlend(T, THEMES[(i + 1) % THEMES.length], sm((seg - 460) / 140));
+  }
+  if (ENVX.old && G.d > ENVX.oldUntil) { scene.remove(ENVX.old); ENVX.old.traverse(o => { if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); ENVX.old = null; } // course infinie : toujours le même ordre de régions, en boucle
   if (Math.abs(G.d - ENV.lastD) < 1) return; ENV.lastD = G.d;
   const wrap = p => { while (p.d < G.d - 30) p.d += ENV.span; while (p.d > G.d - 30 + ENV.span) p.d -= ENV.span; };
   const spans = G.rivals.filter(r => !r.dead).map(r => [r.d0 - 6, r.d0 + r.len + 14]), clear = p => p.x > 0 && p.x < 17 && spans.some(s => p.d > s[0] && p.d < s[1]) ? 9 : 0; // le décor laisse la place aux pistes des rivaux
@@ -3903,7 +3957,7 @@ function troopBody(c) {
 function troopArm(c) {
   const col = clsHex(c), P = [{ g: Box(.08, .25, .08, 0, -.12, 0), c: col }, { g: Sph(.045, 6, 4, 0, -.26, 0), c: SKINC }];
   if (c === 'sw') P.push({ g: Box(.035, .035, .11, 0, -.26, .03), c: LEATHC }, { g: Box(.15, .03, .035, 0, -.26, -.04), c: GOLDC }, { g: Box(.052, .022, .46, 0, -.26, -.28), c: 0xeef3f8 }, { g: Box(.02, .024, .4, 0, -.26, -.27), c: 0xb8c2cc });
-  if (c === 'sh') P.push({ g: Box(.46, .56, .05, .15, -.14, -.2), c: col }, { g: Box(.5, .6, .03, .15, -.14, -.175), c: STEELC }, { g: Box(.06, .42, .02, .15, -.14, -.23), c: GOLDC }, { g: Box(.3, .06, .02, .15, -.08, -.23), c: GOLDC }, { g: Sph(.055, 6, 4, .15, -.14, -.24), c: STEELC });
+  if (c === 'sh') P.push({ g: Box(.54, .64, .05, .15, -.14, -.2), c: col }, { g: Box(.58, .68, .03, .15, -.14, -.175), c: STEELC }, { g: Box(.06, .42, .02, .15, -.14, -.23), c: GOLDC }, { g: Box(.3, .06, .02, .15, -.08, -.23), c: GOLDC }, { g: Sph(.055, 6, 4, .15, -.14, -.24), c: STEELC });
   if (c === 'ar') P.push({ g: new THREE.TorusGeometry(.3, .018, 4, 12, Math.PI).rotateZ(Math.PI).rotateY(-Math.PI / 2).translate(0, -.26, 0), c: 0x7a4e26 }, { g: Box(.008, .008, .6, 0, -.25, 0), c: 0xf0f0f0 });
   return merge(P);
 }
@@ -3943,7 +3997,7 @@ const teamCol = () => _tc.setHex((SKINS.find(s => s.id === SAVE.skins.color) || 
 UCOL.splice(0, 4, [1, 1, 1], [1.07, 1.07, 1.07], [1.12, 1.12, 1.12], [1.22, 1.12, .9]); // les grades grandissent sans perdre la couleur de leur classe
 /* Corps qui tombent quand des soldats meurent */
 const DEAD = [];
-function addDead(c, x, d, s, ry, team) { if (DEAD.length > 110) DEAD.shift(); DEAD.push({ c, x, d, s, ry, team: new THREE.Color(team), t: 0, side: (Math.random() - .5) * .5 }); }
+function addDead(c, x, d, s, ry, team) { if (!G.sim) burst(x, .5, d, 0xd8cdb8, 3, 2.2); } // plus de corps au sol : un petit nuage de poussière
 function drawDead(dt) {
   for (let i = DEAD.length - 1; i >= 0; i--) {
     const o = DEAD[i]; o.t += dt; if (o.t > 1.7) { DEAD.splice(i, 1); continue; }
@@ -3969,10 +4023,10 @@ function drawMine() {
   const shot = t - (G.shotT || -9) < .22, bt = G.mode === 'battle' && window.BT && BT.on ? BT : null, cheer = bt && bt.cheer && bt.win;
   if (fight && every('clashFx', 110)) { burst(G.x + (Math.random() - .5) * G.R * 1.6, .8, G.d + G.R * .9, Math.random() < .5 ? 0xffe08a : 0xffffff, 3, 3); if (Math.random() < .4) SFX.die(); }
   for (const u of G.units) {
-    const s = u.s * US[u.k], c = u.c, hp = t - (u.hopT || -9); let arm = REST[c], walk = 0, lunge = 0, y = (G.y || 0) + (hp > 0 && hp < .42 ? Math.sin(hp / .42 * Math.PI) * .6 : 0); // petit saut à la naissance
+    const c = u.c, s = u.s * US[u.k] * (c === 'ar' ? .84 : 1), hp = t - (u.hopT || -9); /* archers plus petits */ let arm = REST[c], walk = 0, lunge = 0, y = (G.y || 0) + (hp > 0 && hp < .42 ? Math.sin(hp / .42 * Math.PI) * .6 : 0); // petit saut à la naissance
     if (moving || (bt && bt.march)) { const w = t * 13 + u.ph; walk = Math.sin(w) * .6; y += Math.abs(Math.sin(w)) * .05; arm += c === 'sw' ? Math.sin(w + 1.6) * .22 : 0; }
     if (cheer) { arm = 2.9; y += Math.abs(Math.sin(t * 9 + u.ph)) * .25; }
-    else if ((fight && u.z > -G.R * .45 && c !== 'ar') || (bt && bt.melee && u.front)) { const p = attackPose(c, t, u.ph); arm = p[0]; lunge = p[1]; walk = .15; }
+    else if ((fight && !bt && u.tz > G.R * .2 && c !== 'ar') || (bt && bt.melee && u.front)) { const p = attackPose(c, bt ? t : t * .7, u.ph); arm = p[0]; lunge = bt ? p[1] : 0; walk = bt ? .15 : 0; } // en course : on reste en place et on frappe
     else if (c === 'ar' && (fight || (bt && bt.melee) || shot)) arm = attackPose('ar', t, u.ph)[0] + (shot ? .2 : 0);
     let tint = null; if (rage || u.k > 0) { const k = UCOL[u.k]; tint = _tc.setRGB(k[0] * (rage ? 1.5 : 1), k[1] * (rage ? .7 : 1), k[2] * (rage ? .7 : 1)).clone(); }
     troop(c, u.wx, y, -u.wd, 0, s, arm, walk, lunge, 0, team, tint);

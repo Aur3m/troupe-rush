@@ -1,6 +1,6 @@
 /* ================= Affichage des entités ================= */
 function renderEntities(dt) {
-  const k = Math.min(1, dt * 10), moving = (G.mode === 'run' && !G.clash && !G.bossHold) || G.mode === 'bonus', rage = G.hero.rage > 0;
+  const k = Math.min(1, dt * 5), moving = (G.mode === 'run' && !G.clash && !G.bossHold) || G.mode === 'bonus', rage = G.hero.rage > 0;
   const cix = { sw: 0, ar: 0, sh: 0 };
   G.units.forEach(u => {
     u.x += (u.tx - u.x) * k; u.z += (u.tz - u.z) * k; u.s += (1 - u.s) * Math.min(1, dt * 7);
@@ -83,7 +83,7 @@ function updateHUD() {
   sk.classList.toggle('hide', !on);
   if (on) { const pc = Math.floor(G.hero.charge * 100); if (pc >= 100) Tips.on('skill'); if (hudCache.sk !== pc) { hudCache.sk = pc; sk.style.setProperty('--p', pc + '%'); sk.classList.toggle('ready', pc >= 100); if (sk.dataset.h !== SAVE.hero) { sk.dataset.h = SAVE.hero; sk.innerHTML = icx(CONFIG.heroes[SAVE.hero].icon) || ic('helmet'); } } } // icône du héros, posée une seule fois
   const pw = Object.keys(G.pw).filter(k => G.pw[k] > 0).map(k => POWERS[k].icon + ' ' + Math.ceil(G.pw[k])).join('|') + (G.hero.rage > 0 ? '|🔥 ' + Math.ceil(G.hero.rage) : '');
-  if (hudCache.pw !== pw) { hudCache.pw = pw; $('powers').innerHTML = pw ? pw.split('|').filter(Boolean).map(s => '<span>' + s + '</span>').join('') : ''; }
+  if (hudCache.pw !== pw) { hudCache.pw = pw; $('powers').innerHTML = pw ? pw.split('|').filter(Boolean).map(s => '<span>' + icx(s) + '</span>').join('') : ''; }
 }
 
 /* ================= Écrans ================= */

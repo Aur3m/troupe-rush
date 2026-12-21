@@ -22,7 +22,7 @@ function troopBody(c) {
 function troopArm(c) {
   const col = clsHex(c), P = [{ g: Box(.08, .25, .08, 0, -.12, 0), c: col }, { g: Sph(.045, 6, 4, 0, -.26, 0), c: SKINC }];
   if (c === 'sw') P.push({ g: Box(.035, .035, .11, 0, -.26, .03), c: LEATHC }, { g: Box(.15, .03, .035, 0, -.26, -.04), c: GOLDC }, { g: Box(.052, .022, .46, 0, -.26, -.28), c: 0xeef3f8 }, { g: Box(.02, .024, .4, 0, -.26, -.27), c: 0xb8c2cc });
-  if (c === 'sh') P.push({ g: Box(.46, .56, .05, .15, -.14, -.2), c: col }, { g: Box(.5, .6, .03, .15, -.14, -.175), c: STEELC }, { g: Box(.06, .42, .02, .15, -.14, -.23), c: GOLDC }, { g: Box(.3, .06, .02, .15, -.08, -.23), c: GOLDC }, { g: Sph(.055, 6, 4, .15, -.14, -.24), c: STEELC });
+  if (c === 'sh') P.push({ g: Box(.54, .64, .05, .15, -.14, -.2), c: col }, { g: Box(.58, .68, .03, .15, -.14, -.175), c: STEELC }, { g: Box(.06, .42, .02, .15, -.14, -.23), c: GOLDC }, { g: Box(.3, .06, .02, .15, -.08, -.23), c: GOLDC }, { g: Sph(.055, 6, 4, .15, -.14, -.24), c: STEELC });
   if (c === 'ar') P.push({ g: new THREE.TorusGeometry(.3, .018, 4, 12, Math.PI).rotateZ(Math.PI).rotateY(-Math.PI / 2).translate(0, -.26, 0), c: 0x7a4e26 }, { g: Box(.008, .008, .6, 0, -.25, 0), c: 0xf0f0f0 });
   return merge(P);
 }
@@ -62,7 +62,7 @@ const teamCol = () => _tc.setHex((SKINS.find(s => s.id === SAVE.skins.color) || 
 UCOL.splice(0, 4, [1, 1, 1], [1.07, 1.07, 1.07], [1.12, 1.12, 1.12], [1.22, 1.12, .9]); // les grades grandissent sans perdre la couleur de leur classe
 /* Corps qui tombent quand des soldats meurent */
 const DEAD = [];
-function addDead(c, x, d, s, ry, team) { if (DEAD.length > 110) DEAD.shift(); DEAD.push({ c, x, d, s, ry, team: new THREE.Color(team), t: 0, side: (Math.random() - .5) * .5 }); }
+function addDead(c, x, d, s, ry, team) { if (!G.sim) burst(x, .5, d, 0xd8cdb8, 3, 2.2); } // plus de corps au sol : un petit nuage de poussière
 function drawDead(dt) {
   for (let i = DEAD.length - 1; i >= 0; i--) {
     const o = DEAD[i]; o.t += dt; if (o.t > 1.7) { DEAD.splice(i, 1); continue; }
@@ -88,10 +88,10 @@ function drawMine() {
   const shot = t - (G.shotT || -9) < .22, bt = G.mode === 'battle' && window.BT && BT.on ? BT : null, cheer = bt && bt.cheer && bt.win;
   if (fight && every('clashFx', 110)) { burst(G.x + (Math.random() - .5) * G.R * 1.6, .8, G.d + G.R * .9, Math.random() < .5 ? 0xffe08a : 0xffffff, 3, 3); if (Math.random() < .4) SFX.die(); }
   for (const u of G.units) {
-    const s = u.s * US[u.k], c = u.c, hp = t - (u.hopT || -9); let arm = REST[c], walk = 0, lunge = 0, y = (G.y || 0) + (hp > 0 && hp < .42 ? Math.sin(hp / .42 * Math.PI) * .6 : 0); // petit saut à la naissance
+    const c = u.c, s = u.s * US[u.k] * (c === 'ar' ? .84 : 1), hp = t - (u.hopT || -9); /* archers plus petits */ let arm = REST[c], walk = 0, lunge = 0, y = (G.y || 0) + (hp > 0 && hp < .42 ? Math.sin(hp / .42 * Math.PI) * .6 : 0); // petit saut à la naissance
     if (moving || (bt && bt.march)) { const w = t * 13 + u.ph; walk = Math.sin(w) * .6; y += Math.abs(Math.sin(w)) * .05; arm += c === 'sw' ? Math.sin(w + 1.6) * .22 : 0; }
     if (cheer) { arm = 2.9; y += Math.abs(Math.sin(t * 9 + u.ph)) * .25; }
-    else if ((fight && u.z > -G.R * .45 && c !== 'ar') || (bt && bt.melee && u.front)) { const p = attackPose(c, t, u.ph); arm = p[0]; lunge = p[1]; walk = .15; }
+    else if ((fight && !bt && u.tz > G.R * .2 && c !== 'ar') || (bt && bt.melee && u.front)) { const p = attackPose(c, bt ? t : t * .7, u.ph); arm = p[0]; lunge = bt ? p[1] : 0; walk = bt ? .15 : 0; } // en course : on reste en place et on frappe
     else if (c === 'ar' && (fight || (bt && bt.melee) || shot)) arm = attackPose('ar', t, u.ph)[0] + (shot ? .2 : 0);
     let tint = null; if (rage || u.k > 0) { const k = UCOL[u.k]; tint = _tc.setRGB(k[0] * (rage ? 1.5 : 1), k[1] * (rage ? .7 : 1), k[2] * (rage ? .7 : 1)).clone(); }
     troop(c, u.wx, y, -u.wd, 0, s, arm, walk, lunge, 0, team, tint);

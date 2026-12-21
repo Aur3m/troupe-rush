@@ -56,7 +56,7 @@ function buildLevel(L, run, opt) { G.superSeen = {};
 // Les éléments du niveau sont créés à l'approche et retirés une fois dépassés
 function spawnAhead() {
   const P = G.plan;
-  if (P.endless && P.items.length - G.pi < 12) { P.gen.until(P.gen.st.d + 500); const rest = P.gen.st.items.slice(P.items.length).sort((a, b) => a.d - b.d); P.items.push(...rest); }
+  if (P.endless && P.items.length - G.pi < 12) { const st = P.gen.st; st.Nb = Math.max(10, G.N); st.Nm = Math.max(5, Math.round(G.N * .8)); st.Nw = Math.max(1, Math.round(G.N * .4)); P.gen.until(st.d + 500); /* la suite se règle sur l'armée réelle */ const rest = P.gen.st.items.slice(P.items.length).sort((a, b) => a.d - b.d); P.items.push(...rest); }
   while (G.pi < P.items.length && P.items[G.pi].d < G.d + 140) spawnItem(P.items[G.pi++]);
 }
 function spawnItem(it) {
