@@ -2118,7 +2118,7 @@ function updateObstacles(dt) {
     if (!G.sim && rel < 16 && rel > -1.5) { /* une seule porte est prise : la plus proche du centre de l'armée. Elle se soulève, les autres s'estompent, et l'armée s'y engouffre en entier */
       const near = g.sides.reduce((a, s) => Math.abs(G.x - s.x) < Math.abs(G.x - a.x) ? s : a), split = splitPair(g); if (split && rel < 7) splT = sm(clamp((7 - rel) / 4, 0, 1));
       for (const s of g.sides) { const on = split || s === near, op = on ? '1' : '.45'; if (s.lab.el.style.opacity !== op) s.lab.el.style.opacity = op; s.g.scale.y += ((on ? 1.07 : .96) - s.g.scale.y) * Math.min(1, dt * 10); }
-      if (rel < 7 && !split) { const hw = Math.min(G.R * sqT, near.w / 2 - .2), lo = near.x - near.w / 2 + .2 + hw, hi = near.x + near.w / 2 - .2 - hw, k = sm(clamp((7 - rel) / 4, 0, 1)); oxT = (clamp(G.x, lo, Math.max(lo, hi)) - G.x) * k; }
+      if (rel < 7 && !split) { const room = Math.min(G.x - (near.x - near.w / 2), near.x + near.w / 2 - G.x) - .15; sqT = Math.min(sqT, Math.max(.1, room / Math.max(.3, G.R))); } /* jamais de poussée : l'armée reste sous le doigt et se resserre seulement pour tenir dans sa porte */
     }
   }
   G.sq += (sqT - G.sq) * Math.min(1, dt * 8); G.ox = (G.ox || 0) + (oxT - (G.ox || 0)) * Math.min(1, dt * 9); G.spl = (G.spl || 0) + (splT - (G.spl || 0)) * Math.min(1, dt * 9);
@@ -2297,7 +2297,7 @@ function updateRun(dt) {
   if (keys.l) G.tx -= CONFIG.steerSpeed * dt; if (keys.r) G.tx += CONFIG.steerSpeed * dt;
   let hT = HW; for (const g of G.gates) if (g.half > HW && g.d - G.d < 48 && G.d - g.d < 8) hT = Math.max(hT, g.half); // route élargie autour des rangées de 4-5 portes
   G.half += (hT - G.half) * Math.min(1, dt * 2.5); const H = G.half;
-  G.tx = clamp(G.tx, -H + .8, H - .8); G.x += ((G.invT > 0 ? -G.tx : G.tx) - G.x) * Math.min(1, dt * 14); // commandes inversées par l'objet Confusion G.x = clamp(G.x, -H + .5, H - .5);
+  G.tx = clamp(G.tx, -H + .8, H - .8); G.x += ((G.invT > 0 ? -G.tx : G.tx) - G.x) * Math.min(1, dt * 22); /* l'armée colle au doigt ; commandes inversées par l'objet Confusion */ G.x = clamp(G.x, -H + .5, H - .5);
   if (G.mode === 'run' && G.run === 'master') {
     G.d += CONFIG.speed * .75 * Master.speedMul() * dt; spawnAhead(); Master.update(dt);
     if (G.N <= 0) finishLevel(false); else if (G.d > G.endD) Master.finish();
