@@ -179,18 +179,20 @@ function makePerk(it) {
 }
 const RIVAL_X = HW + 3.4; // piste du rival collée à la route, pour qu'on la voie
 function makeRival(it) { // piste du rival : elle se déroule sous nos yeux puis rejoint la route principale par une bretelle
-  const g = grp(RIVAL_X, it.d), len = it.len + 6, T = ENVX.theme || THEMES[0], strip = new THREE.Group(); strip.position.z = 3; strip.scale.z = .001; g.add(strip);
+  /* si une rangée de 4 ou 5 portes élargit la route le long de cette piste, la piste s'écarte d'autant : les deux grilles ne se chevauchent plus */
+  let wide = 0; for (const q of (G.plan && G.plan.items) || []) if (q.t === 'gate' && q.half && q.d > it.d - 25 && q.d < it.d + it.len + 25) wide = Math.max(wide, q.half - HW); const RX = RIVAL_X + wide;
+  const g = grp(RX, it.d), len = it.len + 6, T = ENVX.theme || THEMES[0], strip = new THREE.Group(); strip.position.z = 3; strip.scale.z = .001; g.add(strip);
   const road = new THREE.Mesh(new THREE.BoxGeometry(5.6, .1, len).translate(0, 0, -len / 2), mat(T.road)); road.position.y = -.04; strip.add(road);
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(.3, .26, len).translate(0, 0, -len / 2), mat(T.edge)); e.position.set(s * 2.95, .1, 0); strip.add(e); }
   for (let z = 5; z < len - 2; z += 7) { const m = new THREE.Mesh(bx(.6, .03, .9), mat(0xd9cbb0)); m.position.set(0, .02, -z); strip.add(m); }
-  const dx = RIVAL_X - (HW - .8), dz = 8, L2 = Math.hypot(dx, dz), ramp = new THREE.Mesh(bx(5, .1, L2 + 2), mat(T.road)); ramp.position.set(-dx / 2, -.05, -(it.len - 2 + dz / 2)); ramp.rotation.y = Math.atan2(dx, dz); ramp.visible = false; g.add(ramp);
+  const dx = RX - (HW - .8), dz = 8, L2 = Math.hypot(dx, dz), ramp = new THREE.Mesh(bx(5, .1, L2 + 2), mat(T.road)); ramp.position.set(-dx / 2, -.05, -(it.len - 2 + dz / 2)); ramp.rotation.y = Math.atan2(dx, dz); ramp.visible = false; g.add(ramp);
   const gates = it.ops.map((op, i) => {
-    const d = it.d + 12 + i * 20, gg = grp(RIVAL_X, d); gg.scale.y = .01;
+    const d = it.d + 12 + i * 20, gg = grp(RX, d); gg.scale.y = .01;
     addMesh(bx(5.2, 2.4, .12), op.op === 'x' || op.v >= 0 ? goodMat : badMat, 0, 1.3, 0, gg);
     for (const s of [-1, 1]) addMesh(bx(.3, 2.9, .3), mat(0xe0a01e), s * 2.75, 1.45, 0, gg);
     return { d, op, g: gg, done: false, pop: 0, lab: new Label('gate', opText(op)) };
   });
-  G.rivals.push({ d0: it.d, len: it.len, count: it.count0, ops: it.ops, gates, rd: it.d, g, strip, ramp, u: 0, cx: 24, lab: new Label('pill red', it.count0), dead: false, merged: false });
+  G.rivals.push({ rx: RX, d0: it.d, len: it.len, count: it.count0, ops: it.ops, gates, rd: it.d, g, strip, ramp, u: 0, cx: 24, lab: new Label('pill red', it.count0), dead: false, merged: false });
 }
 function makeObstacle(it) {
   const o = Object.assign({}, it, { cd: 0 }), d = it.d;

@@ -1264,18 +1264,20 @@ function makePerk(it) {
 }
 const RIVAL_X = HW + 3.4; // piste du rival collée à la route, pour qu'on la voie
 function makeRival(it) { // piste du rival : elle se déroule sous nos yeux puis rejoint la route principale par une bretelle
-  const g = grp(RIVAL_X, it.d), len = it.len + 6, T = ENVX.theme || THEMES[0], strip = new THREE.Group(); strip.position.z = 3; strip.scale.z = .001; g.add(strip);
+  /* si une rangée de 4 ou 5 portes élargit la route le long de cette piste, la piste s'écarte d'autant : les deux grilles ne se chevauchent plus */
+  let wide = 0; for (const q of (G.plan && G.plan.items) || []) if (q.t === 'gate' && q.half && q.d > it.d - 25 && q.d < it.d + it.len + 25) wide = Math.max(wide, q.half - HW); const RX = RIVAL_X + wide;
+  const g = grp(RX, it.d), len = it.len + 6, T = ENVX.theme || THEMES[0], strip = new THREE.Group(); strip.position.z = 3; strip.scale.z = .001; g.add(strip);
   const road = new THREE.Mesh(new THREE.BoxGeometry(5.6, .1, len).translate(0, 0, -len / 2), mat(T.road)); road.position.y = -.04; strip.add(road);
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(.3, .26, len).translate(0, 0, -len / 2), mat(T.edge)); e.position.set(s * 2.95, .1, 0); strip.add(e); }
   for (let z = 5; z < len - 2; z += 7) { const m = new THREE.Mesh(bx(.6, .03, .9), mat(0xd9cbb0)); m.position.set(0, .02, -z); strip.add(m); }
-  const dx = RIVAL_X - (HW - .8), dz = 8, L2 = Math.hypot(dx, dz), ramp = new THREE.Mesh(bx(5, .1, L2 + 2), mat(T.road)); ramp.position.set(-dx / 2, -.05, -(it.len - 2 + dz / 2)); ramp.rotation.y = Math.atan2(dx, dz); ramp.visible = false; g.add(ramp);
+  const dx = RX - (HW - .8), dz = 8, L2 = Math.hypot(dx, dz), ramp = new THREE.Mesh(bx(5, .1, L2 + 2), mat(T.road)); ramp.position.set(-dx / 2, -.05, -(it.len - 2 + dz / 2)); ramp.rotation.y = Math.atan2(dx, dz); ramp.visible = false; g.add(ramp);
   const gates = it.ops.map((op, i) => {
-    const d = it.d + 12 + i * 20, gg = grp(RIVAL_X, d); gg.scale.y = .01;
+    const d = it.d + 12 + i * 20, gg = grp(RX, d); gg.scale.y = .01;
     addMesh(bx(5.2, 2.4, .12), op.op === 'x' || op.v >= 0 ? goodMat : badMat, 0, 1.3, 0, gg);
     for (const s of [-1, 1]) addMesh(bx(.3, 2.9, .3), mat(0xe0a01e), s * 2.75, 1.45, 0, gg);
     return { d, op, g: gg, done: false, pop: 0, lab: new Label('gate', opText(op)) };
   });
-  G.rivals.push({ d0: it.d, len: it.len, count: it.count0, ops: it.ops, gates, rd: it.d, g, strip, ramp, u: 0, cx: 24, lab: new Label('pill red', it.count0), dead: false, merged: false });
+  G.rivals.push({ rx: RX, d0: it.d, len: it.len, count: it.count0, ops: it.ops, gates, rd: it.d, g, strip, ramp, u: 0, cx: 24, lab: new Label('pill red', it.count0), dead: false, merged: false });
 }
 function makeObstacle(it) {
   const o = Object.assign({}, it, { cd: 0 }), d = it.d;
@@ -1993,18 +1995,18 @@ function updateRivals(dt) {
     if (r.dead) continue;
     if (G.d > r.d0 - 62 && r.u < 1) { // la piste se déroule, la poussière vole
       r.u = Math.min(1, r.u + dt / 1.3); const tip = r.d0 - 3 + sm(r.u) * (r.len + 6);
-      if (!G.sim) { if (every('rivalDust', 50)) burst(RIVAL_X + (Math.random() - .5) * 6, .25, tip, 0xb8a080, 4, 2.5, 2); if (!r.snd) { r.snd = 1; if (SFX.thud) SFX.thud(); } }
+      if (!G.sim) { if (every('rivalDust', 50)) burst(r.rx + (Math.random() - .5) * 6, .25, tip, 0xb8a080, 4, 2.5, 2); if (!r.snd) { r.snd = 1; if (SFX.thud) SFX.thud(); } }
     }
     if (!G.sim) { r.strip.scale.z = Math.max(.001, sm(r.u)); r.ramp.visible = r.u >= 1; }
     const tip = r.d0 - 3 + sm(r.u) * (r.len + 6);
     for (const gt of r.gates) { if (tip >= gt.d) gt.pop = Math.min(1, gt.pop + dt * 3.5); if (!G.sim) { const q = gt.pop, e = q < 1 ? 1 + 1.7 * Math.pow(q - 1, 3) + .7 * Math.pow(q - 1, 2) : 1; gt.g.scale.y = Math.max(.01, e); } }
-    if (!r.merging) { r.cx = lerp(24, RIVAL_X, sm((r.u - .25) / .75)); r.rd = clamp(G.d + 14, r.d0, r.d0 + r.len); }
+    if (!r.merging) { r.cx = lerp(24, r.rx, sm((r.u - .25) / .75)); r.rd = clamp(G.d + 14, r.d0, r.d0 + r.len); }
     for (const gt of r.gates) if (!gt.done && r.rd >= gt.d) {
       gt.done = true; gt.g.visible = false; gt.lab.hide(); r.count = applyOp(r.count, gt.op); r.lab.set(r.count); r.lab.bump = 1;
-      burst(RIVAL_X, 1.5, gt.d, 0xe3262f, 12, 4);
+      burst(r.rx, 1.5, gt.d, 0xe3262f, 12, 4);
     }
     if (r.rd >= r.d0 + r.len && !r.merged) { // la foule emprunte la bretelle avant de rejoindre la route
-      r.merging = Math.min(1, (r.merging || 0) + dt / .9); const m = sm(r.merging); r.cx = lerp(RIVAL_X, 0, m); r.rd = lerp(r.d0 + r.len, r.d0 + 70, m);
+      r.merging = Math.min(1, (r.merging || 0) + dt / .9); const m = sm(r.merging); r.cx = lerp(r.rx, 0, m); r.rd = lerp(r.d0 + r.len, r.d0 + 70, m);
       if (r.merging < 1) continue;
       r.merged = true; r.dead = true; G.world.remove(r.g); r.lab.remove(); for (const gt of r.gates) { G.world.remove(gt.g); gt.lab.remove(); }
       const grp_ = G.groups.find(g => g.rivalOf && g.count === 0 && g.alive); if (grp_) { grp_.count = r.count; grp_.lab.set(r.count); grp_.lab.bump = 1; }
@@ -2475,7 +2477,7 @@ function updateLabels() {
   for (const g of G.groups) if (g.alive && g.count > 0) g.lab.place(g.x, 1.6 + g.r * .15, g.d, 1); else if (g.alive) g.lab.hide();
   for (const e of G.enemies) if (e.lab && e.alive) { e.lab.set(Math.ceil(e.hp)); e.lab.place(e.x, 1.3 + e.T.sc, e.d, 1); }
   for (const p of G.perks) if (!p.done) p.lab.place(0, 4.4, p.d, 1);
-  for (const r of G.rivals) if (!r.dead) { r.lab.place(r.cx, 1.7, r.rd, 1); for (const gt of r.gates) if (!gt.done && gt.pop > .7) gt.lab.place(RIVAL_X, 3.2, gt.d, .8); else gt.lab.hide(); }
+  for (const r of G.rivals) if (!r.dead) { r.lab.place(r.cx, 1.7, r.rd, 1); for (const gt of r.gates) if (!gt.done && gt.pop > .7) gt.lab.place(r.rx, 3.2, gt.d, .8); else gt.lab.hide(); }
   const E = G.end;
   if (E) {
     if (E.steps) for (const s of E.steps) { if (G.mode === 'bonus' || G.mode === 'end' || E.d - G.d < 30) { if (E.kind === 'tower') s.lab.place(3.4, s.h, E.d + 2, .9); else s.lab.place(0, s.h + .3, s.d + .2, 1); } else s.lab.hide(); }

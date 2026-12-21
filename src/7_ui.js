@@ -65,7 +65,7 @@ function updateLabels() {
   for (const g of G.groups) if (g.alive && g.count > 0) g.lab.place(g.x, 1.6 + g.r * .15, g.d, 1); else if (g.alive) g.lab.hide();
   for (const e of G.enemies) if (e.lab && e.alive) { e.lab.set(Math.ceil(e.hp)); e.lab.place(e.x, 1.3 + e.T.sc, e.d, 1); }
   for (const p of G.perks) if (!p.done) p.lab.place(0, 4.4, p.d, 1);
-  for (const r of G.rivals) if (!r.dead) { r.lab.place(r.cx, 1.7, r.rd, 1); for (const gt of r.gates) if (!gt.done && gt.pop > .7) gt.lab.place(RIVAL_X, 3.2, gt.d, .8); else gt.lab.hide(); }
+  for (const r of G.rivals) if (!r.dead) { r.lab.place(r.cx, 1.7, r.rd, 1); for (const gt of r.gates) if (!gt.done && gt.pop > .7) gt.lab.place(r.rx, 3.2, gt.d, .8); else gt.lab.hide(); }
   const E = G.end;
   if (E) {
     if (E.steps) for (const s of E.steps) { if (G.mode === 'bonus' || G.mode === 'end' || E.d - G.d < 30) { if (E.kind === 'tower') s.lab.place(3.4, s.h, E.d + 2, .9); else s.lab.place(0, s.h + .3, s.d + .2, 1); } else s.lab.hide(); }
