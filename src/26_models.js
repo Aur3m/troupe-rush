@@ -340,7 +340,12 @@ stepFrame = function (dt) { const r = _stepFrameLab(dt); const hide = G.mode ===
     let t = ''; const S = n => ic('starF').repeat(n), pc = v => Math.round(v * 100) + ' %';
     if (r.stars) {
       if (r.master && r.camp) t = `${T('Score')} <b>${pc(r.master.pct)}</b> · ${S(2)} 85 % · ${S(3)} 98 %`;
-      else if (G.run === 'army') t = `${T('Survivants')} <b>${pc(G.battleKeep || 0)}</b> · ${S(2)} 20 % · ${S(3)} 50 %`;
+    }
+    if (r.master && !r.master.quiz && r.master.opt) { /* le pourcentage seul ne dit rien : on montre l'armée obtenue et celle du meilleur chemin */
+      t = `${T('Ton armée')} <b>${fmtN(G.N)}</b> · ${T('meilleur chemin')} <b>${fmtN(Math.round(r.master.opt))}</b>` + (t ? '<br>' + t : '');
+    }
+    if (r.stars && !(r.master && r.camp)) {
+      if (G.run === 'army') t = `${T('Survivants')} <b>${pc(G.battleKeep || 0)}</b> · ${S(2)} 20 % · ${S(3)} 50 %`;
       else if (G.run === 'level' && G.ch && G.ch.n) t = `${T('Bonnes portes')} <b>${G.ch.ok}/${G.ch.n}</b> · ${S(2)} 75 % · ${S(3)} ${T('toutes')}`;
     }
     e.innerHTML = t; e.style.display = t ? '' : 'none';

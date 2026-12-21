@@ -270,7 +270,7 @@ const Platform = (() => {
       if (SAVE.noAds || SAVE.level < 4 || t - SAVE.lastMid < CONFIG.midgameGap * 1000 || (PLATFORM === 'web' && !TEST_ADS)) { done(); return; }
       SAVE.lastMid = t; AN.ev('midgame');
       if (PLATFORM === 'crazygames' && sdk()) { sdk().ad.requestAd('midgame', { adFinished: done, adError: done }); return; }
-      if (TEST_ADS) simulate(done, 'Publicité entre deux niveaux (simulée)'); else done();
+      done(); /* pas de fausse publicité imposée tant qu'aucun réseau n'est branché : elle ne rapportait rien et affichait un texte de développement */
     },
     purchase(id, onDone) { if (TEST_ADS || PLATFORM === 'web') simulate(() => onDone(true), 'Achat simulé'); else onDone(false); },
     track(e, d) { /* point de branchement vers les statistiques de la plateforme */ },
