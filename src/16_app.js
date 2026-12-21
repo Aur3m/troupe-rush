@@ -7,7 +7,7 @@ const CONTACT_EMAIL = ''; // à remplir : adresse qui reçoit les avis des teste
 const SITE = 'https://aur3m.github.io/troupe-rush/';
 const ADS_ON = !NATIVE; // bêta Android : aucune publicité, les boutons vidéo sont masqués
 if (!ADS_ON) document.body.classList.add('noads');
-const RELEASE_NOTES = ['Tous les modèles refaits : boss, ennemis, soldats, pièges, portes, château', 'Une formation par classe : boucliers devant, épées au milieu, archers derrière', 'Combat final refait, avec bandeau VS et bouton Passer', 'Fin de combat détaillée : qui avait quoi, et pourquoi', 'Portes dorées ×2, rares et gardées'];
+const RELEASE_NOTES = ['Tous les modèles refaits : boss, ennemis, soldats, pièges, portes, château', 'Une formation par classe : boucliers devant, épées au milieu, archers derrière', 'Combat final refait, avec bandeau VS et bouton Passer', 'Fin de combat détaillée : qui avait quoi, et pourquoi', 'Portes dorées ×2, rares et gardées', 'Étoiles visibles pendant la partie', 'Passage à cheval : vise le pilier pour couper l’armée entre deux portes'];
 if (PPref) PPref.get({ key: 'save' }).then(r => { // si le stockage web a été vidé, la copie native reprend le relais
   try { const v = r && r.value; if (v && !localStorage.getItem(Store.key)) { localStorage.setItem(Store.key, v); location.reload(); } } catch (e) { }
 }).catch(() => { });
