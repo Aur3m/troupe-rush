@@ -3994,7 +3994,8 @@ syncCrowd = function (pop) {
   if (G.sim) return _syncCrowdT.apply(this, arguments);
   const before = G.units.slice(), w0 = before.reduce((s, u) => s + UK[u.k], 0), r = _syncCrowdT.apply(this, arguments);
   const w1 = G.units.reduce((s, u) => s + UK[u.k], 0);
-  if (w1 < w0 && (G.mode === 'run' || G.mode === 'battle' || G.mode === 'bonus')) { const now = new Set(G.units), team = teamCol().getHex(); let n = 0; for (const u of before) if (!now.has(u) && n++ < 14) addDead(u.c, u.wx, u.wd, u.s * US[u.k], 0, team); }
+  /* les corps ne restent qu'au combat final : en course, l'armée ne sème plus de soldats derrière elle */
+  if (w1 < w0 && G.mode === 'battle') { const now = new Set(G.units), team = teamCol().getHex(); let n = 0; for (const u of before) if (!now.has(u) && n++ < 14) addDead(u.c, u.wx, u.wd, u.s * US[u.k], 0, team); }
   return r;
 };
 /* Les flèches partent des archers ; sans archers, elles passent au-dessus des rangs depuis l'arrière */
