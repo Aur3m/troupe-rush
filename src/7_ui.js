@@ -4,7 +4,7 @@ function renderEntities(dt) {
   const cix = { sw: 0, ar: 0, sh: 0 };
   G.units.forEach(u => {
     u.x += (u.tx - u.x) * k; u.z += (u.tz - u.z) * k; u.s += (1 - u.s) * Math.min(1, dt * 7);
-    u.wx = G.x + (G.ox || 0) + u.x * G.sq; u.wd = G.d + u.z;
+    u.wx = G.x + (G.ox || 0) + u.x * G.sq + (G.spl > .01 ? (u.x >= 0 ? 1 : -1) * .55 * G.spl : 0); u.wd = G.d + u.z; /* à cheval sur deux portes : l'armée s'ouvre en deux colonnes */
     if (G.sim) return;
     const im = CLS_IM.me[u.c], i = cix[u.c]++; if (i >= MAXU) return;
     setInst(im, i, u.wx, G.y + (moving ? Math.abs(Math.sin(G.time * 13 + u.ph)) * .1 : 0), -u.wd, 0, u.s * US[u.k]);

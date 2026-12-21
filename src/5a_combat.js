@@ -168,8 +168,32 @@ function groupDead(g) {
 
 /* ================= Portes ================= */
 function sideValue(o, N) { if (o.op === 'conv') return N; if (o.op === '+' && o.cls) return N + o.v; if (o.op === 'atk' || o.op === 'steal') { const t = MP.ahead('player'); return N + (t ? t.N * o.v / 100 * (o.op === 'steal' ? 1 : .5) : 0); } return o.op === 'buy' ? N + UNITS[o.u].cost * (o.q || 1) * .5 : o.op === 'stat' ? N + 8 : o.op === 'lock' ? (N >= o.req ? N * 2 : N * .65) : o.mystery ? N + 10 : applyOp(N, o); }
+/* Passage à cheval : pile sur le pilier entre deux portes simples, l'armée se coupe en deux et chaque moitié prend sa porte.
+   Rentable entre deux portes additives, mauvais dès qu'il y a un ×2 ou une porte rouge : c'est un geste à calculer. */
+const SPLIT_W = .45;
+function splitPair(g) {
+  if (g.kind === 'moving' || g.kind === 'cyclic' || g.sides.length !== 2 || G.N < 4) return false;
+  if (!g.sides.every(s => ['+', '-', 'x', '/'].includes(s.o.op) && !s.o.cls && !s.o.mystery && !s.o.hidden && !s.o.charge && !s.dead)) return false;
+  return Math.abs(G.x - (g.sides[0].x + g.sides[1].x) / 2) < SPLIT_W;
+}
+function passSplit(g) {
+  const [a, b] = g.sides[0].x < g.sides[1].x ? g.sides : [g.sides[1], g.sides[0]], N = G.N, h1 = Math.ceil(N / 2), h2 = N - h1;
+  const r1 = Math.max(0, applyOp(h1, a.o, capN())), r2 = Math.max(0, applyOp(h2, b.o, capN()));
+  let after = Math.min(capN(), r1 + r2); if (after < N) after = Math.max(after, Math.max(1, Math.ceil(N * .03)));
+  const best = Math.max(sideValue(a.o, N), sideValue(b.o, N)), goodChoice = after >= best, good = after >= N; G.chBefore = N;
+  if (a.o.op === 'x' || b.o.op === 'x') G.armyScale = 1;
+  if (after > N) addTroops(after - N); else if (after < N) { loseTroops(N - after); G.deathCause = 'gate'; }
+  G.armyScale = 0;
+  floatText(opText(a.o), a.x, 2.6, G.d + 2, r1 >= h1 ? 'good' : 'bad'); floatText(opText(b.o), b.x, 2.6, G.d + 2, r2 >= h2 ? 'good' : 'bad'); floatText('½ + ½', G.x, 3.9, G.d + 2, 'gold');
+  if (after > N) growFx(after / Math.max(1, N), a.o);
+  flash(good ? '#ffd84a' : '#ff3344', .25); if (good) SFX.good(); else { SFX.bad(); buzz(60); }
+  for (const s of [a, b]) { burst(s.x, 1.5, g.d, s === a ? (r1 >= h1 ? 0x2b8cff : 0xff3344) : (r2 >= h2 ? 0x2b8cff : 0xff3344), 18, 6); s.g.visible = false; s.lab.hide(); s.dead = true; }
+  const hadErr = G.ch && G.ch.err; choiceMade(g, sideValue(a.o, N) <= sideValue(b.o, N) ? a : b, goodChoice);
+  if (!goodChoice && G.ch && G.ch.err && !hadErr) { G.ch.err.took = '½ ' + opText(a.o) + ' + ½ ' + opText(b.o); G.ch.err.gotN = after; }
+  G.splits = (G.splits || 0) + 1;
+}
 function passGate(g) {
-  g.done = true; let side = null;
+  g.done = true; if (splitPair(g)) return passSplit(g); let side = null;
   if (g.kind === 'moving') { const s = g.sides[0]; if (Math.abs(G.x - s.x) < s.w / 2 + .3) side = s; }
   else side = g.sides.reduce((a, s) => Math.abs(G.x - s.x) < Math.abs(G.x - a.x) ? s : a);
   for (const s of g.sides) if (s !== side) { s.g.visible = false; s.lab.hide(); s.dead = true; }
