@@ -191,7 +191,28 @@ function castleGeo() {
   for (let k = 0; k < 9; k++) P.push({ g: AT(ABlob(.28 + A_hash(k, 3, 8) * .2, 0), 4.0 - A_hash(k, 1, 1) * 1.6, .4 + k * .36, 1.03, 0, k, 0, 1, 1, .35), c: k % 2 ? 0x5a9a3e : 0x4a8232 });
   return art(P, { amp: .05, f: 1.6, jit: .09, ao: [.68, 1.06] });
 }
+/* Duel et battle royale : pas de multiplicateur de pièces à la fin, donc pas d'escaliers. Une arène marque l'arrivée :
+   arche à damier sur la ligne, fanions le long du champ de bataille, tribune de pierre au fond. */
+function arenaGeo() {
+  const P = [], W = HW + .5, CK = [0xf4f0e6, 0x26262c];
+  for (const s of [-1, 1]) P.push({ g: AT(ALathe([[.5, 0], [.52, .3], [.36, .5], [.3, 4.6], [.42, 4.8], [.42, 5.1], [0, 5.14]], 7), s * W, 0, 0, 0, s * .5), c: STONEL }, { g: AT(ABox(1.1, .3, 1.1, .08), s * W, .15, 0, 0, .3), c: STONED }, { g: AT(AHorn(.3, .9, 0, 6), s * W, 5.1, 0), c: REDW }, { g: AT(ABlob(.12, 0), s * W, 6.05, 0), c: GOLDM });
+  P.push({ g: ASeg([-W, 4.85, 0], [W, 4.85, 0], .14, .14, 6), c: TIMBD });
+  const n = 12, cw = 2 * (W - .4) / n; for (let k = 0; k < n; k++) for (let r = 0; r < 2; r++) P.push({ g: AT(ACut(cw, .45, .06), -W + .4 + (k + .5) * cw, 4.5 - r * .45, 0), c: CK[(k + r) % 2], amp: .008, jit: .03 });
+  for (let k = 0; k < n; k += 2) P.push({ g: AT(AHorn(cw * .5, .4, 0, 3), -W + .4 + (k + .5) * cw, 3.82, 0, Math.PI, 0, 0, 1, 1, .1), c: k % 4 ? REDW : GOLDM, amp: .008 });
+  /* fanions le long du champ de bataille */
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const z = -24 - k * 7, x = s * (HW + .9); P.push({ g: ASeg([x, 0, z], [x + s * .05, 3.0, z], .07, .05, 5), c: TIMB }, { g: AT(ABox(.9, .55, .05, .02, .35), x - s * .48, 2.65, z), c: (k + (s > 0)) % 2 ? REDW : 0x2f6fd0 }, { g: AT(ABlob(.2, 0), x, .1, z, 0, k, 0, 1.3, .6, 1.3), c: STONED }); }
+  /* tribune de pierre au fond */
+  for (let k = -4; k <= 4; k++) P.push({ g: AT(ABox(1.25, 1.5 + (k % 2 ? .5 : 0), 1.2, .1), k * 1.3, .75 + (k % 2 ? .25 : 0), -64), c: k % 2 ? STONE : STONEL });
+  for (const s of [-1, 1]) P.push({ g: AT(ABox(1.1, 2.4, .06, .03, .6), s * 3.2, 3.2, -63.4), c: s > 0 ? REDW : 0x2f6fd0 }, { g: ASeg([s * 3.2, 1.8, -63.5], [s * 3.2, 4.6, -63.5], .07, .06, 5), c: TIMBD });
+  P.push({ g: AT(ABlob(.5, 0), 0, 2.9, -64, 0, 0, 0, 1, 1, .5), c: GOLDM });
+  return art(P, { amp: .035, f: 1.8, jit: .08, ao: [.75, 1.05] });
+}
+function makeArena(it) {
+  const E = { kind: 'arena', d: it.d, base: it.base, hp: 0, max: 1, steps: [], g: grp(0, it.d - 34), labs: [] }; /* l'arche est franchie 20 m avant le combat : elle ne masque pas les armées */
+  amesh('arena', arenaGeo, 0, 0, 0, E.g); G.end = E;
+}
 makeEnd = function (it) {
+  if (G.run === 'duel' || G.run === 'mp') return makeArena(it);
   const E = { kind: it.kind, d: it.d, base: it.base, hp: it.hp, max: it.hp, steps: [], g: grp(0, it.d), labs: [] };
   if (it.kind === 'stairs') {
     CONFIG.stairs.forEach((mult, i) => {
@@ -199,7 +220,7 @@ makeEnd = function (it) {
       amesh('stair' + i, () => { const P = [{ g: AT(ABox(HW * 2 - 1, h, 3, .1), 0, h / 2, 0), c: hex }, { g: AT(ABox(HW * 2 - .7, .14, .5, .04), 0, h + .02, 1.3), c: STONEL }];
         for (const s of [-1, 1]) P.push({ g: AT(ABox(.5, h + .7, 3.05, .1, .85, 1), s * (HW - .3), (h + .7) / 2, 0), c: dk }, { g: AT(ABlob(.26, 0), s * (HW - .3), h + .86, .9, 0, i, 0), c: i % 2 ? GOLDM : STONEL });
         return art(P, { amp: .04, f: 1.7, seed: i, jit: .08, ao: [.8, 1.05] }); }, 0, 0, d + 1.5);
-      E.steps.push({ d, h, mult, cost: Math.max(1, Math.round(it.base * (1 + i * .35))), lab: new Label('step', '×' + fmt(mult)) });
+      E.steps.push({ d, h, mult, cost: Math.max(1, Math.round(it.base * (1 + i * .35))), lab: new Label('step', ic('coin') + ' ×' + fmt(mult)) });
     });
   } else if (it.kind === 'castle') {
     const m = amesh('castle', castleGeo, 0, 0, 0, E.g); m.position.z = -8;
@@ -208,7 +229,7 @@ makeEnd = function (it) {
     amesh('twBase', () => art([{ g: ALathe([[2.7, 0], [2.75, .16], [2.4, .3], [2.3, .42], [0, .44]], 9), c: STONE, jit: .14 }, { g: AT(ABox(.9, .36, .9, .1), 2.6, .5, 0, 0, .3), c: STONED }], { amp: .05, f: 1.6 }), 0, 0, it.d + 2);
     amesh('twPole', () => { const P = [{ g: ASeg([0, 0, 0], [.06, 12.2, 0], .17, .1, 6), c: TIMB }, { g: AT(ABlob(.2, 0), .06, 12.35, 0), c: GOLDM }, { g: AT(ABox(1.5, .85, .05, .02, .5), .85, 11.6, 0), c: REDW }];
       for (let k = 1; k < 11; k++) P.push({ g: AT(ABox(.5, .07, .09, .02), 0, k * 1.1, 0, 0, 0, (k % 2 - .5) * .1), c: k % 2 ? GOLDM : TIMBD }); return art(P, { amp: .03, f: 2 }); }, 2.6, .4, it.d + 2);
-    CONFIG.stairs.forEach((mult, i) => { E.steps.push({ d: it.d, h: (i + 1) * 1.1, mult, cost: Math.max(1, Math.round(it.base * (1 + i * .35))), lab: new Label('step', '×' + fmt(mult)) }); });
+    CONFIG.stairs.forEach((mult, i) => { E.steps.push({ d: it.d, h: (i + 1) * 1.1, mult, cost: Math.max(1, Math.round(it.base * (1 + i * .35))), lab: new Label('step', ic('coin') + ' ×' + fmt(mult)) }); });
     E.stack = [];
   }
   G.end = E;
