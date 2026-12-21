@@ -86,7 +86,7 @@ function makeGen(o) {
     } else if (U('cyclic') && r < .27) {
       const mk = () => [plus(st.Nb), mul(st.Nb), minus(st.Nb)];
       const sides = [{ o: Object.assign({}, mk()[0], { cycle: mk(), ph: 0 }) }, { o: Object.assign({}, mk()[1], { cycle: mk(), ph: 1 }) }];
-      sides.forEach(s => { s.o.op = s.o.cycle[s.o.ph].op; s.o.v = s.o.cycle[s.o.ph].v; });
+      sides.forEach(s => { s.o.op = s.o.cycle[s.o.ph].op; s.o.v = s.o.cycle[s.o.ph].v; delete s.o.gold; s.o.cycle.forEach(c => delete c.gold); }); /* une porte qui change de valeur n'est jamais dorée : sinon elle restait dorée en passant au négatif */
       push({ t: 'gate', kind: 'cyclic', d: st.d, sides, per: 1.2 });
       const all = sides[0].o.cycle.concat(sides[1].o.cycle); st.Nb = best(all); st.Nw = worst(all);
     } else if (false && r < .36) {

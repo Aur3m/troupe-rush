@@ -20,7 +20,7 @@ makeGate = function (it) {
   const n = it.sides.length, half = it.half || HW, dw = 2 * half / n; g.half = half;
   it.sides.forEach((s, i) => {
     const w = it.kind === 'moving' ? s.w || 3.6 : dw - .2, x = it.kind === 'moving' ? 0 : -half + (i + .5) * dw;
-    const o = JSON.parse(JSON.stringify(s.o)), gr = grp(x, it.d), tone = o.charge ? 'charge' : o.gold ? 'gold' : '', wk = Math.round(w * 20) / 20;
+    const o = JSON.parse(JSON.stringify(s.o)), gr = grp(x, it.d), tone = o.charge ? 'charge' : isGold(o) ? 'gold' : '', wk = Math.round(w * 20) / 20;
     const panel = addMesh(bx(w - .35, 2.6, .12), gateMat(o), 0, 1.45, 0, gr);
     amesh('gfr' + wk + tone, () => gateFrameGeo(wk, tone), 0, 0, 0, gr);
     let ring = null;
