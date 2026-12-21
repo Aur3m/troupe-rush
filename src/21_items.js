@@ -46,7 +46,7 @@ function hitWith(k, t, src) { // effet d'un objet sur sa cible (le joueur ou un 
   const I = ITEMS[k];
   if (t === 'player') {
     if (G.wardT > 0 || protectedNow()) { G.wardT = 0; if (!G.sim) floatText('🛡', G.x, 2.8, G.d + 3, 'good'); return; }
-    if (k === 'smoke') G.smokeT = 5; if (k === 'tornado') G.rollT = 4.2;
+    if (k === 'smoke') G.smokeT = 6; if (k === 'tornado') G.rollT = 4.2;
     if (k === 'confuse') { if (!(G.invT > 0)) G.tx = -G.tx; G.invT = 5; }
     if (k === 'fire') { const n = Math.max(1, Math.round(G.N * .12)); loseTroops(n); G.deathCause = 'attack'; if (!G.sim) for (let i = 0; i < 8; i++) setTimeout(() => burst(G.x + (Math.random() - .5) * G.R * 2, .5, G.d + (Math.random() - .5) * G.R, 0xff7a1a, 6, 4), i * 60); }
     if (!G.sim) { floatText(`${ic(I.ic)} ${src.name || ''}`, G.x, 3, G.d + 4, 'bad'); flash('#' + I.col.toString(16).padStart(6, '0'), .25); SFX.bad(); }
