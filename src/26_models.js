@@ -291,7 +291,7 @@ updateEnv = function () {
   ROADX.cd.forEach((p, i) => { while (p.d < G.d - 30) p.d += ENV.span; while (p.d > G.d - 30 + ENV.span) p.d -= ENV.span; D.position.set(p.u * (hw - .9), .004, -p.d); D.rotation.set(0, p.r, 0); D.scale.set(p.s, 1, p.s); D.updateMatrix(); ROADX.cob.setMatrixAt(i, D.matrix); });
   ROADX.cob.instanceMatrix.needsUpdate = true;
   const base = Math.floor(G.d / 2.4) - 10;
-  for (let i = 0; i < 60; i++) for (let s = 0; s < 2; s++) { const k = base + i, h = A_hash(k, s, 3), sc = .55 + h * .75; D.position.set((s ? 1 : -1) * (hw + .12 + (h - .5) * .16), .12, -(k * 2.4 + h)); D.rotation.set(0, h * 6.28, 0); D.scale.set(sc, sc, sc); D.updateMatrix(); ROADX.curb.setMatrixAt(i * 2 + s, D.matrix); }
+  for (let i = 0; i < 60; i++) for (let s = 0; s < 2; s++) { const k = base + i, slot = ((k % 60) + 60) % 60, h = A_hash(k, s, 3), sc = .55 + h * .75; /* chaque pierre garde sa case, donc sa teinte : sinon les couleurs glissaient d'une pierre à l'autre et les bordures clignotaient */ D.position.set((s ? 1 : -1) * (hw + .12 + (h - .5) * .16), .12, -(k * 2.4 + h)); D.rotation.set(0, h * 6.28, 0); D.scale.set(sc, sc, sc); D.updateMatrix(); ROADX.curb.setMatrixAt(slot * 2 + s, D.matrix); }
   ROADX.curb.instanceMatrix.needsUpdate = true;
 };
 
@@ -315,3 +315,34 @@ buildLevel = function () { const r = _buildLevelM.apply(this, arguments); warmMo
 /* ---------- Écran de fin : les étiquettes du parcours (×2, ×3, compteur) ne restent plus affichées par-dessus ---------- */
 const _stepFrameLab = stepFrame;
 stepFrame = function (dt) { const r = _stepFrameLab(dt); const hide = G.mode === 'end' && !$('end').classList.contains('hide'); if (labelsEl.dataset.h !== (hide ? '1' : '0')) { labelsEl.dataset.h = hide ? '1' : '0'; labelsEl.style.visibility = hide ? 'hidden' : ''; } return r; };
+
+/* ---------- Étoiles en direct : on voit pendant la partie ce qu'on est en train de gagner, et pourquoi on en perd une ---------- */
+// Règle de la campagne : 1 étoile pour finir, 2 avec au moins 75 % de bonnes portes, 3 sans aucune mauvaise porte.
+(function () {
+  const st = document.createElement('style'); st.textContent = '#starHud{display:none;align-items:center;gap:1px;background:rgba(0,0,0,.45);padding:5px 7px;border-radius:10px;font-size:13px;white-space:nowrap}#starHud .ic{width:14px;height:14px;color:#ffd84a}#starHud .off .ic{color:rgba(255,255,255,.28)}#starHud small{margin-left:4px;font-size:12px}#starHud.drop{animation:sdrop .5s}@keyframes sdrop{30%{transform:scale(1.25) rotate(-6deg);background:#c8372f}}#eStarRule{font-size:13px;opacity:.9;margin:0 0 4px;text-align:center}#eStarRule b{color:#ffd84a}';
+  document.head.appendChild(st); const el = document.createElement('div'); el.id = 'starHud'; $('lvl').after(el);
+  let key = '', last = 3;
+  const live = () => { const c = G.ch; return !c || c.n === 0 ? 3 : campStars('choices', c); };
+  const _sf = stepFrame;
+  stepFrame = function (dt) {
+    const r = _sf(dt); if (G.sim) return r;
+    const on = G.run === 'level' && G.ch && G.ch.total > 0 && (G.mode === 'run' || G.mode === 'bonus' || G.mode === 'perk'), k = on ? live() + ':' + G.ch.ok + '/' + G.ch.n : 'off';
+    if (k !== key) {
+      key = k; el.style.display = on ? 'flex' : 'none';
+      if (on) { const s = live(); el.innerHTML = [1, 2, 3].map(i => `<span class="${i <= s ? '' : 'off'}">${ic('starF')}</span>`).join('') + `<small>${G.ch.ok}/${G.ch.n}</small>`;
+        if (s < last && G.ch.n > 0) { el.classList.remove('drop'); void el.offsetWidth; el.classList.add('drop'); floatText('−' + ic('starF'), G.x, 3.4, G.d + 2, 'bad'); } last = s; } else last = 3;
+    }
+    return r;
+  };
+  const _de = decorateEnd;
+  decorateEnd = function (r) {
+    _de(r); let e = $('eStarRule'); if (!e) { e = document.createElement('div'); e.id = 'eStarRule'; $('eStars').after(e); }
+    let t = ''; const S = n => ic('starF').repeat(n), pc = v => Math.round(v * 100) + ' %';
+    if (r.stars) {
+      if (r.master && r.camp) t = `${T('Score')} <b>${pc(r.master.pct)}</b> · ${S(2)} 85 % · ${S(3)} 98 %`;
+      else if (G.run === 'army') t = `${T('Survivants')} <b>${pc(G.battleKeep || 0)}</b> · ${S(2)} 20 % · ${S(3)} 50 %`;
+      else if (G.run === 'level' && G.ch && G.ch.n) t = `${T('Bonnes portes')} <b>${G.ch.ok}/${G.ch.n}</b> · ${S(2)} 75 % · ${S(3)} ${T('toutes')}`;
+    }
+    e.innerHTML = t; e.style.display = t ? '' : 'none';
+  };
+})();
