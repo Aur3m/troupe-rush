@@ -115,7 +115,8 @@ function updateObstacles(dt) {
         break;
       case 'conv':
         for (const a of o.arrows) { a.position.x = ((a.position.x + o.dir * dt * 4 + HW) % (HW * 2) + HW * 2) % (HW * 2) - HW; }
-        if (G.d > o.d && G.d < o.d + o.len && G.mode === 'run') { G.x += o.dir * 3.4 * dt; G.tx += o.dir * 3.4 * dt; }
+        if (o.logs) for (const l of o.logs) l.rotation.z -= o.dir * dt * 7;
+        { /* la poussée monte et retombe en douceur sur 2 m à l'entrée et à la sortie */ const k = G.mode === 'run' ? clamp(Math.min(G.d - o.d + 1, o.d + o.len + 1 - G.d) / 2, 0, 1) : 0; if (k > 0) { const dx = o.dir * 3.4 * dt * k * (G.invT > 0 ? -1 : 1); G.tx += dx; } }
         break;
     }
     if (o.t === 'conv' || protectedNow() || G.mode !== 'run' || rel > G.R + 2 || rel < -(o.len || 0) - G.R - 2) continue;

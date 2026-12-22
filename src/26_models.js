@@ -161,9 +161,13 @@ makeObstacle = function (it) {
         for (const s of [-1, 1]) P.push({ g: AT(ABox(.2, .2, L, .05), s * 1.6, -.1, 0), c: TIMBD }, { g: ASeg([s * 1.86, .1, -L / 2], [s * 1.86, .14, L / 2], .05, .05, 4), c: 0xc9b07a });
         if (!safe) P.push({ g: AT(ABox(.07, .2, .8, .02), .5, .03, -L * .2, 0, .5), c: 0x3a2412 }, { g: AT(ABox(.07, .2, .6, .02), -.8, .03, L * .25, 0, -.6), c: 0x3a2412 }); return art(P, { amp: .022, f: 2.4, seed: k }); }, -4 + k * 4, .1, d + it.len / 2); t.userData.y = .1; return t; });
     o.fallen = [false, false, false];
-  } else if (it.t === 'conv') {
-    addMesh(bx(HW * 2, .03, it.len), mat(0x2a2d35), 0, .02, d + it.len / 2);
-    o.arrows = []; for (let k = 0; k < 6; k++) o.arrows.push(amesh('convA' + it.dir, () => { const s = it.dir || 1, sh = new THREE.Shape(); sh.moveTo(-.5 * s, .22); sh.lineTo(.1 * s, .22); sh.lineTo(.5 * s, 0); sh.lineTo(.1 * s, -.22); sh.lineTo(-.5 * s, -.22); sh.lineTo(-.2 * s, 0); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; }, 0, .05, d + 2 + k * 2.6, null, mat(0xffd54a, { basic: 1, side: THREE.DoubleSide })));
+  } else if (it.t === 'conv') { /* lit de rondins qui roulent vers le côté, dans un cadre de poutres ferrées */
+    const L = it.len, n = 26, w = HW * 2;
+    amesh('convBed' + L, () => art([{ g: AT(ABox(w + .3, .1, L + .2, .03), 0, .0, 0), c: 0x1d1610 }, { g: AT(ABox(w + .7, .3, .3, .05), 0, .06, -L / 2 - .12), c: TIMBD }, { g: AT(ABox(w + .7, .3, .3, .05), 0, .06, L / 2 + .12), c: TIMBD },
+      ...[-1, 1].flatMap(s => [-1, 0, 1].map(j => ({ g: AT(ABox(.5, .34, .36, .03), j * (w / 2 - .4), .06, s * (L / 2 + .12)), c: 0x4a4f5a })))], { amp: .02, f: 2, seed: 7 }), 0, .02, d + L / 2);
+    o.logs = []; for (let k = 0; k < n; k++) o.logs.push(amesh('convLog' + L + '_' + (k % 3), () => { const s = k % 3; return art([{ g: ASeg([0, 0, -L / 2], [0, 0, L / 2], .2, .19, 7), c: [0x9a6b3a, 0x8a5b2a, 0xa87440][s] },
+      { g: AT(ABox(.45, .45, .14, .02), 0, 0, -L * (.28 + s * .05)), c: 0x4a4f5a }, { g: AT(ABox(.45, .45, .14, .02), 0, 0, L * (.3 - s * .04)), c: 0x4a4f5a }, { g: AT(ABox(.08, .1, L * .45, .02), .18, 0, (s - 1) * L * .12), c: 0x5a3a1c }, { g: AT(ABox(.1, .08, L * .3, .02), -.05, -.18, (1 - s) * L * .15), c: 0x6a4424 }], { amp: .025, f: 2.2, seed: 11 + s }); }, -HW + (k + .5) * w / n, .05, d + L / 2));
+    o.arrows = []; for (let k = 0; k < 6; k++) o.arrows.push(amesh('convA' + it.dir, () => { const s = it.dir || 1, sh = new THREE.Shape(); sh.moveTo(-.5 * s, .22); sh.lineTo(.1 * s, .22); sh.lineTo(.5 * s, 0); sh.lineTo(.1 * s, -.22); sh.lineTo(-.5 * s, -.22); sh.lineTo(-.2 * s, 0); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; }, 0, .3, d + 2 + k * 2.6, null, mat(0xffd54a, { basic: 1, side: THREE.DoubleSide, transparent: true, opacity: .85 })));
   }
   G.obst.push(o);
 };

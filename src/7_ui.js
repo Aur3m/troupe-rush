@@ -44,6 +44,7 @@ function renderEntities(dt) {
   for (const p of G.perks) if (!p.done) p.panel.material.opacity = .22 + .1 * Math.sin(G.time * 4);
   if (SAVE.skins.trail === 'arcenciel') { tmpC.setHSL((G.time * .5) % 1, .9, .6); bulletMat.color.copy(tmpC); }
 }
+const _kv = new THREE.Vector3();
 function updateCamera(dt) {
   G.Rs += (G.R - G.Rs) * Math.min(1, dt * 3);
   const R = G.Rs, wd = (G.half || HW) - HW, h = 7.6 + R * 1.15 + (G.camLift || 0) + wd * 1.3, back = 10.5 + R * 1.35 + wd * .8 + (G.boss && G.boss.active && !G.boss.dead ? 3.5 : 0);
@@ -55,9 +56,11 @@ function updateCamera(dt) {
   G.camD = cd - back;
   camera.position.set(G.camX + sx, G.camY + sy, -G.camD);
   camera.lookAt(G.camX * .7, G.y + .5 + (G.camLift || 0) * .6, -(cd + 10));
+  /* sensibilité du doigt : mètres parcourus par pixel à l'endroit de l'armée. Quand la caméra recule (grande armée, route élargie), un même geste déplace l'armée d'autant plus, pour qu'elle suive toujours le doigt à l'écran. Jamais moins sensible que le réglage de base. */
+  if (!G.sim) { camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); const a = _kv.set(G.x, G.y, -G.d).project(camera).x, b = _kv.set(G.x + 1, G.y, -G.d).project(camera).x, px = (b - a) / 2 * (renderer.domElement.clientWidth || VW); if (px > 1) { const k = Math.max(HW * 2.6 / VW, 1 / px); G.kx = G.kx ? G.kx + (k - G.kx) * Math.min(1, dt * 6) : k; } }
 }
 function updateLabels() {
-  const fog = fogOn(), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 3); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, next.indexOf(g) === 2 ? .8 : 1); }
+  const fog = fogOn(), zoomOut = (G.kx || 0) / (HW * 2.6 / VW), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 3 + (zoomOut > 1.1) + (zoomOut > 1.28)); /* caméra reculée : on lit une ou deux rangées de plus, seulement dans ce cas */ for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, next.indexOf(g) >= 3 ? .7 : next.indexOf(g) === 2 ? .8 : 1); }
   const hpb = c => `<i class="hpb"><i style="width:${Math.max(4, Math.round(c.hp / c.max * 20) * 5)}%"></i></i>`; // une barre de vie plutôt qu'un nombre
   for (const c of G.crates) if (c.alive) { c.lab.set(kegLab(c)); c.lab.place(c.x, 2.4, c.d, 1); }
   for (const c of G.cages) if (c.alive) { c.lab.set('<b>+' + c.n + '</b>' + hpb(c)); c.lab.place(c.x, 2.9, c.d, 1); }
@@ -265,12 +268,13 @@ let drag = null;
 wrap.addEventListener('pointerdown', e => {
   if (G.mode === 'battle') { G.tapFast = 1; return; }
   if (e.target.closest('button') || e.target.closest('#debug')) return;
-  SFX.init(); drag = { x: e.clientX, tx: G.tx, id: e.pointerId };
+  SFX.init(); drag = { x: e.clientX, id: e.pointerId };
   if (G.mode === 'run' && !G.dragged) { G.dragged = true; $('hand').classList.add('hide'); }
 });
 window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return;
   if (G.bossHold && G.mode === 'run') { if (!drag.boss) { drag.boss = true; drag.y = e.clientY; drag.bt = G.btd || 0; } G.btd = drag.bt + (drag.y - e.clientY) / VW * HW * 2.6; } else drag.boss = false;
-  G.tx = clamp(drag.tx + (e.clientX - drag.x) / VW * HW * 2.6, -G.half + .8, G.half - .8); });
+  /* déplacement relatif, pas à pas : l'armée suit le mouvement du doigt d'où qu'il parte. Tout ce qui déplace l'armée par ailleurs (commandes inversées, rouleaux, bords de route) s'ajoute sans jamais la faire sauter vers le doigt. */
+  G.tx = clamp(G.tx + (e.clientX - drag.x) * (G.kx || HW * 2.6 / VW), -G.half + .8, G.half - .8); drag.x = e.clientX; });
 const endDrag = () => { drag = null; };
 window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
 window.addEventListener('keydown', e => {

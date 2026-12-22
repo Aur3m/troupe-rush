@@ -811,7 +811,7 @@ class Label {
     if (G.sim) return;
     const dist = d - G.camD, p = project(x, y, d);
     const isGate = this.el.className.indexOf('gate') >= 0; /* les valeurs des portes se lisent dès que la porte apparaît */
-    if (p.z > 1 || dist > (isGate ? 120 : 80) || dist < 1 || (/crate|gate/.test(this.el.className) && (d < G.d - 1 || G.mode === 'battle'))) { this.hide(); return; } // pas d'étiquette pour un objet déjà dépassé
+    if (p.z > 1 || dist > (isGate ? 120 * Math.max(1, (G.kx || 0) / (HW * 2.6 / VW)) : 80) || dist < 1 || (/crate|gate/.test(this.el.className) && (d < G.d - 1 || G.mode === 'battle'))) { this.hide(); return; } // pas d'étiquette pour un objet déjà dépassé
     if (!this.vis) { this.el.style.display = ''; this.vis = true; }
     const s = (isGate ? clamp(22 / dist, .55, 1.25) : clamp(14 / dist, .3, 1.25)) * (k || 1) * (1 + this.bump * .35); this.bump *= .85;
     this.el.style.transform = `translate3d(${((p.x + 1) / 2 * VW) | 0}px,${((1 - p.y) / 2 * VH) | 0}px,0) scale(${s.toFixed(3)})`;
@@ -2165,7 +2165,8 @@ function updateObstacles(dt) {
         break;
       case 'conv':
         for (const a of o.arrows) { a.position.x = ((a.position.x + o.dir * dt * 4 + HW) % (HW * 2) + HW * 2) % (HW * 2) - HW; }
-        if (G.d > o.d && G.d < o.d + o.len && G.mode === 'run') { G.x += o.dir * 3.4 * dt; G.tx += o.dir * 3.4 * dt; }
+        if (o.logs) for (const l of o.logs) l.rotation.z -= o.dir * dt * 7;
+        { /* la poussée monte et retombe en douceur sur 2 m à l'entrée et à la sortie */ const k = G.mode === 'run' ? clamp(Math.min(G.d - o.d + 1, o.d + o.len + 1 - G.d) / 2, 0, 1) : 0; if (k > 0) { const dx = o.dir * 3.4 * dt * k * (G.invT > 0 ? -1 : 1); G.tx += dx; } }
         break;
     }
     if (o.t === 'conv' || protectedNow() || G.mode !== 'run' || rel > G.R + 2 || rel < -(o.len || 0) - G.R - 2) continue;
@@ -2601,6 +2602,7 @@ function renderEntities(dt) {
   for (const p of G.perks) if (!p.done) p.panel.material.opacity = .22 + .1 * Math.sin(G.time * 4);
   if (SAVE.skins.trail === 'arcenciel') { tmpC.setHSL((G.time * .5) % 1, .9, .6); bulletMat.color.copy(tmpC); }
 }
+const _kv = new THREE.Vector3();
 function updateCamera(dt) {
   G.Rs += (G.R - G.Rs) * Math.min(1, dt * 3);
   const R = G.Rs, wd = (G.half || HW) - HW, h = 7.6 + R * 1.15 + (G.camLift || 0) + wd * 1.3, back = 10.5 + R * 1.35 + wd * .8 + (G.boss && G.boss.active && !G.boss.dead ? 3.5 : 0);
@@ -2612,9 +2614,11 @@ function updateCamera(dt) {
   G.camD = cd - back;
   camera.position.set(G.camX + sx, G.camY + sy, -G.camD);
   camera.lookAt(G.camX * .7, G.y + .5 + (G.camLift || 0) * .6, -(cd + 10));
+  /* sensibilité du doigt : mètres parcourus par pixel à l'endroit de l'armée. Quand la caméra recule (grande armée, route élargie), un même geste déplace l'armée d'autant plus, pour qu'elle suive toujours le doigt à l'écran. Jamais moins sensible que le réglage de base. */
+  if (!G.sim) { camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); const a = _kv.set(G.x, G.y, -G.d).project(camera).x, b = _kv.set(G.x + 1, G.y, -G.d).project(camera).x, px = (b - a) / 2 * (renderer.domElement.clientWidth || VW); if (px > 1) { const k = Math.max(HW * 2.6 / VW, 1 / px); G.kx = G.kx ? G.kx + (k - G.kx) * Math.min(1, dt * 6) : k; } }
 }
 function updateLabels() {
-  const fog = fogOn(), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 3); for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, next.indexOf(g) === 2 ? .8 : 1); }
+  const fog = fogOn(), zoomOut = (G.kx || 0) / (HW * 2.6 / VW), next = G.gates.filter(g => !g.done && g.d > G.d - 1).sort((a, b) => a.d - b.d).slice(0, 3 + (zoomOut > 1.1) + (zoomOut > 1.28)); /* caméra reculée : on lit une ou deux rangées de plus, seulement dans ce cas */ for (const g of G.gates) for (const s of g.sides) if (!s.dead) { if ((fog && g.d - G.d > 26) || (G.smokeT > 0 && g.d - G.d > 4) || next.indexOf(g) < 0) s.lab.hide(); else s.lab.place(s.x, 3.7, g.d, next.indexOf(g) >= 3 ? .7 : next.indexOf(g) === 2 ? .8 : 1); }
   const hpb = c => `<i class="hpb"><i style="width:${Math.max(4, Math.round(c.hp / c.max * 20) * 5)}%"></i></i>`; // une barre de vie plutôt qu'un nombre
   for (const c of G.crates) if (c.alive) { c.lab.set(kegLab(c)); c.lab.place(c.x, 2.4, c.d, 1); }
   for (const c of G.cages) if (c.alive) { c.lab.set('<b>+' + c.n + '</b>' + hpb(c)); c.lab.place(c.x, 2.9, c.d, 1); }
@@ -2822,12 +2826,13 @@ let drag = null;
 wrap.addEventListener('pointerdown', e => {
   if (G.mode === 'battle') { G.tapFast = 1; return; }
   if (e.target.closest('button') || e.target.closest('#debug')) return;
-  SFX.init(); drag = { x: e.clientX, tx: G.tx, id: e.pointerId };
+  SFX.init(); drag = { x: e.clientX, id: e.pointerId };
   if (G.mode === 'run' && !G.dragged) { G.dragged = true; $('hand').classList.add('hide'); }
 });
 window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return;
   if (G.bossHold && G.mode === 'run') { if (!drag.boss) { drag.boss = true; drag.y = e.clientY; drag.bt = G.btd || 0; } G.btd = drag.bt + (drag.y - e.clientY) / VW * HW * 2.6; } else drag.boss = false;
-  G.tx = clamp(drag.tx + (e.clientX - drag.x) / VW * HW * 2.6, -G.half + .8, G.half - .8); });
+  /* déplacement relatif, pas à pas : l'armée suit le mouvement du doigt d'où qu'il parte. Tout ce qui déplace l'armée par ailleurs (commandes inversées, rouleaux, bords de route) s'ajoute sans jamais la faire sauter vers le doigt. */
+  G.tx = clamp(G.tx + (e.clientX - drag.x) * (G.kx || HW * 2.6 / VW), -G.half + .8, G.half - .8); drag.x = e.clientX; });
 const endDrag = () => { drag = null; };
 window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
 window.addEventListener('keydown', e => {
@@ -5327,9 +5332,13 @@ makeObstacle = function (it) {
         for (const s of [-1, 1]) P.push({ g: AT(ABox(.2, .2, L, .05), s * 1.6, -.1, 0), c: TIMBD }, { g: ASeg([s * 1.86, .1, -L / 2], [s * 1.86, .14, L / 2], .05, .05, 4), c: 0xc9b07a });
         if (!safe) P.push({ g: AT(ABox(.07, .2, .8, .02), .5, .03, -L * .2, 0, .5), c: 0x3a2412 }, { g: AT(ABox(.07, .2, .6, .02), -.8, .03, L * .25, 0, -.6), c: 0x3a2412 }); return art(P, { amp: .022, f: 2.4, seed: k }); }, -4 + k * 4, .1, d + it.len / 2); t.userData.y = .1; return t; });
     o.fallen = [false, false, false];
-  } else if (it.t === 'conv') {
-    addMesh(bx(HW * 2, .03, it.len), mat(0x2a2d35), 0, .02, d + it.len / 2);
-    o.arrows = []; for (let k = 0; k < 6; k++) o.arrows.push(amesh('convA' + it.dir, () => { const s = it.dir || 1, sh = new THREE.Shape(); sh.moveTo(-.5 * s, .22); sh.lineTo(.1 * s, .22); sh.lineTo(.5 * s, 0); sh.lineTo(.1 * s, -.22); sh.lineTo(-.5 * s, -.22); sh.lineTo(-.2 * s, 0); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; }, 0, .05, d + 2 + k * 2.6, null, mat(0xffd54a, { basic: 1, side: THREE.DoubleSide })));
+  } else if (it.t === 'conv') { /* lit de rondins qui roulent vers le côté, dans un cadre de poutres ferrées */
+    const L = it.len, n = 26, w = HW * 2;
+    amesh('convBed' + L, () => art([{ g: AT(ABox(w + .3, .1, L + .2, .03), 0, .0, 0), c: 0x1d1610 }, { g: AT(ABox(w + .7, .3, .3, .05), 0, .06, -L / 2 - .12), c: TIMBD }, { g: AT(ABox(w + .7, .3, .3, .05), 0, .06, L / 2 + .12), c: TIMBD },
+      ...[-1, 1].flatMap(s => [-1, 0, 1].map(j => ({ g: AT(ABox(.5, .34, .36, .03), j * (w / 2 - .4), .06, s * (L / 2 + .12)), c: 0x4a4f5a })))], { amp: .02, f: 2, seed: 7 }), 0, .02, d + L / 2);
+    o.logs = []; for (let k = 0; k < n; k++) o.logs.push(amesh('convLog' + L + '_' + (k % 3), () => { const s = k % 3; return art([{ g: ASeg([0, 0, -L / 2], [0, 0, L / 2], .2, .19, 7), c: [0x9a6b3a, 0x8a5b2a, 0xa87440][s] },
+      { g: AT(ABox(.45, .45, .14, .02), 0, 0, -L * (.28 + s * .05)), c: 0x4a4f5a }, { g: AT(ABox(.45, .45, .14, .02), 0, 0, L * (.3 - s * .04)), c: 0x4a4f5a }, { g: AT(ABox(.08, .1, L * .45, .02), .18, 0, (s - 1) * L * .12), c: 0x5a3a1c }, { g: AT(ABox(.1, .08, L * .3, .02), -.05, -.18, (1 - s) * L * .15), c: 0x6a4424 }], { amp: .025, f: 2.2, seed: 11 + s }); }, -HW + (k + .5) * w / n, .05, d + L / 2));
+    o.arrows = []; for (let k = 0; k < 6; k++) o.arrows.push(amesh('convA' + it.dir, () => { const s = it.dir || 1, sh = new THREE.Shape(); sh.moveTo(-.5 * s, .22); sh.lineTo(.1 * s, .22); sh.lineTo(.5 * s, 0); sh.lineTo(.1 * s, -.22); sh.lineTo(-.5 * s, -.22); sh.lineTo(-.2 * s, 0); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; }, 0, .3, d + 2 + k * 2.6, null, mat(0xffd54a, { basic: 1, side: THREE.DoubleSide, transparent: true, opacity: .85 })));
   }
   G.obst.push(o);
 };
