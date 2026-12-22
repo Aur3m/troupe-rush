@@ -21,7 +21,7 @@ function addMesh(geom, m, x, y, d, parent) { const o = new THREE.Mesh(geom, m); 
 function grp(x, d) { const g = new THREE.Group(); g.position.set(x, 0, -d); G.world.add(g); return g; }
 
 function newRunState() {
-  Object.assign(G, { camOff: 0, bd: 0, btd: 0, half: HW, halfT: HW, halfV: 0, d: 0, x: 0, tx: 0, y: 0, yT: 0, time: 0, kills: 0, runCoins: 0, fireT: 0, spin: 0, clash: null, bossHold: false, inv: 0, recT: 0, sq: 1, slowT: 0,
+  Object.assign(G, { scaleM: 1, camOff: 0, bd: 0, btd: 0, half: HW, halfT: HW, halfV: 0, d: 0, x: 0, tx: 0, y: 0, yT: 0, time: 0, kills: 0, runCoins: 0, fireT: 0, spin: 0, clash: null, bossHold: false, inv: 0, recT: 0, sq: 1, slowT: 0,
     bonus: null, result: null, combo: 0, revived: false, camLift: 0, clashLeft: 0, evo: false, Wc: null, pw: {}, deathCause: '', wup: { dmg: 0, rate: 0, proj: 0, range: 0 } });
   G.hero = { charge: 0, rage: 0, uses: 0 };
   G.weapon = SAVE.weapons[SAVE.equip] ? SAVE.equip : 'pistol';

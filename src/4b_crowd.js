@@ -8,9 +8,21 @@ function composition(N, base) {
   return [s, v, c];
 }
 function effN() { const c = composition(Math.min(G.N, 99999)); return G.N + c[1] * CONFIG.fuse.vet * CONFIG.fuse.vetBonus + c[2] * CONFIG.fuse.col * CONFIG.fuse.colBonus; }
+/* Très grandes armées : au-delà de 2 400 soldats, chaque soldat affiché en vaut plusieurs (2, 5, 10, 20…) et grossit un peu.
+   L'armée garde ainsi la forme et le comportement d'une armée de 1 000 à 2 400, quel que soit son effectif réel. */
+const SCALE_M = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000], US0 = US.slice();
+function armyScaleStep(N) {
+  let i = Math.max(0, SCALE_M.indexOf(G.scaleM || 1));
+  while (i < SCALE_M.length - 1 && N / SCALE_M[i] > 2400) i++;
+  while (i > 0 && N / SCALE_M[i - 1] < 1700) i--;
+  const m = SCALE_M[i], up = m > (G.scaleM || 1); G.scaleM = m; const g = Math.min(1.3, 1 + .06 * i); for (let k = 0; k < 4; k++) US[k] = US0[k] * g;
+  if (up && !G.sim && G.mode === 'run') { floatText(T('Soldats') + ' ×' + m, G.x, 4.2, G.d + 3, 'gold'); SFX.evo(); burst(G.x, 1.5, G.d, 0xffd84a, 26, 7); G.shake = Math.max(G.shake, .2); }
+  return m;
+}
 function syncCrowd(pop) {
   reconcileArmy(); G.armyScale = 0; G.addCls = null;
-  const A = G.army || newArmy(G.N), N = Math.max(1, armyN(A)), want = {}, have = {};
+  const A0 = G.army || newArmy(G.N), M = armyScaleStep(Math.max(1, armyN(A0))), A = {}; for (const c of CLS) A[c] = A0[c] > 0 ? Math.max(1, Math.round(A0[c] / M)) : 0;
+  const N = Math.max(1, armyN(A)), want = {}, have = {};
   for (const c of CLS) {
     const n = Math.max(0, A[c]), sup = Math.floor(n / 1000), rest = n - sup * 1000;
     const cm = rest > 0 ? composition(Math.min(rest, 999), Math.max(12, Math.round(CONFIG.fuse.base * n / N))) : [0, 0, 0];
@@ -36,7 +48,7 @@ function loseTroops(k) {
 }
 function killSoldiers(arr, cause) {
   if (!arr.length || G.N <= 0) return 0;
-  let k = 0; for (const u of arr) k += UK[u.k];
+  let k = 0; for (const u of arr) k += UK[u.k] * (G.scaleM || 1); /* un soldat affiché en vaut plusieurs dans une très grande armée */
   k = Math.min(G.N, k);
   for (const u of arr) { const i = G.units.indexOf(u); if (i >= 0) { G.units.splice(i, 1); burst(u.wx, .5, u.wd, 0x2f7bff, 3, 3); } }
   G.N -= k; if (cause) G.deathCause = cause; syncCrowd(false); SFX.die(); buzz(25);
@@ -125,13 +137,13 @@ const FCS = { sh: .44, sw: .42, ar: .47 }, FRS = { sh: .44, sw: .4, ar: .52 }, F
 function crowdFormation() {
   const n = G.units.length; if (!n) { G.R = .5; return; }
   if (G.mode === 'battle' && window.BT && BT.on) return; // combat final : les lignes sont posées une fois pour toutes
-  const maxW = HW * 2 * .74, C = clamp(Math.ceil(Math.sqrt(n * 1.15) * 1.3), 4, Math.floor(maxW / .42)), rowW = C * .42;
+  const maxW = HW * 2 * .74, g0 = US[0], C = clamp(Math.ceil(Math.sqrt(n * 1.15) * 1.3), 4, Math.floor(maxW / (.42 * g0))), rowW = C * .42 * g0;
   const groups = []; let z = 0, halfW = .3;
   for (const c of ['sh', 'sw', 'ar']) {
     let any = false;
     for (let k = 3; k >= 0; k--) {
       const us = G.units.filter(u => u.c === c && u.k === k); if (!us.length) continue; any = true;
-      const cw = FCS[c] * (k ? US[k] * 1.12 : 1), rw = FRS[c] * (k ? US[k] * .95 : 1), per = Math.max(1, Math.floor(rowW / cw)), slots = [];
+      const cw = FCS[c] * (k ? US[k] * 1.12 : g0), rw = FRS[c] * (k ? US[k] * .95 : g0), per = Math.max(1, Math.floor(rowW / cw)), slots = [];
       for (let i = 0, row = 0; i < us.length; row++) {
         const m = Math.min(per, us.length - i), off = (m === per && row % 2 && !k) ? cw * .25 : 0; // rangs légèrement décalés : moins raide qu'une grille
         for (let j = 0; j < m; j++, i++) { const x = (j - (m - 1) / 2) * cw + off; slots.push([x, z - rw / 2 - .03 * x * x]); halfW = Math.max(halfW, Math.abs(x) + cw / 2); } // front légèrement arrondi
